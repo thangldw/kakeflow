@@ -119,3 +119,32 @@ export function computeRemainingToSpend(input: {
     mostOver,
   }
 }
+
+export interface BudgetMonthTotal {
+  readonly month: string
+  readonly budgetJpy: number
+  readonly actualJpy: number
+  /** false when the month had no budget rows */
+  readonly budgeted: boolean
+}
+
+export interface BudgetStreak {
+  /** Consecutive finished months, newest first, whose spending stayed within the budget. */
+  readonly streak: number
+  /** The months examined, oldest first: true within budget, false over, null not budgeted. */
+  readonly months: readonly { readonly month: string; readonly within: boolean | null }[]
+}
+
+/** Streak of finished months kept within budget. `totals` is newest first. */
+export function budgetStreak(totals: readonly BudgetMonthTotal[]): BudgetStreak {
+  const marks = totals.map((total) => ({ month: total.month, within: total.budgeted ? finite(total.actualJpy) <= finite(total.budgetJpy) : null }))
+  let streak = 0
+  for (const mark of marks) { if (mark.within !== true) break; streak += 1 }
+  return { streak, months: [...marks].reverse() }
+}
+
+/** Highest reached quarter of a goal (0, 0.25, 0.5, 0.75 or 1). */
+export function goalMilestone(savedJpy: number, targetJpy: number): number {
+  if (!(targetJpy > 0)) return 1
+  return Math.min(4, Math.floor(Math.max(0, savedJpy) / targetJpy * 4)) / 4
+}

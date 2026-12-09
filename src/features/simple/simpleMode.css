@@ -202,3 +202,37 @@ html[data-theme='dark'] .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
 
 /* Simple/Full switch inside the Settings preferences panel. */
 .preference-row.simple-settings-mode { display: block; }
+
+/* Engagement: budget streak, goal milestones, celebration. Motion is skipped under prefers-reduced-motion. */
+.simple-streak { display: grid; gap: 12px; }
+.simple-streak-head { display: flex; align-items: center; gap: 14px; }
+.simple-streak-count {
+  display: grid; place-items: center; flex: 0 0 auto; width: 56px; height: 56px; border-radius: 16px;
+  font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--primary-fg); background: var(--primary);
+}
+.simple-streak-hot .simple-streak-count { background: linear-gradient(140deg, #f2a33a, #e0533d); color: #fff; box-shadow: 0 6px 18px rgb(224 83 61 / 35%); animation: simple-pulse 2.4s ease-in-out infinite; }
+.simple-streak-text { margin: 2px 0 0; color: var(--text2); font-size: 14px; }
+.simple-streak-text b { color: var(--text); font-size: 18px; }
+.simple-streak-months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.simple-streak-months li { display: grid; justify-items: center; gap: 2px; padding: 6px 0; border-radius: 10px; background: var(--surface2); border: 1px solid var(--hairline); font-size: 15px; font-weight: 700; }
+.simple-streak-months li small { color: var(--text2); font-size: 11px; font-weight: 600; }
+.simple-streak-months li.is-ok { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 45%, var(--hairline)); }
+.simple-streak-months li.is-over { color: var(--err); background: var(--err-bg); }
+.simple-streak-months li.is-none { color: var(--text2); opacity: .7; }
+.simple-milestones { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.simple-milestones li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: var(--text2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.simple-milestones li.is-done { background: color-mix(in srgb, var(--primary) 16%, var(--surface)); color: var(--primary); }
+.simple-celebrate { position: relative; display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: 12px; overflow: hidden;
+  background: linear-gradient(100deg, color-mix(in srgb, #f2a33a 22%, var(--surface)), color-mix(in srgb, var(--primary) 18%, var(--surface))); color: var(--text); font-weight: 600; animation: simple-pop .6s cubic-bezier(.2, 1.5, .4, 1) both; }
+.simple-celebrate-burst { width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%;
+  background: radial-gradient(circle, #ffd166 0 30%, transparent 32%), conic-gradient(#f2a33a 0 10%, transparent 10% 25%, #6cc192 25% 35%, transparent 35% 50%, #e0533d 50% 60%, transparent 60% 75%, #4c78a8 75% 85%, transparent 85%);
+  animation: simple-spin 1.2s ease-out both; }
+.simple-bar > span { transition: width .7s cubic-bezier(.2, .8, .2, 1); }
+@keyframes simple-pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes simple-spin { from { transform: scale(.2) rotate(-180deg); } to { transform: scale(1) rotate(0); } }
+@keyframes simple-pulse { 0%, 100% { transform: none; } 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .simple-streak-hot .simple-streak-count, .simple-celebrate, .simple-celebrate-burst { animation: none; }
+  .simple-bar > span { transition: none; }
+}
+.simple-streak-cheer { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, #f2a33a 20%, var(--surface)); color: var(--text); font-size: 12px; font-weight: 700; }

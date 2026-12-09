@@ -1,11 +1,12 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { goalPace } from '../../domain/goalPace'
 import { localize, useI18n } from '../../i18n'
 import { formatMonthLabel } from '../../monthLabel'
 import type { SavingsGoalDto } from '../../platform/types'
 import { YenInput } from '../../ui/YenInput'
 import { loadSimpleHome, type HomeClient, type SimpleHomeData } from './homeLoader'
-import { daysLeftInMonth, tokyoDate, type RemainingToSpend } from './homeMath'
+import { daysLeftInMonth, goalMilestone, tokyoDate, type RemainingToSpend } from './homeMath'
+import { BudgetStreakCard } from './BudgetStreakCard'
 
 const yen = (value: number) => `¥${value.toLocaleString('ja-JP')}`
 // A signed amount without a hyphen glued to the yen mark.
@@ -39,6 +40,8 @@ type LoadState =
 export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, client }: SimpleHomeProps) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
+  // The milestone each goal had when last shown in this session; a higher one after a save is celebrated.
+  const seenMilestones = useRef(new Map<string, number>())
   const key = `${householdId ?? ''}|${month}`
 
   useEffect(() => {
@@ -75,13 +78,20 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
   }
 
   const { remaining, goal } = state.data
+  let celebrate: number | null = null
+  if (goal) {
+    const reached = goalMilestone(goal.savedJpy, goal.targetJpy), before = seenMilestones.current.get(goal.id)
+    if (before !== undefined && reached > before) celebrate = reached
+    seenMilestones.current.set(goal.id, reached)
+  }
   return <div className="simple-home">
     <p className="simple-home-household">{householdName}</p>
     <RemainingCard remaining={remaining} month={month} onSetLimit={onSetLimit} onGoToCurrentMonth={onGoToCurrentMonth} />
     {remaining.mostOver && <NeedsAttention name={remaining.mostOver.name} overJpy={remaining.mostOver.overJpy} onOpenBudgets={onOpenBudgets} />}
     {goal
-      ? <GoalCard key={`${goal.id}:${goal.savedJpy}`} goal={goal} client={client} onSaved={reload} />
+      ? <GoalCard key={`${goal.id}:${goal.savedJpy}`} goal={goal} client={client} onSaved={reload} celebrate={celebrate} />
       : <NoGoalCard onOpenSavings={onOpenSavings} />}
+    <BudgetStreakCard client={client} householdId={householdId} month={month} />
   </div>
 }
 
@@ -141,7 +151,9 @@ function NeedsAttention({ name, overJpy, onOpenBudgets }: { readonly name: strin
   </section>
 }
 
-function GoalCard({ goal, client, onSaved }: { readonly goal: SavingsGoalDto; readonly client: HomeClient; readonly onSaved: () => void }) {
+const MILESTONES = [0.25, 0.5, 0.75, 1] as const
+
+function GoalCard({ goal, client, onSaved, celebrate = null }: { readonly goal: SavingsGoalDto; readonly client: HomeClient; readonly onSaved: () => void; readonly celebrate?: number | null }) {
   const id = useId()
   const [draft, setDraft] = useState(goal.savedJpy)
   // YenInput keeps invalid text to itself, so the last valid draft must not be saved while the field is flagged.
@@ -171,6 +183,10 @@ function GoalCard({ goal, client, onSaved }: { readonly goal: SavingsGoalDto; re
     <div className="simple-bar simple-bar-goal" role="img" aria-label={`${localize("貯蓄の目標")} ${goal.name} ${amounts}`}>
       <span style={{ width: percent(ratio) }} />
     </div>
+    <ol className="simple-milestones" aria-label={localize("マイルストーン")}>
+      {MILESTONES.map((mark) => { const done = ratio >= mark; return <li key={mark} className={done ? 'is-done' : ''}><span aria-hidden="true">{done ? '★' : '☆'}</span>{Math.round(mark * 100)}%<span className="visually-hidden">{done ? localize("達成") : localize("未達成")}</span></li> })}
+    </ol>
+    {celebrate !== null && <p className="simple-celebrate" role="status"><span className="simple-celebrate-burst" aria-hidden="true" />{celebrate >= 1 ? localize("目標を達成しました！おめでとうございます") : <>{localize("マイルストーン達成")} <b>{Math.round(celebrate * 100)}%</b></>}</p>}
     {/* Each figure is a label and a value, so no translated word is glued to a number. */}
     <p className="simple-goal-pace">{pace.remaining === 0
       ? <b>{localize("目標を達成しました")}</b>

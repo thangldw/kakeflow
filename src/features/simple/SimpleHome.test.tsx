@@ -263,3 +263,18 @@ describe('SimpleHome', () => {
     expect(screen.getByText('¥55,000')).toBeInTheDocument()
   })
 })
+
+describe('SimpleHome goal milestones', () => {
+  it('marks reached quarters and celebrates a milestone crossed by an update', async () => {
+    const client = fakeClient({ goals: [travelGoal] })   // 120k of 300k: 40 %, the 25 % milestone
+    renderHome(client)
+    const card = (await screen.findByText('家族旅行')).closest('section')!
+    const marks = within(within(card).getByRole('list', { name: 'マイルストーン' })).getAllByRole('listitem')
+    expect(marks.map((item) => item.classList.contains('is-done'))).toEqual([true, false, false, false])
+    expect(within(card).queryByRole('status')).not.toBeInTheDocument()
+    fireEvent.change(within(card).getByLabelText('貯蓄済みの金額'), { target: { value: '160000' } })
+    fireEvent.click(within(card).getByRole('button', { name: '貯蓄済みを更新' }))
+    const updated = (await screen.findByText('マイルストーン達成')).closest('section')!
+    expect(within(updated).getByRole('status')).toHaveTextContent('50%')
+  })
+})
