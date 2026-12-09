@@ -64,17 +64,39 @@ const currencyRates: Readonly<Record<string, { symbol: string; jpy: number }>> =
   USD: { symbol: '$', jpy: 158.0 }, EUR: { symbol: '€', jpy: 171.5 }, GBP: { symbol: '£', jpy: 201.2 }, AUD: { symbol: 'A$', jpy: 103.4 },
 }
 
-/** Rates are fixed reference values bundled with the app, not live market data; the note says so. */
+const rateKey = (code: string) => `kakeflow.fx-reference.${code}`
+function readRate(code: string): number | null {
+  try { const value = Number(globalThis.localStorage?.getItem(rateKey(code))); return Number.isFinite(value) && value > 0 ? value : null } catch { return null }
+}
+
+/** Bundled rates are fixed reference values, not live market data; the user can override one per device, and the note says which is in use. */
 export function SecondaryCurrencySummary({ netWorth, income, expense }: { netWorth: number; income: number; expense: number }) {
   const [currency, setCurrency] = useState('USD')
+  const [custom, setCustom] = useState<number | null>(() => readRate('USD'))
+  const [draft, setDraft] = useState('')
+  useEffect(() => { setCustom(readRate(currency)); setDraft('') }, [currency])
   const selected = currencyRates[currency]
-  const format = (value: number) => `${selected.symbol}${(value / selected.jpy).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const jpy = custom ?? selected.jpy
+  const format = (value: number) => `${selected.symbol}${(value / jpy).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const draftRate = Number(draft)
+  const draftValid = draft.trim() !== '' && Number.isFinite(draftRate) && draftRate > 0 && draftRate < 100_000
+  const saveRate = () => {
+    if (!draftValid) return
+    try { globalThis.localStorage?.setItem(rateKey(currency), String(draftRate)) } catch { /* storage unavailable: keep it for this session */ }
+    setCustom(draftRate); setDraft('')
+  }
+  const resetRate = () => { try { globalThis.localStorage?.removeItem(rateKey(currency)) } catch { /* ignore */ } setCustom(null); setDraft('') }
   return <section className="panel currency-strip" aria-label={localize('サブ通貨換算')}>
     <label><span><Globe2 size={14} /> {localize('サブ通貨')}</span><select value={currency} onChange={(event) => setCurrency(event.target.value)}>{Object.keys(currencyRates).map((code) => <option key={code}>{code}</option>)}</select></label>
     <div className="currency-value"><span>{localize('換算純資産')}</span><strong>{format(netWorth)}</strong></div>
     <div className="currency-value"><span>{localize('今月収入')}</span><strong>{format(income)}</strong></div>
     <div className="currency-value"><span>{localize('今月支出')}</span><strong>{format(expense)}</strong></div>
-    <p className="currency-note">{localize('参考レート（固定値・実勢とは異なります）')}: 1 {currency} = ¥{selected.jpy.toFixed(1)}</p>
+    <p className="currency-note">{custom === null ? localize('参考レート（固定値・実勢とは異なります）') : localize('参考レート（この端末で設定）')}: 1 {currency} = ¥{jpy.toFixed(custom === null ? 1 : 2)}</p>
+    <form className="currency-rate-form" onSubmit={(event) => { event.preventDefault(); saveRate() }}>
+      <label><span>{localize('レートを設定')} (1 {currency} = ¥)</span><input type="number" inputMode="decimal" min="0.01" step="0.01" value={draft} placeholder={jpy.toFixed(2)} onChange={(event) => setDraft(event.target.value)} /></label>
+      <button type="submit" className="secondary-btn" disabled={!draftValid}>{localize('保存')}</button>
+      {custom !== null && <button type="button" className="secondary-btn" onClick={resetRate}>{localize('固定値に戻す')}</button>}
+    </form>
   </section>
 }
 

@@ -3425,5 +3425,8 @@
   "保証期限": "Warranty ends",
   "保証は終了しています。": "The warranty has ended.",
   "保証期限が近づいています。": "The warranty is ending soon.",
-  "期限までの日数": "Days until it ends"
+  "期限までの日数": "Days until it ends",
+  "参考レート（この端末で設定）": "Reference rate (set on this device)",
+  "レートを設定": "Set rate",
+  "固定値に戻す": "Reset to fixed value"
 }

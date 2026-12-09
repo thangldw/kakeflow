@@ -495,3 +495,6 @@ html body .transaction-row strong { font-variant-numeric: tabular-nums; }
 .envelope-cover .envelope-note, .envelope-cover .transfer-pair-error { flex-basis: 100%; margin: 0; }
 
 .envelope-subtitle { font-size: 14px; margin: 18px 0 0; }
+.currency-strip .currency-rate-form { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.currency-strip .currency-rate-form label { display: grid; gap: 4px; color: var(--text2); font-size: 12px; }
+.currency-strip .currency-rate-form input { min-height: 36px; width: 9em; font-variant-numeric: tabular-nums; }
