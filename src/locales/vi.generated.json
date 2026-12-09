@@ -3429,5 +3429,17 @@
   "レートを設定": "Đặt tỷ giá",
   "固定値に戻す": "Về giá trị cố định",
   "未割当の残りを超えています。": "Vượt quá số chưa phân bổ còn lại.",
-  "表示は試算で保存されません。「不足を補う」は未割当または他のカテゴリーから今月の予算額を充てます（実績と台帳は変わりません）。": "Phần này là ước tính và không được lưu. \"Bù phần thiếu\" lấy ngân sách tháng này từ khoản chưa phân bổ hoặc danh mục khác (số thực tế và sổ cái không đổi)."
+  "表示は試算で保存されません。「不足を補う」は未割当または他のカテゴリーから今月の予算額を充てます（実績と台帳は変わりません）。": "Phần này là ước tính và không được lưu. \"Bù phần thiếu\" lấy ngân sách tháng này từ khoản chưa phân bổ hoặc danh mục khác (số thực tế và sổ cái không đổi).",
+  "予算内の連続月数": "Số tháng liên tiếp trong ngân sách",
+  "今月から新しい記録を始めましょう": "Bắt đầu chuỗi mới từ tháng này",
+  "連続で予算内の月数": "Số tháng liên tiếp trong ngân sách",
+  "いい調子です": "Rất tốt",
+  "過去の月の結果": "Kết quả các tháng trước",
+  "予算なし": "Không có ngân sách",
+  "予算内": "Trong ngân sách",
+  "マイルストーン": "Cột mốc",
+  "達成": "Đã đạt",
+  "未達成": "Chưa đạt",
+  "目標を達成しました！おめでとうございます": "Đã đạt mục tiêu! Chúc mừng bạn",
+  "マイルストーン達成": "Đạt cột mốc"
 }

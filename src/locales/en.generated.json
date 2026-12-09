@@ -3429,5 +3429,17 @@
   "レートを設定": "Set rate",
   "固定値に戻す": "Reset to fixed value",
   "未割当の残りを超えています。": "More than the unassigned amount left.",
-  "表示は試算で保存されません。「不足を補う」は未割当または他のカテゴリーから今月の予算額を充てます（実績と台帳は変わりません）。": "This view is an estimate and is not saved. \"Cover shortfall\" adds this month's budget from the unassigned pool or another category (actuals and the ledger do not change)."
+  "表示は試算で保存されません。「不足を補う」は未割当または他のカテゴリーから今月の予算額を充てます（実績と台帳は変わりません）。": "This view is an estimate and is not saved. \"Cover shortfall\" adds this month's budget from the unassigned pool or another category (actuals and the ledger do not change).",
+  "予算内の連続月数": "Months in a row within budget",
+  "今月から新しい記録を始めましょう": "Start a new streak this month",
+  "連続で予算内の月数": "Months in a row within budget",
+  "いい調子です": "Great pace",
+  "過去の月の結果": "Results of earlier months",
+  "予算なし": "No budget",
+  "予算内": "Within budget",
+  "マイルストーン": "Milestones",
+  "達成": "Reached",
+  "未達成": "Not reached",
+  "目標を達成しました！おめでとうございます": "Goal reached! Congratulations",
+  "マイルストーン達成": "Milestone reached"
 }
