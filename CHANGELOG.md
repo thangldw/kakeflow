@@ -1,5 +1,13 @@
 # KakeFlow changelog / Lịch sử thay đổi / 変更履歴
 
+## Unreleased
+
+- Envelope budgets: an overspent category can now be covered from the unassigned pool (offered first), not only by moving budget from another category.
+- Sub-currency strip: set your own reference rate per currency on this device; the note shows whether the fixed or your rate is in use.
+- PWA: styled tax-year and income controls on the More screen.
+- Dependencies: Tauri patch group, argon2 0.6 (verified to produce identical Argon2id output to 0.5), Vite/Vitest tooling.
+- Repository: the retired website files were removed; the README now carries the release links checked by `npm run check:versions`.
+
 ## 1.3.0 — 2026-11-20
 
 ### English
