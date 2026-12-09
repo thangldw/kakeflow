@@ -9,7 +9,6 @@ Use Node 22 (CI) or Node 24 for quality validation. Main-source, GitHub Pages/PW
 Canonical project endpoints:
 
 - Source: [github.com/thangldw/kakeflow](https://github.com/thangldw/kakeflow)
-- Website: [thangldw.github.io/kakeflow](https://thangldw.github.io/kakeflow/)
 - Downloads: [KakeFlow releases](https://github.com/thangldw/kakeflow/releases)
 
 Run `npm ci`, `npm run lint`, `npm test -- --run`, `npm run build`, then Rust format, clippy and tests. Desktop candidates must pass OCR resource verification and packaged smoke tests. Release artifacts are published to `thangldw/kakeflow` under a versioned tag with SHA-256 checksums. The protected `main` branch requires the frontend/release-contract and Rust CI checks.
@@ -39,7 +38,6 @@ Dùng Node 22 (CI) hoặc Node 24 để chạy quality gate. Source main, Pages/
 Địa chỉ chính thức của dự án:
 
 - Mã nguồn: [github.com/thangldw/kakeflow](https://github.com/thangldw/kakeflow)
-- Website: [thangldw.github.io/kakeflow](https://thangldw.github.io/kakeflow/)
 - Bản tải xuống: [KakeFlow releases](https://github.com/thangldw/kakeflow/releases)
 
 Chạy `npm ci`, `npm run lint`, `npm test -- --run`, `npm run build`, sau đó format, clippy và test Rust. Desktop candidate phải đạt kiểm tra OCR resource và packaged smoke. Artifact được publish sang `thangldw/kakeflow` dưới tag theo phiên bản, kèm SHA-256. Nhánh `main` được bảo vệ và yêu cầu hai CI check frontend/release-contract và Rust.
@@ -69,7 +67,6 @@ Quality validation は Node 22 (CI) または Node 24 で実行します。Main 
 公式 project endpoint:
 
 - Source: [github.com/thangldw/kakeflow](https://github.com/thangldw/kakeflow)
-- Website: [thangldw.github.io/kakeflow](https://thangldw.github.io/kakeflow/)
 - Download: [KakeFlow releases](https://github.com/thangldw/kakeflow/releases)
 
 `npm ci`、`npm run lint`、`npm test -- --run`、`npm run build` の後、Rust の format・clippy・test を実行します。デスクトップ候補は OCR resource 検証と packaged smoke を通過する必要があります。成果物は version tag ごとに SHA-256 付きで `thangldw/kakeflow` へ公開します。保護された `main` branch では frontend/release-contract と Rust の CI check が必須です。

@@ -59,16 +59,14 @@ async function stageModel(model) {
   await mkdir(dirname(target), { recursive: true })
   const partial = `${target}.part`
   await rm(partial, { force: true })
-  // The deployed copy is accepted only under the same pinned size and hash.
-  const urls = [
-    `https://thangldw.github.io/kakeflow/app/ocr/paddleocr/models/${model.filename}`,
-    model.url,
-  ]
+  // The retired Pages mirror is gone; the upstream host is slow from CI runners, so allow a long timeout and retry.
+  // Every download is accepted only under the pinned size and hash.
+  const urls = [model.url, model.url, model.url]
   let verified = false
   const failures = []
   for (const url of urls) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(30_000) })
+      const response = await fetch(url, { signal: AbortSignal.timeout(120_000) })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       await writeFile(partial, new Uint8Array(await response.arrayBuffer()))
       if (!await validModel(partial, model)) throw new Error('Checksum or size mismatch')
