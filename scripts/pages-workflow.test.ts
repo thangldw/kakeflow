@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest'
 
 const workflow = readFileSync(resolve(process.cwd(), '.github/workflows/pages.yml'), 'utf8')
 
-describe('GitHub Pages PWA deployment contract', () => {
-  it('mounts the built PWA below the existing product site', () => {
-    expect(workflow).toContain('npm run build:pwa')
-    expect(workflow).toContain('cp -R docs/. pages-site/')
-    expect(workflow).toContain('cp -R dist/. pages-site/app/')
+describe('GitHub Pages retirement contract', () => {
+  it('publishes only the retired-site placeholder, never the PWA build or docs', () => {
+    expect(workflow).toContain('retired')
     expect(workflow).toContain('path: pages-site')
+    expect(workflow).not.toContain('npm run build:pwa')
+    expect(workflow).not.toContain('cp -R dist/. pages-site/app/')
   })
 
   it('deploys only from main with the Pages OIDC boundary', () => {
