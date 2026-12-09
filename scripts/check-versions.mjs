@@ -9,7 +9,7 @@ const cargoToml = await readFile(new URL('src-tauri/Cargo.toml', root), 'utf8')
 const cargoLock = await readFile(new URL('src-tauri/Cargo.lock', root), 'utf8')
 const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8')
 const readme = await readFile(new URL('README.md', root), 'utf8')
-const projectPage = await readFile(new URL('docs/index.html', root), 'utf8')
 
-const result = validateReleaseVersionContract({ packageJson, packageLock, tauriConfig, cargoToml, cargoLock, changelog, readme, projectPage })
-console.log(`KakeFlow release metadata ${result.version} is consistent (${result.projectPageLinks.releaseNoteCtas} release-note CTA, ${result.projectPageLinks.artifactCtas} artifact CTAs).`)
+const result = validateReleaseVersionContract({ packageJson, packageLock, tauriConfig, cargoToml, cargoLock, changelog, readme, projectPage: readme })
+// The website is retired; the README carries the release-note and download links that must match the version.
+console.log(`KakeFlow release metadata ${result.version} is consistent (README: ${result.projectPageLinks.releaseNoteCtas} release-note link, ${result.projectPageLinks.artifactCtas} download link).`)

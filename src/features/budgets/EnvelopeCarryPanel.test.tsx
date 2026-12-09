@@ -116,3 +116,39 @@ describe('EnvelopeCarryPanel card payment envelopes', () => {
     expect(screen.queryByText('カード支払いの確保')).not.toBeInTheDocument()
   })
 })
+
+describe('EnvelopeCarryPanel cover from the unassigned pool', () => {
+  const row = (category: string, name: string, budgetJpy: number, actualJpy: number): MonthlyCategoryBudgetDto =>
+    ({ householdId: 'h', month: '2026-09', categoryAccountId: category, categoryName: name, budgetJpy, actualJpy, remainingJpy: budgetJpy - actualJpy })
+  // income 300k, assigned 160k: 140k unassigned; food is 40k over
+  const load = async () => [{ month: '2026-09', incomeJpy: 300_000, budgets: [row('food', '食費', 60_000, 100_000), row('home', '住居', 90_000, 30_000), row('fun', '娯楽', 10_000, 10_000)] }]
+
+  it('offers the unassigned pool first and raises the overspent budget by the amount', async () => {
+    const assign = vi.fn(async () => ({}))
+    const move = vi.fn()
+    const onChanged = vi.fn()
+    render(<EnvelopeCarryPanel householdId="h" month="2026-09" revision={0} load={load} move={move} assign={assign} onChanged={onChanged} />)
+    fireEvent.click(await screen.findByRole('button', { name: '不足を補う' }))
+    const group = screen.getByRole('group')
+    const select = within(group).getByLabelText('補填元') as HTMLSelectElement
+    expect([...select.options].map((option) => option.value)).toEqual(['__unassigned__', 'home'])
+    expect(select.value).toBe('__unassigned__')
+    expect((within(group).getByLabelText('移す金額') as HTMLInputElement).value).toBe('40,000')
+    fireEvent.click(within(group).getByRole('button', { name: '移す' }))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith({ householdId: 'h', month: '2026-09', categoryAccountId: 'food', budgetJpy: 100_000 }))
+    expect(move).not.toHaveBeenCalled()
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+  })
+
+  it('refuses more than the pool holds', async () => {
+    const small = async () => [{ month: '2026-09', incomeJpy: 75_000, budgets: [row('food', '食費', 60_000, 100_000), row('fun', '娯楽', 10_000, 10_000)] }]
+    render(<EnvelopeCarryPanel householdId="h" month="2026-09" revision={0} load={small} move={vi.fn()} assign={vi.fn()} onChanged={vi.fn()} />)
+    fireEvent.click(await screen.findByRole('button', { name: '不足を補う' }))
+    const group = screen.getByRole('group')
+    const input = within(group).getByLabelText('移す金額') as HTMLInputElement
+    expect(input.value).toBe('5,000')
+    fireEvent.focus(input); fireEvent.change(input, { target: { value: '6000' } }); fireEvent.blur(input)
+    expect(within(group).getByRole('button', { name: '移す' })).toBeDisabled()
+    expect(within(group).getByRole('status')).toHaveTextContent('未割当の残りを超えています。')
+  })
+})

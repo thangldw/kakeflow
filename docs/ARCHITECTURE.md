@@ -83,7 +83,7 @@ The `Candidate → Posted` transition is allowed only after validation and balan
 | Domain and persistence | `src-tauri/src/` | SQLCipher persistence, evidence vault, imports, accounting, reports, investments and optional connectors. |
 | Schema evolution | `src-tauri/migrations/` | Forward-only data migrations and compatibility projections. |
 | Relay reference service | `relay-service/` | Optional encrypted family-delivery and capture transport; never the ledger of record. |
-| Product website | `docs/` | GitHub Pages landing page, localized demo media and maintained documentation. |
+| Documentation | `docs/` | Maintained documentation, release notes and synthetic demo media (the GitHub Pages website is retired). |
 | Shared accounting core | `crates/kakeflow-core/` | Platform-neutral validation and canonical posting hashes for native Rust and WASM. |
 | PWA runtime | `src/platform/pwa/`, `src/pwa/` | Encrypted browser vault, event ledger, evidence storage, offline UI and recovery. |
 

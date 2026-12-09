@@ -59,10 +59,11 @@ describe('production PWA contract', () => {
     await execFileAsync('npm', ['run', 'build:pwa'], {
       cwd: root,
       env: { ...process.env, NODE_ENV: 'production', PATH: process.env.PATH },
-      timeout: 120_000,
+      // includes staging the OCR models from the upstream host (up to 3 × 120 s) on a cold checkout
+      timeout: 400_000,
       maxBuffer: 10 * 1024 * 1024,
     })
-  }, 125_000)
+  }, 405_000)
 
   it('pins the install scope, start URL, display mode, and required icons', async () => {
     const manifest = JSON.parse(await readFile(resolve(dist, 'manifest.webmanifest'), 'utf8')) as {

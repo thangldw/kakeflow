@@ -1422,7 +1422,6 @@
   "一つの仕訳に統合": "Merge into one entry",
   "統合済み": "Merged",
   "「一つの仕訳に統合」は支払側の取引に振替の仕訳（受取口座の借方・支払口座の貸方）を作り、受取側の取引は無効（VOID）になります。原本の紐づけは保持され、履歴から元に戻せます。": "\"Merge into one entry\" turns the paying transaction into a single transfer entry (debit the receiving account, credit the paying account) and voids the receiving transaction. Source links are kept and the merge can be undone from the history.",
-  "表示は試算で保存されません。「不足を補う」は今月の予算額を付け替えます（実績と台帳は変わりません）。": "The view is an estimate and is not saved. \"Cover shortfall\" moves budget between categories for this month (actuals and the ledger do not change).",
   "操作": "Actions",
   "不足を補う": "Cover shortfall",
   "補填元にできるカテゴリーに今月の残りがありません。": "No other category has budget left this month to give.",
@@ -3428,5 +3427,7 @@
   "期限までの日数": "Days until it ends",
   "参考レート（この端末で設定）": "Reference rate (set on this device)",
   "レートを設定": "Set rate",
-  "固定値に戻す": "Reset to fixed value"
+  "固定値に戻す": "Reset to fixed value",
+  "未割当の残りを超えています。": "More than the unassigned amount left.",
+  "表示は試算で保存されません。「不足を補う」は未割当または他のカテゴリーから今月の予算額を充てます（実績と台帳は変わりません）。": "This view is an estimate and is not saved. \"Cover shortfall\" adds this month's budget from the unassigned pool or another category (actuals and the ledger do not change)."
 }
