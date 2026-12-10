@@ -7,6 +7,7 @@ import { YenInput } from '../../ui/YenInput'
 import { loadSimpleHome, type HomeClient, type SimpleHomeData } from './homeLoader'
 import { daysLeftInMonth, goalMilestone, tokyoDate, type RemainingToSpend } from './homeMath'
 import { BudgetStreakCard } from './BudgetStreakCard'
+import { KakeChan } from './KakeChan'
 
 const yen = (value: number) => `¥${value.toLocaleString('ja-JP')}`
 // A signed amount without a hyphen glued to the yen mark.
@@ -86,6 +87,7 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
   }
   return <div className="simple-home">
     <p className="simple-home-household">{householdName}</p>
+    <KakeChan remaining={remaining} today={tokyoDate()} />
     <RemainingCard remaining={remaining} month={month} onSetLimit={onSetLimit} onGoToCurrentMonth={onGoToCurrentMonth} />
     {remaining.mostOver && <NeedsAttention name={remaining.mostOver.name} overJpy={remaining.mostOver.overJpy} onOpenBudgets={onOpenBudgets} />}
     {goal

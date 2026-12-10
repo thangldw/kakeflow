@@ -236,3 +236,18 @@ html[data-theme='dark'] .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
   .simple-bar > span { transition: none; }
 }
 .simple-streak-cheer { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, #f2a33a 20%, var(--surface)); color: var(--text); font-size: 12px; font-weight: 700; }
+
+/* Kake-chan: the piggy-bank mascot on the Simple home */
+.kake-chan { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.kake-chan-face { width: 58px; height: 51px; flex: 0 0 auto; transform-origin: 50% 100%; animation: kake-bob 3s ease-in-out infinite; }
+.kake-chan-worried .kake-chan-face { animation: kake-wobble 2.6s ease-in-out infinite; }
+.kake-chan-bubble {
+  position: relative; margin: 0; padding: 9px 13px; border-radius: 16px 16px 16px 4px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--hairline); color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.4;
+  box-shadow: 0 4px 14px rgb(16 34 27 / 8%);
+}
+.kake-chan-happy .kake-chan-bubble { border-color: color-mix(in srgb, var(--primary) 40%, var(--hairline)); }
+.kake-chan-worried .kake-chan-bubble { border-color: color-mix(in srgb, var(--err) 40%, var(--hairline)); background: var(--err-bg); }
+@keyframes kake-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes kake-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .kake-chan-face, .kake-chan-worried .kake-chan-face { animation: none; } }
