@@ -653,10 +653,13 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
 
     await waitFor(() => expect(screen.getByLabelText('ホームの表示テンプレート')).toHaveValue('HOUSEHOLD_LEDGER'))
-    expect(screen.getByLabelText('アプリのテーマ')).toHaveValue('DARK')
-    expect(screen.getByLabelText('画面の表示密度')).toHaveValue('COMPACT')
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
-    expect(document.documentElement).toHaveAttribute('data-density', 'compact')
+    // theme and density are applied to <html> by their own effect, which can land a render after the template
+    await waitFor(() => {
+      expect(screen.getByLabelText('アプリのテーマ')).toHaveValue('DARK')
+      expect(screen.getByLabelText('画面の表示密度')).toHaveValue('COMPACT')
+      expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+      expect(document.documentElement).toHaveAttribute('data-density', 'compact')
+    })
 
     fireEvent.change(screen.getByLabelText('ホームの表示テンプレート'), { target: { value: 'ASSETS_LIABILITIES' } })
     await waitFor(() => expect(desktop.upsertDashboardPreferences).toHaveBeenCalledWith({ householdId: 'family', template: 'ASSETS_LIABILITIES', theme: 'DARK', density: 'COMPACT', templateLayouts: dashboardLayouts() }))
@@ -693,12 +696,17 @@ describe('KakeFlow desktop read models', () => {
     await act(async () => {}) // let the stored dashboard preferences resolve before interacting
     fireEvent.click(screen.getByRole('button', { name: /レイアウト/ }))
     let editor = screen.getByRole('region', { name: 'ウィジェットの並びと表示' })
+    // Preference changes are ignored while a save is in flight, so each save must have resolved before the next change.
+    const saved = async (count: number) => {
+      await waitFor(() => expect(desktop.upsertDashboardPreferences).toHaveBeenCalledTimes(count))
+      await act(async () => { await desktop.upsertDashboardPreferences.mock.results[count - 1].value })
+    }
     fireEvent.click(within(editor).getByRole('button', { name: 'カテゴリ別支出を非表示' }))
-    await waitFor(() => expect(desktop.upsertDashboardPreferences).toHaveBeenCalledTimes(1))
-    await act(async () => {}) // the save must settle first: preference changes are ignored while one is in flight
+    await saved(1)
 
     fireEvent.change(screen.getByLabelText('ホームの表示テンプレート'), { target: { value: 'CARD_RECONCILIATION' } })
     await waitFor(() => expect(screen.getByLabelText('ホームの表示テンプレート')).toHaveValue('CARD_RECONCILIATION'))
+    await saved(2)
     editor = screen.getByRole('region', { name: 'ウィジェットの並びと表示' })
     fireEvent.click(within(editor).getByRole('button', { name: '最近の取引を非表示' }))
     await waitFor(() => expect(desktop.upsertDashboardPreferences).toHaveBeenCalledTimes(3))

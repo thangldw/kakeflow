@@ -22,7 +22,7 @@ flowchart LR
 - Imports bank, card, wallet, brokerage, spreadsheet, PDF, email and receipt data. Nothing is posted to the ledger until you approve it, and every row keeps its source evidence and lineage.
 - Reads receipts on the device with bundled PP-OCRv5 models. It never invents a missing date; incomplete results wait for your review.
 - Planning: monthly category budgets with envelope carry-over. An overspent category can be covered from the unassigned pool or from another category. It also has card-payment envelopes, a spend-until-month-end figure, a month-end checklist, reminders and what-if look-backs.
-- Simple mode home: what is left to spend this month, a within-budget streak, and savings goals with milestones and a small celebration when you cross one.
+- Simple mode home: Kake-chan the piggy-bank mascot, what is left to spend this month, a within-budget streak, and savings goals with milestones and a small celebration when you cross one.
 - Checks that only read the data: ledger integrity, duplicate charges, balance reconciliation, backup verification.
 - Japan-specific estimates: furusato nozei limit, 高額療養費, and 確定申告 candidates. All are labelled as estimates.
 - A sub-currency strip converts net worth, income and spending at a fixed reference rate, or at a rate you set on this device.
@@ -53,7 +53,7 @@ Release and updater procedures: [docs/OPERATIONS.md](docs/OPERATIONS.md). Archit
 - Nhập dữ liệu ngân hàng, thẻ, ví, chứng khoán, bảng tính, PDF, email và hóa đơn. Dữ liệu chỉ vào sổ kép sau khi bạn duyệt, và mỗi dòng giữ nguyên bằng chứng nguồn và lineage.
 - OCR hóa đơn ngay trên máy bằng PP-OCRv5. Không tự bịa ngày khi ảnh không có; kết quả chưa đủ sẽ chờ bạn duyệt.
 - Lập kế hoạch: ngân sách theo danh mục có chuyển dư kiểu phong bì. Danh mục bị vượt có thể bù từ khoản chưa phân bổ hoặc từ danh mục khác. Ngoài ra có phong bì thanh toán thẻ, số tiền còn tiêu được đến cuối tháng, checklist chốt tháng, nhắc nhở và "nếu… thì sao".
-- Trang chủ chế độ Đơn giản: số còn tiêu được tháng này, chuỗi tháng trong ngân sách, mục tiêu tiết kiệm có cột mốc và lời chúc mừng khi vượt mốc.
+- Trang chủ chế độ Đơn giản: heo đất Kake-chan, số còn tiêu được tháng này, chuỗi tháng trong ngân sách, mục tiêu tiết kiệm có cột mốc và lời chúc mừng khi vượt mốc.
 - Các kiểm tra chỉ đọc: toàn vẹn sổ, khoản chi trùng, đối chiếu số dư, kiểm tra bản sao lưu.
 - Ước tính riêng cho Nhật: hạn mức furusato nozei, 高額療養費, ứng viên khai 確定申告. Tất cả đều ghi rõ là ước tính.
 - Dải tiền tệ phụ quy đổi theo tỷ giá tham khảo cố định, hoặc theo tỷ giá bạn tự đặt trên thiết bị này.
@@ -70,7 +70,7 @@ Release and updater procedures: [docs/OPERATIONS.md](docs/OPERATIONS.md). Archit
 - 銀行・カード・ウォレット・証券・表計算・PDF・メール・レシートのデータを取り込みます。台帳に反映されるのは承認後のみで、各行は原本証拠と来歴を保持します。
 - レシートは同梱の PP-OCRv5 により端末内で処理します。日付がない場合は推測せず、不完全な結果は確認待ちになります。
 - 計画: 繰越付きのカテゴリー予算（封筒方式）。超過したカテゴリーは、未割当または他のカテゴリーから補えます。ほかにカード支払いの確保、月末まで使える金額、月末締めチェックリスト、リマインダー、振り返りの試算があります。
-- シンプルモードのホーム: 今月あと使える金額、予算内の連続月数、マイルストーン付きの貯蓄目標（達成時にお祝い表示）。
+- シンプルモードのホーム: 貯金箱のカケちゃん、今月あと使える金額、予算内の連続月数、マイルストーン付きの貯蓄目標（達成時にお祝い表示）。
 - 読み取り専用のチェック: 台帳の整合性、二重請求、実残高との照合、バックアップの検証。
 - 日本向けの試算: ふるさと納税の上限、高額療養費、確定申告の候補。いずれも試算と明記しています。
 - サブ通貨の換算は、固定の参考レート、またはこの端末で設定したレートを使います。
