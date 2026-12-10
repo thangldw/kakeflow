@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Simple home: tap Kake-chan for one of eight money-habit tips.
 - Simple home: Kake-chan, a small piggy-bank mascot who reacts to the month (happy, calm or worried) with a short daily line in Japanese, English or Vietnamese.
 - Simple home: a "months in a row within budget" streak card (last six finished months), 25/50/75/100 % goal milestones, and a celebration when an update crosses one.
 - Envelope budgets: an overspent category can now be covered from the unassigned pool (offered first), not only by moving budget from another category.

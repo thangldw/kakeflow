@@ -251,3 +251,11 @@ html[data-theme='dark'] .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
 @keyframes kake-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes kake-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .kake-chan-face, .kake-chan-worried .kake-chan-face { animation: none; } }
+
+.kake-chan-button { flex: 0 0 auto; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+.kake-chan-button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.kake-chan-button:active .kake-chan-face { transform: scale(.92); }
+.kake-chan-tip .kake-chan-face { animation: kake-hop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.kake-chan-tip-label { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 999px; background: var(--chip); color: var(--primary); font-size: 11px; font-weight: 700; vertical-align: 1px; }
+@keyframes kake-hop { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-8px) scale(1.06); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kake-chan-tip .kake-chan-face { animation: none; } }
