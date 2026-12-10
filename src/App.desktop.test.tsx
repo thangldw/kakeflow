@@ -653,10 +653,13 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
 
     await waitFor(() => expect(screen.getByLabelText('ホームの表示テンプレート')).toHaveValue('HOUSEHOLD_LEDGER'))
-    expect(screen.getByLabelText('アプリのテーマ')).toHaveValue('DARK')
-    expect(screen.getByLabelText('画面の表示密度')).toHaveValue('COMPACT')
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
-    expect(document.documentElement).toHaveAttribute('data-density', 'compact')
+    // theme and density are applied to <html> by their own effect, which can land a render after the template
+    await waitFor(() => {
+      expect(screen.getByLabelText('アプリのテーマ')).toHaveValue('DARK')
+      expect(screen.getByLabelText('画面の表示密度')).toHaveValue('COMPACT')
+      expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+      expect(document.documentElement).toHaveAttribute('data-density', 'compact')
+    })
 
     fireEvent.change(screen.getByLabelText('ホームの表示テンプレート'), { target: { value: 'ASSETS_LIABILITIES' } })
     await waitFor(() => expect(desktop.upsertDashboardPreferences).toHaveBeenCalledWith({ householdId: 'family', template: 'ASSETS_LIABILITIES', theme: 'DARK', density: 'COMPACT', templateLayouts: dashboardLayouts() }))
