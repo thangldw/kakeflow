@@ -23,3 +23,15 @@ export function kakeChanLine(mood: KakeChanMood, today: string): string {
   const lines = LINES[mood]
   return lines[day % lines.length]
 }
+
+// Habit tips Kake-chan gives when tapped: general money habits, no figures or product advice.
+export const KAKE_CHAN_TIPS: readonly string[] = [
+  'レシートはその日のうちに記録すると、月末が楽になります',
+  '固定費は月に一度だけ見直すと、効果が大きいです',
+  '買う前に「本当に今必要？」と一晩おいてみましょう',
+  'カテゴリーの予算は、少なめに始めて後で調整するのがコツです',
+  '小さな目標を一つ達成すると、次の目標も続きやすくなります',
+  'サブスクリプションは、使っていないものから解約しましょう',
+  'ボーナスや臨時収入は、まず一部を目標に回しましょう',
+  '週に一度、残りの金額を見るだけでも使いすぎを防げます',
+]
