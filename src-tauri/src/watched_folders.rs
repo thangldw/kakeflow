@@ -1381,8 +1381,11 @@ fn parse_windows_directory_buffer(
             return Err(WatchedFolderError::FolderUnavailable);
         }
         let mut name = Vec::with_capacity(name_bytes / 2);
-        for bytes in entry[FILE_NAME_OFFSET..minimum_entry_bytes].chunks_exact(2) {
-            name.push(u16::from_le_bytes([bytes[0], bytes[1]]));
+        for bytes in entry[FILE_NAME_OFFSET..minimum_entry_bytes]
+            .as_chunks::<2>()
+            .0
+        {
+            name.push(u16::from_le_bytes(*bytes));
         }
         let dot = [u16::from(b'.')];
         let dot_dot = [u16::from(b'.'), u16::from(b'.')];
