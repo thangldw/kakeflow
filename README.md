@@ -4,9 +4,9 @@ Local-first household finance for Japan: review-first imports into an encrypted 
 budgets, reports and investments. Desktop app built with Tauri 2 (Rust) and React; UI in Japanese,
 English and Vietnamese.
 
-**Latest release:** [v1.3.0](https://github.com/thangldw/kakeflow/releases/tag/v1.3.0) ·
-[Download for macOS (Apple Silicon)](https://github.com/thangldw/kakeflow/releases/download/v1.3.0/KakeFlow_1.3.0_aarch64.dmg) ·
-[Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
+Version 1.3.0 is the current stable desktop milestone.
+
+<a href="https://github.com/thangldw/kakeflow/releases/tag/v1.3.0">v1.3.0 release notes</a> · <a href="https://github.com/thangldw/kakeflow/releases/download/v1.3.0/KakeFlow_1.3.0_aarch64.dmg">Download for macOS (Apple Silicon)</a> · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
 
 > **Upgrading from v1.2.1 or earlier:** install v1.3.0 manually once (the old updater key was lost).
 > Later updates arrive through the in-app updater. See the
