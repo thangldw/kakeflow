@@ -365,7 +365,7 @@ pub fn gmail_loopback_error_html() -> &'static str {
 
 fn random_urlsafe(bytes: usize) -> Result<String, GmailOAuthError> {
     let mut value = vec![0_u8; bytes];
-    getrandom::getrandom(&mut value).map_err(|_| GmailOAuthError::InvalidConfiguration)?;
+    getrandom::fill(&mut value).map_err(|_| GmailOAuthError::InvalidConfiguration)?;
     Ok(URL_SAFE_NO_PAD.encode(value))
 }
 

@@ -126,7 +126,7 @@ impl DocumentVault {
         secure_directory(parent)?;
 
         let mut nonce = [0_u8; NONCE_LEN];
-        getrandom::getrandom(&mut nonce).map_err(|_| DocumentVaultError::Io)?;
+        getrandom::fill(&mut nonce).map_err(|_| DocumentVaultError::Io)?;
         let header = encode_header(&self.key_id, plaintext_size, &digest, mime_type, &nonce)?;
         let cipher = XChaCha20Poly1305::new_from_slice(self.document_key.as_ref())
             .map_err(|_| DocumentVaultError::KeyDerivation)?;
@@ -253,7 +253,7 @@ impl DocumentVault {
     fn temp_path(&self, parent: &Path) -> Result<PathBuf> {
         for _ in 0..16 {
             let mut random = [0_u8; 16];
-            getrandom::getrandom(&mut random).map_err(|_| DocumentVaultError::Io)?;
+            getrandom::fill(&mut random).map_err(|_| DocumentVaultError::Io)?;
             let candidate = parent.join(format!(".{}.tmp", encode_hex(&random)));
             if !candidate.exists() {
                 return Ok(candidate);

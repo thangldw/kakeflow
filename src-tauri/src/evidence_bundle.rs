@@ -192,7 +192,7 @@ pub fn export_confirmed_evidence(
     let root = temporary_root("kakeflow-evidence-export")?;
     let database_path = root.0.join("database").join("kakeflow.db");
     let mut key = Zeroizing::new([0_u8; 32]);
-    getrandom::getrandom(key.as_mut()).map_err(|_| EvidenceBundleError::Io)?;
+    getrandom::fill(key.as_mut()).map_err(|_| EvidenceBundleError::Io)?;
     let manifest_connection =
         persistence::create_keyed_container_database(&database_path, key.as_ref())
             .map_err(|_| EvidenceBundleError::Database)?;
@@ -1387,7 +1387,7 @@ fn temporary_root(prefix: &str) -> Result<TemporaryRoot> {
     let parent = std::env::temp_dir();
     for _ in 0..16 {
         let mut random = [0_u8; 16];
-        getrandom::getrandom(&mut random).map_err(|_| EvidenceBundleError::Io)?;
+        getrandom::fill(&mut random).map_err(|_| EvidenceBundleError::Io)?;
         let path = parent.join(format!("{prefix}-{}", hex_digest(&random)[..24].to_owned()));
         match fs::create_dir(&path) {
             Ok(()) => return Ok(TemporaryRoot(path)),

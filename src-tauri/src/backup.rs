@@ -407,8 +407,8 @@ fn write_archive(
     }
     let mut salt = [0_u8; SALT_LEN];
     let mut nonce_prefix = [0_u8; NONCE_PREFIX_LEN];
-    getrandom::getrandom(&mut salt).map_err(|_| BackupError::Io)?;
-    getrandom::getrandom(&mut nonce_prefix).map_err(|_| BackupError::Io)?;
+    getrandom::fill(&mut salt).map_err(|_| BackupError::Io)?;
+    getrandom::fill(&mut nonce_prefix).map_err(|_| BackupError::Io)?;
     let header = encode_header(format_version, &salt, &nonce_prefix)?;
     let key = derive_key(
         passphrase,
@@ -1013,7 +1013,7 @@ fn validate_passphrase(passphrase: &str) -> Result<()> {
 fn unique_sibling(parent: &Path, prefix: &str, extension: &str) -> Result<PathBuf> {
     for _ in 0..32 {
         let mut random = [0_u8; 16];
-        getrandom::getrandom(&mut random).map_err(|_| BackupError::Io)?;
+        getrandom::fill(&mut random).map_err(|_| BackupError::Io)?;
         let name = random
             .iter()
             .map(|byte| format!("{byte:02x}"))
@@ -1124,7 +1124,7 @@ mod tests {
 
     fn unique_name() -> String {
         let mut bytes = [0_u8; 12];
-        getrandom::getrandom(&mut bytes).expect("random test name");
+        getrandom::fill(&mut bytes).expect("random test name");
         bytes.iter().map(|byte| format!("{byte:02x}")).collect()
     }
 

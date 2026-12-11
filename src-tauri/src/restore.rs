@@ -745,7 +745,7 @@ mod tests {
     impl TempRoot {
         fn new() -> Self {
             let mut random = [0_u8; 12];
-            getrandom::getrandom(&mut random).expect("random temp path");
+            getrandom::fill(&mut random).expect("random temp path");
             let suffix = random
                 .iter()
                 .map(|byte| format!("{byte:02x}"))

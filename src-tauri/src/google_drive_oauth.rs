@@ -364,7 +364,7 @@ pub fn loopback_error_html() -> &'static str {
 
 fn random_urlsafe(bytes: usize) -> Result<String, GoogleDriveOAuthError> {
     let mut value = vec![0_u8; bytes];
-    getrandom::getrandom(&mut value).map_err(|_| GoogleDriveOAuthError::InvalidConfiguration)?;
+    getrandom::fill(&mut value).map_err(|_| GoogleDriveOAuthError::InvalidConfiguration)?;
     Ok(URL_SAFE_NO_PAD.encode(value))
 }
 
