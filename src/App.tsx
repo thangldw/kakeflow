@@ -146,7 +146,7 @@ import { budgetByCategory, budgetUsage, currentMonthMetrics, savings, savingsRat
 import { platformClient, PlatformIpcError } from './platform'
 import type { AccountDto, AccountOwnershipKindDto, AccountVisibilityDto, AppBootstrapDto, AttributionScopeDto, CardSettlementBalanceCoverageDto, CardSettlementBankMappingDto, CardSettlementDto, ClassificationRuleDto, DashboardMonthlyTotalsDto, DashboardPreferencesDto, DashboardWidgetIdDto, ExtractedDocumentDto, GmailInboxItemDto, GoogleDriveInboxItemDto, HouseholdDto, HouseholdMemberDto, ImportPreviewDto, ImportRunCountsDto, LastClassificationApplicationDto, ManualTransactionTypeDto, MonthlyCategoryBudgetDto, PendingReviewRunDto, PostingDecisionDto, ReceiptMatchSuggestionDto, SavingsGoalDto, SourceRecordViewDto, TransactionDetailDto, TransactionLabelDto, TransactionRowDto, UpdatePostedTransactionInputDto, WatchedFileInboxCountsDto, WatchedFileInboxItemDto, WatchedFolderDto } from './platform'
 import type { PageId, Transaction } from './types'
-import { navigation, navigationSections } from './navigation'
+import { navigation, navigationSections, readFoldedSections, writeFoldedSections } from './navigation'
 import { CommandPalette } from './features/command-palette/CommandPalette'
 import { SIMPLE_TAB_ICONS, SIMPLE_TABS, tabForPage, type SimpleTab } from './features/simple/simpleNavigation'
 import { QuickAddSheet } from './features/simple/QuickAddSheet'
@@ -290,6 +290,12 @@ function householdInitials(name: string): string { return name.trim().slice(0, 2
 function Sidebar({ page, setPage, open, close, collapsed, toggleCollapsed, bootstrap, households, activeHouseholdId, selectHousehold, createHousehold, importActionableCount, capturePendingCount, simple = false, savingsActive = false, onSelectTab }: { page: PageId; setPage: (page: PageId) => void; open: boolean; close: () => void; collapsed: boolean; toggleCollapsed: () => void; bootstrap: AppBootstrapDto | null; households: readonly HouseholdDto[]; activeHouseholdId: string | null; selectHousehold: (id: string) => void; createHousehold: () => void; importActionableCount: number; capturePendingCount: number; simple?: boolean; savingsActive?: boolean; onSelectTab?: (tab: SimpleTab) => void }) {
   const { locale, text } = useI18n()
   const [householdOpen, setHouseholdOpen] = useState(false)
+  const [foldedSections, setFoldedSections] = useState<readonly string[]>(readFoldedSections)
+  const toggleSection = (label: string) => setFoldedSections((current) => {
+    const next = current.includes(label) ? current.filter((value) => value !== label) : [...current, label]
+    writeFoldedSections(next)
+    return next
+  })
   const householdRef = useRef<HTMLDivElement>(null)
   const activeHouseholdName = households.find((household) => household.id === activeHouseholdId)?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))
   useEffect(() => {
@@ -323,9 +329,12 @@ function Sidebar({ page, setPage, open, close, collapsed, toggleCollapsed, boots
             const TabIcon = SIMPLE_TAB_ICONS[tab.id]
             const current = tabForPage(page, savingsActive) === tab.id
             return <button key={tab.id} type="button" className={`nav-item ${current ? 'active' : ''}`} aria-label={text(tab.label)} title={text(tab.label)} aria-current={current ? 'page' : undefined} onClick={() => { if (onSelectTab) onSelectTab(tab.id); else setPage(tab.page); close() }}><TabIcon size={19} /><span className="simple-tab-label">{text(tab.label)}</span></button>
-          })}</div> : navigationSections.map((section) => <div className="nav-section" key={section.label}>
-          <p className="nav-caption">{text(section.label)}</p>
-          {navigation.filter((item) => section.pages.includes(item.id)).map((item) => (
+          })}</div> : navigationSections.map((section) => {
+          const label = section.label
+          const folded = label !== null && foldedSections.includes(label) && !section.pages.includes(page)
+          return <div className="nav-section" key={label ?? 'home'}>
+          {label !== null && <button type="button" className="nav-caption nav-caption-toggle" aria-expanded={!folded} onClick={() => { if (!section.pages.includes(page)) toggleSection(label) }}><span>{text(label)}</span>{folded ? <ChevronRight size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}</button>}
+          {!folded && navigation.filter((item) => section.pages.includes(item.id)).map((item) => (
             <button
               key={item.id}
               className={`nav-item ${page === item.id ? 'active' : ''}`}
@@ -336,7 +345,8 @@ function Sidebar({ page, setPage, open, close, collapsed, toggleCollapsed, boots
               <span>{text(item.label)}</span>
               {item.id === 'import' && (importActionableCount > 0 || platformClient.runtime === 'web') ? <b aria-hidden="true">{platformClient.runtime === 'web' && importActionableCount === 0 ? 2 : importActionableCount > 99 ? '99+' : importActionableCount}</b> : item.id === 'capture' && (capturePendingCount > 0 || platformClient.runtime === 'web') ? <b aria-hidden="true">{platformClient.runtime === 'web' && capturePendingCount === 0 ? 2 : capturePendingCount > 99 ? '99+' : capturePendingCount}</b> : item.badge && <b>{item.badge}</b>}
             </button>
-          ))}</div>)}
+          ))}</div>
+        })}
         </nav>
 
         <div className="sidebar-foot">
