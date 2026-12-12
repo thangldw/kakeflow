@@ -61,6 +61,24 @@ describe('KakeFlow application shell', () => {
     expect(screen.getByText(/プレビュー可/)).toBeInTheDocument()
   })
 
+  it('folds a sidebar group but keeps the group of the open page open', async () => {
+    await renderApp()
+    const nav = screen.getByRole('navigation')
+    const plan = within(nav).getByRole('button', { name: '計画' })
+    expect(plan).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(plan)
+    expect(plan).toHaveAttribute('aria-expanded', 'false')
+    expect(within(nav).queryByRole('button', { name: '予算・目標' })).not.toBeInTheDocument()
+    fireEvent.click(within(nav).getByRole('button', { name: '台帳' }))
+    expect(within(nav).queryByRole('button', { name: '取引' })).not.toBeInTheDocument()
+    fireEvent.click(within(nav).getByRole('button', { name: '台帳' }))
+    fireEvent.click(within(nav).getByRole('button', { name: '取引' }))
+    fireEvent.click(within(nav).getByRole('button', { name: '台帳' }))
+    // The open page's group cannot be folded away.
+    expect(within(nav).getByRole('button', { name: '取引' })).toBeInTheDocument()
+    globalThis.localStorage.removeItem('kakeflow.navFolded')
+  })
+
   it('filters transactions without changing accounting totals', async () => {
     await renderApp()
     fireEvent.click(screen.getByRole('button', { name: '取引' }))
