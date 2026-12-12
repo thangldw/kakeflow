@@ -10,6 +10,7 @@
 - PWA: styled tax-year and income controls on the More screen.
 - Dependencies: Tauri patch group, argon2 0.6 (verified to produce identical Argon2id output to 0.5), Vite/Vitest tooling.
 - Repository: the retired website files were removed; the README now carries the release links checked by `npm run check:versions`.
+- Repository: removed the retired landing page's GIF generator (`landing:demo`), its `sharp` dev dependency and the landing design contract.
 
 ## 1.3.0 — 2026-11-20
 
