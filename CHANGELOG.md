@@ -9,6 +9,7 @@
 - Sub-currency strip: set your own reference rate per currency on this device; the note shows whether the fixed or your rate is in use.
 - PWA: styled tax-year and income controls on the More screen.
 - Dependencies: Tauri patch group, argon2 0.6 (verified to produce identical Argon2id output to 0.5), Vite/Vitest tooling.
+- Security: removed the vendored `glib` 0.18.5 backport and its CI step; Tauri now resolves `glib` 0.22, which carries the upstream fix for GHSA-wrw7-89jp-8q8g.
 - Repository: the retired website files were removed; the README now carries the release links checked by `npm run check:versions`.
 
 ## 1.3.0 — 2026-11-20
