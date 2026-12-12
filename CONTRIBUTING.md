@@ -10,13 +10,14 @@ Thank you for helping improve KakeFlow. Keep changes focused, reviewable and com
 
 ## Development
 
-Requirements: Node.js `^20.19.0 || >=22.12.0` as declared in `package.json`, Rust 1.97 and the Tauri 2 platform dependencies. Use Node 22 (GitHub CI) or Node 24 for local validation. Node 26 produced localStorage/DOM failures in the local test harness; it is not a validated substitute for those environments.
+Requirements: Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` as declared in `package.json`, Rust 1.100.1 as pinned in `rust-toolchain.toml` (the crates declare 1.97 as the minimum) and the Tauri 2 platform dependencies. Use Node 22 (GitHub CI) or Node 24 for local validation. Node 26 produced localStorage/DOM failures in the local test harness; it is not a validated substitute for those environments.
 
 ```bash
 npm ci
 npm run lint
-npm test -- --run
+npm test
 npm run build
+cargo test -p kakeflow-core
 cd src-tauri
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
