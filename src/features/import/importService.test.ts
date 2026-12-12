@@ -48,6 +48,14 @@ describe('import preview service', () => {
     expect(result.issues[0].code).toBe('EMAIL_MULTIPLE_SUPPORTED_ATTACHMENTS')
   })
 
+  it('marks a card statement with a disagreeing printed total as blocked, amounts first', async () => {
+    const fixture = readFileSync('src/ingestion/fixtures/smbc-vpass-statement.synthetic.csv', 'utf8').replace('お支払い合計,,,,,5050', 'お支払い合計,,,,,5550')
+    const result = await previewImportFile(new File([fixture], 'vpass.csv', { type: 'text/csv' }))
+    expect(result.status).toBe('error')
+    expect(result.issues[0]).toMatchObject({ code: 'STATEMENT_TOTAL_MISMATCH', message: expect.stringContaining('差額 500円') })
+    expect(result.parsed?.issues.map((issue) => issue.code)).toContain('VPASS_TOTAL_MISMATCH')
+  })
+
   it('detects and parses a Japanese bank CSV file', async () => {
     const file = new File([
       '日付,摘要,摘要内容,支払い金額,預かり金額,差引残高,メモ,未資金化区分,入払区分\n' +

@@ -4,6 +4,7 @@ import readXlsxFile from 'read-excel-file/browser'
 import { expandZipCsv, ZipImportError } from './zipImport'
 import { EmailImportError, extractSingleEmailTabularAttachment, qualifyEmailParsedImport } from './emailImport'
 import type { ImportSourceType } from './importMapper'
+import { withStatementTotalIssues } from './statementTotalCheck'
 
 export interface ImportPreview {
   id: string
@@ -170,10 +171,11 @@ export async function previewImportFile(file: File): Promise<ImportPreview> {
     }
 
     const parsed = detected.adapter.parse({ text, filename: file.name })
+    const issues = withStatementTotalIssues(parsed)
     return {
       id, filename: file.name, adapterId: detected.adapter.id, encoding,
-      recordCount: parsed.records.length, issues: parsed.issues,
-      status: parsed.issues.some((issue) => issue.severity === 'error') ? 'error' : 'ready',
+      recordCount: parsed.records.length, issues,
+      status: issues.some((issue) => issue.severity === 'error') ? 'error' : 'ready',
       parsedAt: new Date().toISOString(), fileBytes: bytes, parsed,
       detectedAdapterId: detected.adapter.id, mediaType: file.type || 'text/csv',
       sourceModifiedAt: new Date(file.lastModified).toISOString(),

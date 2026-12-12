@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Import: card statements are checked against the total printed on the statement before staging. A mismatch shows the printed total, the line total, the difference and which way it goes, and blocks the import; formats with no printed total (PayPay Card, Rakuten e-NAVI CSV) now say so. A mismatched Rakuten Card PDF no longer offers an import that the ledger would refuse.
 - Simple home: tap Kake-chan for one of eight money-habit tips.
 - Simple home: Kake-chan, a small piggy-bank mascot who reacts to the month (happy, calm or worried) with a short daily line in Japanese, English or Vietnamese.
 - Simple home: a "months in a row within budget" streak card (last six finished months), 25/50/75/100 % goal milestones, and a celebration when an update crosses one.
