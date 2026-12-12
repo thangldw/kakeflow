@@ -3234,6 +3234,20 @@ describe('KakeFlow desktop read models', () => {
     }), expect.any(Uint8Array)))
   })
 
+  it('shows whether a card CSV was reconciled against a printed total before staging', async () => {
+    const { container } = render(<App />)
+    await screen.findByText('生協')
+    fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [
+      new File(['JCBカードご利用代金明細\nご利用日,ご利用先など,お支払い金額(円)\n2026/06/12,架空ストア,1200\n,お支払い合計,1200'], 'myjcb.csv', { type: 'text/csv' }),
+      new File(['利用日/キャンセル日,利用店名・商品名,利用者,支払区分,利用金額,手数料,支払総額,当月支払金額,翌月以降繰越金額,調整額,当月お支払日\n2026/06/12,架空ストア,本人,1回,1200,0,1200,1200,0,0,2026/07/27'], 'paypay-card.csv', { type: 'text/csv' }),
+    ] } })
+
+    expect(await screen.findByText('請求額 1,200円と明細合計 1件が一致しました。')).toBeInTheDocument()
+    expect(screen.getByText('この形式には請求額の記載がないため、明細合計 1,200円（1件）を照合できません。カード会社の請求額と一致するか確認してください。')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /取込開始/ })).toHaveLength(2)
+  })
+
   it('stages one email attachment while retaining the exact RFC 5322 message as source evidence', async () => {
     const csv = '日付,摘要,摘要内容,支払い金額,預かり金額,差引残高,メモ,未資金化区分,入払区分\n2026/07/27,ラクテンカードサービス,,204987,,100000,,,出'
     const boundary = 'desktop-email-boundary'
@@ -3398,8 +3412,8 @@ describe('KakeFlow desktop read models', () => {
     const csv = 'JCBカードご利用代金明細\nご利用日,ご利用先など,お支払い金額(円)\n2026/06/12,架空ストア,1200\n,お支払い合計,999'
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File([csv], 'myjcb.csv', { type: 'text/csv' })] } })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Detail sum (1200) does not match statement total (999).')
-    expect(screen.getByText('確認が必要')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('請求額 999円、明細合計 1,200円・1件、差額 201円')
+    expect(screen.getByText('請求額と不一致')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '取込開始' })).not.toBeInTheDocument()
     expect(desktop.startImport).not.toHaveBeenCalled()
   })
@@ -3411,8 +3425,8 @@ describe('KakeFlow desktop read models', () => {
     const csv = 'VPASSガイド 様,****1234,三井住友カード NL\n2026/06/12,架空ストア,1200,1,1,1200,,,,,\n,,,,,999,,,,,'
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File([csv], 'vpass.csv', { type: 'text/csv' })] } })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Detail sum (1200) does not match statement total (999).')
-    expect(screen.getByText('確認が必要')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('請求額 999円、明細合計 1,200円・1件、差額 201円')
+    expect(screen.getByText('請求額と不一致')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '取込開始' })).not.toBeInTheDocument()
     expect(desktop.startImport).not.toHaveBeenCalled()
   })
@@ -3783,6 +3797,7 @@ describe('KakeFlow desktop read models', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'PDFを解析' }))
 
     expect(await screen.findByText(/2件を抽出し、請求額¥3,000と照合しました/)).toBeInTheDocument()
+    expect(screen.getByText('請求額 3,000円と明細合計 2件が一致しました。')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'スキャンPDF OCR' })).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('statement_202509.pdfの取込先カード口座'), { target: { value: 'family-card' } })
     fireEvent.click(screen.getByRole('button', { name: '取込開始' }))
@@ -3797,7 +3812,7 @@ describe('KakeFlow desktop read models', () => {
     }), expect.any(Uint8Array)))
   })
 
-  it('keeps a Rakuten statement-total mismatch reviewable and allows staging', async () => {
+  it('blocks staging a Rakuten statement whose lines do not add up to the printed total', async () => {
     const fallback = nativeInvoke.getMockImplementation()!
     const lines = [
       'ご利用代金請求明細書', '山田 太郎\t様', '楽天カード株式会社',
@@ -3824,12 +3839,10 @@ describe('KakeFlow desktop read models', () => {
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File(['%PDF SVF'], 'statement_mismatch.pdf', { type: 'application/pdf' })] } })
     fireEvent.click(await screen.findByRole('button', { name: 'PDFを解析' }))
 
-    expect(await screen.findByText(/原本PDFは変更しません/)).toBeInTheDocument()
-    expect(screen.getByText('要確認・取込可能')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('statement_mismatch.pdfの取込先カード口座'), { target: { value: 'family-card' } })
-    fireEvent.click(screen.getByRole('button', { name: '取込開始' }))
-
-    await waitFor(() => expect(desktop.startImport).toHaveBeenCalled())
+    expect(await screen.findAllByText(/請求額 2,500円、明細合計 3,000円・1件、差額 500円/)).not.toHaveLength(0)
+    expect(screen.getByText('請求額と不一致')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '取込開始' })).not.toBeInTheDocument()
+    expect(desktop.startImport).not.toHaveBeenCalled()
   })
 
   it.each([
