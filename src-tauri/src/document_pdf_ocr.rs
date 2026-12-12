@@ -370,7 +370,7 @@ impl TemporaryOcrFile {
     fn create(directory: &Path, bytes: &[u8]) -> Result<Self, PdfOcrError> {
         for _ in 0..16 {
             let mut random = [0_u8; 16];
-            getrandom::getrandom(&mut random).map_err(|_| PdfOcrError::Failed)?;
+            getrandom::fill(&mut random).map_err(|_| PdfOcrError::Failed)?;
             let name = random
                 .iter()
                 .map(|byte| format!("{byte:02x}"))

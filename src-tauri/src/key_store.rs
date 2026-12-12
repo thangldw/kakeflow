@@ -171,7 +171,7 @@ impl OsDatabaseKeyProvider {
         }
 
         let mut generated = Zeroizing::new(vec![0_u8; KEY_BYTES]);
-        getrandom::getrandom(&mut generated).map_err(|_| KeyStoreError::RandomGenerationFailed)?;
+        getrandom::fill(&mut generated).map_err(|_| KeyStoreError::RandomGenerationFailed)?;
 
         let encoded = encode_key(&generated);
         self.backend.write(&encoded)?;

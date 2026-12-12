@@ -920,7 +920,7 @@ fn configured_client_id() -> Option<&'static str> {
 }
 fn random_connection_id() -> Result<String, String> {
     let mut bytes = [0_u8; 16];
-    getrandom::getrandom(&mut bytes)
+    getrandom::fill(&mut bytes)
         .map_err(|_| "Gmail connection id could not be created".to_owned())?;
     let encoded = bytes
         .iter()

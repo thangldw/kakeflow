@@ -1381,8 +1381,11 @@ fn parse_windows_directory_buffer(
             return Err(WatchedFolderError::FolderUnavailable);
         }
         let mut name = Vec::with_capacity(name_bytes / 2);
-        for bytes in entry[FILE_NAME_OFFSET..minimum_entry_bytes].chunks_exact(2) {
-            name.push(u16::from_le_bytes([bytes[0], bytes[1]]));
+        for bytes in entry[FILE_NAME_OFFSET..minimum_entry_bytes]
+            .as_chunks::<2>()
+            .0
+        {
+            name.push(u16::from_le_bytes(*bytes));
         }
         let dot = [u16::from(b'.')];
         let dot_dot = [u16::from(b'.'), u16::from(b'.')];
@@ -1793,7 +1796,7 @@ fn parse_provider(value: String) -> rusqlite::Result<WatchedFolderProvider> {
 
 fn random_id() -> Result<String, WatchedFolderError> {
     let mut random = [0_u8; 16];
-    getrandom::getrandom(&mut random).map_err(|_| WatchedFolderError::Database)?;
+    getrandom::fill(&mut random).map_err(|_| WatchedFolderError::Database)?;
     Ok(format!(
         "watch-{}",
         random
@@ -1821,7 +1824,7 @@ mod tests {
 
     fn temporary_directory() -> PathBuf {
         let mut random = [0_u8; 8];
-        getrandom::getrandom(&mut random).unwrap();
+        getrandom::fill(&mut random).unwrap();
         let suffix = random
             .iter()
             .map(|byte| format!("{byte:02x}"))

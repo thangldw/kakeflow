@@ -53,7 +53,7 @@ until you review it.
 
 ## Build from source
 
-Requires Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` (`.nvmrc`: 22), Rust 1.97.0 (`rust-toolchain.toml`)
+Requires Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` (`.nvmrc`: 22), Rust 1.100.1 (`rust-toolchain.toml`)
 and the Tauri 2 platform dependencies.
 
 ```bash

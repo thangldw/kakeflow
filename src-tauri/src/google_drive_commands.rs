@@ -1257,7 +1257,7 @@ fn client_fingerprint(client_id: &str) -> String {
 
 fn random_connection_id() -> Result<String, String> {
     let mut random = [0_u8; 32];
-    getrandom::getrandom(&mut random)
+    getrandom::fill(&mut random)
         .map_err(|_| "Google Drive connection identity is unavailable".to_owned())?;
     let mut hasher = Sha256::new();
     hasher.update(b"KakeFlow Google Drive connection v1\0");

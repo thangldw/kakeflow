@@ -5209,7 +5209,7 @@ fn create_ocr_temporary_file(
 
     for _ in 0..16 {
         let mut random = [0_u8; 16];
-        getrandom::getrandom(&mut random)
+        getrandom::fill(&mut random)
             .map_err(|_| "OCR temporary storage is unavailable".to_owned())?;
         let name = random
             .iter()

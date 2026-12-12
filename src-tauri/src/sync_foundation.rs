@@ -486,7 +486,7 @@ fn deterministic_principal_id(household_id: &str) -> String {
 
 fn random_device_id() -> Result<String> {
     let mut random = [0_u8; 16];
-    getrandom::getrandom(&mut random).map_err(|_| SyncFoundationError::Random)?;
+    getrandom::fill(&mut random).map_err(|_| SyncFoundationError::Random)?;
     Ok(format!("device-{}", hex(&random)))
 }
 

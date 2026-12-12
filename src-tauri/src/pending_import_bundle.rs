@@ -263,7 +263,7 @@ pub fn export_pending_import(
     let root = temporary_root("kakeflow-review-export")?;
     let database_path = root.0.join("database").join("kakeflow.db");
     let mut key = Zeroizing::new([0_u8; 32]);
-    getrandom::getrandom(key.as_mut()).map_err(|_| PendingImportBundleError::Io)?;
+    getrandom::fill(key.as_mut()).map_err(|_| PendingImportBundleError::Io)?;
     let container = persistence::create_keyed_container_database(&database_path, key.as_ref())
         .map_err(|_| PendingImportBundleError::Database)?;
     create_manifest_schema(&container)?;
@@ -985,7 +985,7 @@ fn temporary_root(prefix: &str) -> Result<TemporaryRoot> {
     let base = std::env::temp_dir();
     for _ in 0..16 {
         let mut random = [0u8; 16];
-        getrandom::getrandom(&mut random).map_err(|_| PendingImportBundleError::Io)?;
+        getrandom::fill(&mut random).map_err(|_| PendingImportBundleError::Io)?;
         let name = random
             .iter()
             .map(|b| format!("{b:02x}"))

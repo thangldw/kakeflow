@@ -680,7 +680,7 @@ fn derive_wrapping_key(
 }
 
 fn fill_random(bytes: &mut [u8]) -> Result<(), FamilyEnvelopeError> {
-    getrandom::getrandom(bytes).map_err(|_| FamilyEnvelopeError::Random)
+    getrandom::fill(bytes).map_err(|_| FamilyEnvelopeError::Random)
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
