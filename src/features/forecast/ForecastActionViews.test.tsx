@@ -68,4 +68,12 @@ describe('ScenarioSimulator inside the forecast view', () => {
     fireEvent.change(screen.getByLabelText('初月の一時的な支出（円）'), { target: { value: '-1' } })
     expect(screen.getByRole('alert')).toBeInTheDocument()
   })
+
+  it('accepts separators, the yen mark, full-width digits and a + sign', () => {
+    render(<ForecastActionViews data={data} />)
+    fireEvent.change(screen.getByLabelText('毎月の支出の増減（円）'), { target: { value: '+¥50,000' } })
+    fireEvent.change(screen.getByLabelText('初月の一時的な支出（円）'), { target: { value: '１００，０００円' } })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('row').slice(1)[0].textContent).toContain('−¥150,000')
+  })
 })
