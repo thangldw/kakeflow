@@ -171,9 +171,5 @@ analysis/*-artifact.json
 analysis/*.html
 NamiQuant-Claude-Design.html
 
-# ABI-preserving security backport; generated native build files stay ignored.
+# Vendored crate patches (see src-tauri/Cargo.toml [patch.crates-io]).
 !vendor/
-!vendor/glib-0.18.5/
-!vendor/glib-0.18.5/**
-vendor/glib-0.18.5/target/
-vendor/glib-0.18.5/Cargo.lock

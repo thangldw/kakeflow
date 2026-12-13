@@ -12,9 +12,9 @@ Never submit financial records, account numbers, OAuth tokens, encryption keys, 
 
 KakeFlow's authoritative ledger and evidence vault are local. Gmail, Google Drive, family relay, mobile capture and the signed update channel are optional network boundaries; reports involving them should state whether the issue occurs before evidence is staged, during review, or after ledger posting. Compatibility readers for older encrypted backups and evidence formats remain in scope while supported by tests.
 
-### Known upstream risk: `glib` on Linux
+### Resolved upstream risk: `glib` on Linux
 
-GHSA-wrw7-89jp-8q8g-55p8 applies to `glib` 0.18.5 in the Linux GUI dependency path `tauri -> webkit2gtk/gtk -> glib`. The dependency is absent from the current macOS release graph, and KakeFlow does not directly call `VariantStrIter`. The maintained Tauri/GTK dependency line does not yet provide a compatible patched `glib` release; forcing a second major line would not replace the affected path. Re-evaluate this risk before any Linux release and whenever Tauri migrates to a patched GTK/`glib` graph.
+GHSA-wrw7-89jp-8q8g (RUSTSEC-2024-0429) affected `glib` below 0.20.0 in the Linux GUI path `tauri -> webkit2gtk/gtk -> glib`. The Tauri dependency graph now resolves `glib` 0.22, which includes the upstream fix, so the former vendored 0.18.5 backport was removed. Verify with `cargo tree --manifest-path src-tauri/Cargo.toml -i glib --target x86_64-unknown-linux-gnu` before any Linux release.
 
 The current CodeQL findings and their source-level disposition are recorded in [the 31 August 2026 triage](evidence/codeql-triage-2026-08-31.md). Test-only findings are removed at source rather than treated as production vulnerabilities; macro-expansion false positives require an exact-analysis trace before dismissal.
 
@@ -40,9 +40,9 @@ Không gửi chứng từ tài chính, số tài khoản, OAuth token, khóa mã
 
 Sổ cái authoritative và evidence vault nằm trên thiết bị. Gmail, Google Drive, family relay, mobile capture và kênh update có chữ ký là các network boundary tùy chọn; báo cáo nên nêu lỗi xảy ra trước khi lưu evidence, trong lúc duyệt hay sau khi ghi sổ. Compatibility reader cho backup/evidence mã hóa cũ vẫn thuộc phạm vi hỗ trợ khi còn test tương ứng.
 
-### Rủi ro upstream đã biết: `glib` trên Linux
+### Rủi ro upstream đã xử lý: `glib` trên Linux
 
-GHSA-wrw7-89jp-8q8g-55p8 áp dụng cho `glib` 0.18.5 trong dependency path của Linux GUI: `tauri -> webkit2gtk/gtk -> glib`. Dependency này không có trong release graph macOS hiện tại và KakeFlow không gọi trực tiếp `VariantStrIter`. Dòng dependency Tauri/GTK đang được duy trì chưa cung cấp bản `glib` đã vá mà vẫn tương thích; ép thêm một major line thứ hai sẽ không thay thế affected path. Phải đánh giá lại rủi ro trước mọi bản phát hành Linux và mỗi khi Tauri chuyển sang GTK/`glib` graph đã vá.
+GHSA-wrw7-89jp-8q8g (RUSTSEC-2024-0429) ảnh hưởng `glib` dưới 0.20.0 trong dependency path của Linux GUI: `tauri -> webkit2gtk/gtk -> glib`. Dependency graph của Tauri hiện resolve `glib` 0.22, đã có bản vá upstream, nên bản backport 0.18.5 vendor trước đây đã được gỡ. Kiểm tra bằng `cargo tree --manifest-path src-tauri/Cargo.toml -i glib --target x86_64-unknown-linux-gnu` trước mọi bản phát hành Linux.
 
 ### Vault PWA và browser boundary
 
@@ -64,9 +64,9 @@ Summary, refresh batch và binding projection của connector được redaction
 
 authoritative ledger と evidence vault は端末内にあります。Gmail、Google Drive、family relay、mobile capture、署名済み update channel は任意の network boundary です。報告では、問題が evidence 保存前、確認中、台帳反映後のどこで発生するかを明記してください。test で対応する旧暗号化 backup／evidence format の compatibility reader も support scope に含まれます。
 
-### 既知の upstream risk: Linux の `glib`
+### 解消済みの upstream risk: Linux の `glib`
 
-GHSA-wrw7-89jp-8q8g-55p8 は、Linux GUI の dependency path `tauri -> webkit2gtk/gtk -> glib` に含まれる `glib` 0.18.5 に該当します。この dependency は現在の macOS release graph には存在せず、KakeFlow は `VariantStrIter` を直接呼び出していません。現在保守されている Tauri/GTK dependency line には、互換性を保った修正版 `glib` がまだありません。別 major line を追加しても affected path は置き換わりません。Linux release の前、および Tauri が修正版 GTK/`glib` graph へ移行するたびに、この risk を再評価します。
+GHSA-wrw7-89jp-8q8g（RUSTSEC-2024-0429）は、Linux GUI の dependency path `tauri -> webkit2gtk/gtk -> glib` に含まれる 0.20.0 未満の `glib` に該当していました。現在の Tauri dependency graph は upstream 修正を含む `glib` 0.22 を解決するため、vendor していた 0.18.5 backport は削除しました。Linux release の前に `cargo tree --manifest-path src-tauri/Cargo.toml -i glib --target x86_64-unknown-linux-gnu` で確認してください。
 
 ### PWA vault と browser boundary
 
