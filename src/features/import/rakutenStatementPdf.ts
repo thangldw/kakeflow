@@ -131,10 +131,11 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
   if (metadata.statementTotal == null) issues.push({ code: 'RAKUTEN_PDF_STATEMENT_TOTAL_MISSING', message: '楽天カードPDFのご請求金額を確認できませんでした。', severity: 'error' })
   const detailTotal = transactions.reduce((sum, transaction) => sum + (transaction.billingAmount ?? 0), 0)
   if (metadata.statementTotal != null && detailTotal !== metadata.statementTotal) {
+    // The posting core rejects a statement whose lines do not add up to its total, so this blocks staging.
     issues.push({
       code: 'RAKUTEN_PDF_TOTAL_MISMATCH',
-      message: `PDFのご請求金額（${metadata.statementTotal.toLocaleString('ja-JP')}円）と明細合計（${detailTotal.toLocaleString('ja-JP')}円）が一致しません。原本は変更せず、返金・調整行をレビューで修正してください。`,
-      severity: 'warning',
+      message: `PDFのご請求金額（${metadata.statementTotal.toLocaleString('ja-JP')}円）と明細合計（${detailTotal.toLocaleString('ja-JP')}円）が一致しません。`,
+      severity: 'error',
     })
   }
 
@@ -156,6 +157,7 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
       issues,
       metadata: {
         sourceFormat: 'RAKUTEN_CARD_PDF_RKSJ',
+        statementTotalSource: metadata.statementTotal == null ? 'MISSING' : 'PRINTED_TOTAL',
         detailCount: transactions.length,
         detailTotal,
         statementDifference: metadata.statementTotal == null ? null : metadata.statementTotal - detailTotal,

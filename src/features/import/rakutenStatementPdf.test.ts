@@ -44,15 +44,15 @@ describe('parseRakutenStatementPdf', () => {
     })
   })
 
-  it('keeps mismatched statement lines reviewable without treating the source PDF as editable', () => {
+  it('blocks a statement whose lines do not add up to the printed total', () => {
     const result = parseRakutenStatementPdf(extracted([
       ...header,
       '2025/08/30\tSHOP A\t本人\t*\t1\t回払い\t1,200\t0\t1,200\t1,200\t0',
     ]))
     expect(result?.parsed.issues).toContainEqual(expect.objectContaining({
-      code: 'RAKUTEN_PDF_TOTAL_MISMATCH', severity: 'warning', message: expect.stringContaining('レビューで修正'),
+      code: 'RAKUTEN_PDF_TOTAL_MISMATCH', severity: 'error',
     }))
-    expect(result?.parsed.metadata).toMatchObject({ detailTotal: 1200, statementDifference: 1800 })
+    expect(result?.parsed.metadata).toMatchObject({ detailTotal: 1200, statementDifference: 1800, statementTotalSource: 'PRINTED_TOTAL' })
     expect(result?.parsed.records[0]).toMatchObject({ statementTotal: 3000, transactions: [expect.objectContaining({ billingAmount: 1200 })] })
   })
 

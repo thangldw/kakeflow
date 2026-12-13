@@ -9,6 +9,7 @@ import type {
   WalletEventCandidate,
   WalletEventLegCandidate,
 } from '../../ingestion/types'
+import { checkStatementTotal, statementTotalMismatchMessage } from './statementTotalCheck'
 
 const MAX_PAYLOAD_JSON_BYTES = 1_048_576
 const encoder = new TextEncoder()
@@ -113,6 +114,7 @@ export interface StartImportCardStatement {
 
 export interface ImportMapperIssue {
   code: 'ADAPTER_MISMATCH' | 'UNSUPPORTED_RECORD' | 'INVALID_DATE' | 'INVALID_AMOUNT' | 'AMBIGUOUS_DIRECTION' | 'PAYLOAD_TOO_LARGE' | 'ACCOUNT_MAPPING_MISSING' | 'ACCOUNT_MAPPING_UNKNOWN'
+    | 'STATEMENT_TOTAL_MISMATCH'
   message: string
   severity: 'warning' | 'error'
   sourceRow?: number
@@ -347,6 +349,10 @@ export async function mapParsedImportToStartImport(input: ImportMapperInput, ids
           const mapped = await mapCardTransaction(transaction, context)
           candidates.push(...mapped)
           if (mapped[0] && transaction.billingAmount) statementCandidates.push({ candidate: mapped[0], billedAmountJpy: transaction.billingAmount })
+        }
+        const totalCheck = checkStatementTotal(record, input.parsed.metadata)
+        if (totalCheck.status === 'MISMATCH') {
+          issues.push({ code: 'STATEMENT_TOTAL_MISMATCH', message: statementTotalMismatchMessage(totalCheck), severity: 'error' })
         }
         const dates = statementCandidates.map(({ candidate: item }) => item.occurredOn).sort()
         const statementAmount = record.statementTotal != null && Number.isSafeInteger(record.statementTotal) && record.statementTotal > 0

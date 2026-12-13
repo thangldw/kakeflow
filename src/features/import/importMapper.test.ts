@@ -208,6 +208,12 @@ describe('import mapper', () => {
     expect(JSON.parse(result.request.records[0].payloadJson)).toMatchObject({ fields: sourceFields })
   })
 
+  it('refuses to stage a statement whose lines do not add up to its printed total', async () => {
+    const parsed = smbcVpassAdapter.parse({ text: '架空 太郎 様,4980-****-****-1234,三井住友カード(NL)\n2026/06/03,STORE,2400,一括,,2400,,,,,\nお支払い合計,,,,,3000,,,,,' })
+    const deps = dependencies(); const result = await mapParsedImportToStartImport(input(parsed), deps.ids, deps.hash)
+    expect(result.issues).toContainEqual(expect.objectContaining({ code: 'STATEMENT_TOTAL_MISMATCH', severity: 'error', message: expect.stringContaining('差額 600円') }))
+  })
+
   it('preserves the PayPay Card source payment date and issuer without inferring either value', async () => {
     const parsed: ParsedImport<unknown> = { adapterId: 'paypay-card-finalized-statement-v1', issues: [], metadata: {}, records: [{
       kind: 'card-statement', issuer: 'PAYPAY_CARD', paymentDueOn: '2026-07-27', statementTotal: 1000, transactions: [
