@@ -5,6 +5,7 @@ import './theme.css'
 import './features/import/importReview.css'
 import './ui-polish.css'
 import './features/simple/simpleMode.css'
+import './refresh.css'
 
 const runtimeRoot = lazy(() => import('@runtime-root'))
 const runtimeElement = <Suspense fallback={null}>{createElement(runtimeRoot)}</Suspense>

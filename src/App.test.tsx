@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './App'
 import { delimitedParserProfilePlatform } from './features/parser-profiles/delimitedParserProfilePlatform'
 import { I18nProvider } from './i18n'
@@ -61,7 +61,45 @@ describe('KakeFlow application shell', () => {
     expect(screen.getByText(/プレビュー可/)).toBeInTheDocument()
   })
 
+  const stubDesktopNav = (horizontal: boolean) => {
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: horizontal && query.includes('min-width: 981px'), media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
+    return () => { window.matchMedia = original }
+  }
+
+  it('keeps every page listed when the navigation is a horizontal top bar', async () => {
+    const restore = stubDesktopNav(true)
+    try {
+      localStorage.setItem('kakeflow.navFolded', JSON.stringify(['計画']))
+      await renderApp()
+      const nav = screen.getByRole('navigation')
+      expect(within(nav).getByRole('button', { name: '予算・目標' })).toBeInTheDocument()
+    } finally { restore(); localStorage.removeItem('kakeflow.navFolded') }
+  })
+
+  it('keeps the main pages in the top bar and the rest under そのほか', async () => {
+    const restore = stubDesktopNav(true)
+    try {
+      await renderApp()
+      const nav = screen.getByRole('navigation')
+      expect(within(nav).getByRole('button', { name: '取引' })).toBeInTheDocument()
+      expect(within(nav).queryByRole('button', { name: '分類ルール' })).not.toBeInTheDocument()
+      const more = within(nav).getByRole('button', { name: /そのほか/ })
+      expect(more).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(more)
+      expect(more).toHaveAttribute('aria-expanded', 'true')
+      fireEvent.click(within(nav).getByRole('menuitem', { name: '分類ルール' }))
+      expect(within(nav).queryByRole('menuitem', { name: '分類ルール' })).not.toBeInTheDocument()
+      expect(within(nav).getByRole('button', { name: /そのほか/ })).toHaveClass('active')
+      fireEvent.click(within(nav).getByRole('button', { name: /そのほか/ }))
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(within(nav).getByRole('button', { name: /そのほか/ })).toHaveAttribute('aria-expanded', 'false')
+    } finally { restore() }
+  })
+
   it('folds a sidebar group but keeps the group of the open page open', async () => {
+    const restore = stubDesktopNav(false)
+    onTestFinished(restore)
     await renderApp()
     const nav = screen.getByRole('navigation')
     const plan = within(nav).getByRole('button', { name: '計画' })
