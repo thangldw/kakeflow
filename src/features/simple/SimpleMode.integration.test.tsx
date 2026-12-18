@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_UI_MODE, setDefaultUiModeForTests } from './uiMode'
 import type { AccountingBasisDto, DashboardExpenseCategoryDto, DashboardMonthlyTotalsDto } from '../../platform/types'
 
 // The shell runs against the browser preview client by default. Tests that need
@@ -122,7 +123,15 @@ afterEach(() => {
 })
 
 describe('Simple mode in the app shell', () => {
-  it('renders the existing Full Home and sidebar when no mode is stored', async () => {
+  it('opens the Simple Home when no mode is stored, since Simple is the default', async () => {
+    setDefaultUiModeForTests(DEFAULT_UI_MODE)
+    render(<App />)
+    await waitFor(() => expect(simpleHome()).not.toBeNull())
+    expect(screen.getByRole('navigation', { name: '主なページ' })).toBeInTheDocument()
+    expect(localStorage.getItem('kakeflow.uiMode')).toBeNull()
+  })
+
+  it('renders the Full Home and sidebar when Full is the default and no mode is stored', async () => {
     render(<App />)
     await screen.findByText('ブラウザプレビュー')
     expect(screen.getByRole('button', { name: 'テンプレート: キャッシュフロー' })).toBeInTheDocument()
@@ -298,7 +307,7 @@ describe('Simple mode in the app shell', () => {
     expect(await screen.findByRole('button', { name: 'テンプレート: キャッシュフロー' })).toBeInTheDocument()
     expect(within(sidebar()).getByRole('button', { name: 'インポート' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: '主なページ' })).not.toBeInTheDocument()
-    expect(localStorage.getItem('kakeflow.uiMode')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('kakeflow.uiMode') ?? '{}')).toEqual({ 'demo-tanaka-family': 'full' })
   })
 
   it('switches to Simple from Settings', async () => {

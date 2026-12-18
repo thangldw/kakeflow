@@ -569,13 +569,13 @@ describe('PWA Simple mode and language', () => {
 
   it('keeps each vault on the device in its own mode', async () => {
     browserLanguage('en-US')
-    // Vault A is classic (no stored mode).
+    // Vault A is switched to Full.
     await createVault('pwa-simple-vault-a')
     await setUpHousehold()
     fireEvent.click(within(await screen.findByRole('navigation', { name: 'Main pages' })).getByRole('button', { name: 'More' }))
     fireEvent.click(screen.getByRole('button', { name: 'Full' }))
     await screen.findByRole('heading', { name: 'Household overview' })
-    expect(localStorage.getItem('kakeflow.uiMode')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('kakeflow.uiMode') ?? '{}')).toEqual({ 'pwa-simple-vault-a:household': 'full' })
     cleanup()
 
     // Vault B is new, so it starts in Simple.

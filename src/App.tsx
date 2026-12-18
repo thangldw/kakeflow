@@ -3969,7 +3969,7 @@ function App() {
   const completeHouseholdCreation = (household: HouseholdDto) => {
     setHouseholds((current) => [...current.filter((item) => item.id !== household.id), household])
     globalThis.localStorage?.setItem('kakeflow.activeHouseholdId', household.id)
-    // Households created here start in Simple mode; existing ones keep Full until the user switches.
+    // Stored explicitly so the household stays in Simple even if the default home changes again.
     writeUiMode(household.id, 'simple')
     setUiModeChoice({ householdId: household.id, mode: 'simple' })
     setActiveHouseholdId(household.id)

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readQuickAddUsage, readUiMode, recordQuickAddUse, writeUiMode } from './uiMode'
+import { DEFAULT_UI_MODE, readQuickAddUsage, readUiMode, recordQuickAddUse, setDefaultUiModeForTests, writeUiMode } from './uiMode'
 
 const MODE_KEY = 'kakeflow.uiMode'
 const usageKey = (householdId: string) => `kakeflow.simpleUsage.${householdId}`
@@ -8,9 +8,20 @@ beforeEach(() => { localStorage.clear() })
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
 
 describe('ui mode storage', () => {
-  it('defaults to full when nothing is stored or no household is known', () => {
+  it('defaults to the suite default (Full) when nothing is stored or no household is known', () => {
     expect(readUiMode('a')).toBe('full')
     expect(readUiMode(null)).toBe('full')
+  })
+
+  it('opens a household with no stored mode in Simple, the product default', () => {
+    expect(DEFAULT_UI_MODE).toBe('simple')
+    setDefaultUiModeForTests(DEFAULT_UI_MODE)
+    expect(readUiMode('a')).toBe('simple')
+    expect(readUiMode(null)).toBe('full')
+    writeUiMode('a', 'full')
+    expect(readUiMode('a')).toBe('full')
+    expect(JSON.parse(localStorage.getItem(MODE_KEY) ?? '{}')).toEqual({ a: 'full' })
+    expect(readUiMode('b')).toBe('simple')
   })
 
   it('stores the mode per household', () => {
@@ -28,7 +39,7 @@ describe('ui mode storage', () => {
     expect(readUiMode(null)).toBe('full')
   })
 
-  it('falls back to full for corrupt or invalid stored data', () => {
+  it('falls back to the default for corrupt or invalid stored data', () => {
     localStorage.setItem(MODE_KEY, '{not json')
     expect(readUiMode('a')).toBe('full')
     localStorage.setItem(MODE_KEY, '[]')
