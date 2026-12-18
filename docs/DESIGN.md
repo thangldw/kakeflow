@@ -1,4 +1,30 @@
-# KakeFlow landing design contract
+# KakeFlow design
+
+## App palette (sage)
+
+The desktop app and the PWA share the sage palette of the portfolio (thangldw.github.io `DESIGN.md`, "Portfolio palette"): a deep sage brand on a warm off-white canvas, white cards with large radii (`--r-card` 24px, controls 14px), thin warm borders, very light shadows, a sage hero banner on Simple Home with translucent figure tiles, a pill-shaped top navigation whose active page sits on white, and soft pastel tints for grouped content (the four KPI cards use mint, rose, mustard and sky).
+
+Tokens live in `src/theme.css` (desktop, light and `html[data-theme='dark']`), `src/refresh.css` (hero, radii, shadows, pastel KPI cards, top navigation) and `src/pwa/simple-tokens.css` plus `src/pwa/pwa.css` (PWA). Change them there; feature stylesheets consume `var(--*)`.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Canvas / card / subtle surface | `#faf8f5` / `#ffffff` / `#f4f2ee` | `#121713` / `#1a211c` / `#202923` |
+| Text / secondary text | `#1f2a23` / `#4d5750` | `#e7ece8` / `#b4bfb7` |
+| Hairline / divider | `#e4e0d8` / `#d6d1c7` | `#2c3730` / `#3a463e` |
+| Brand, primary (text on it) | `#4d735b` (white, 5.4:1) | `#8cc0a0` (`#10221b`, 8.0:1) |
+| Primary hover, nav selection | `#3f604b`, `#eaf2ec` | `#a6d0b5`, `#1f2f25` |
+| Hero banner gradient | `#4d735b` → `#3f604b` | `#34503f` → `#283f31` |
+| Over-budget hero | `#b04a4a` → `#943b3b` | `#7d3535` → `#652a2a` |
+| Income/ok (on its tint) | `#2e7d46` on `#f0faf3` | `#8fdca1` on `#16271b` |
+| Expense/liability | `#b5452f` | `#e8876e` |
+| Error (on its tint) | `#b04a4a` on `#fcf2f2` | `#f0a8a8` on `#2a1d1d` |
+| Warning/review (on its tint) | `#8f6512` on `#fefaea` | `#ecc970` on `#29240f` |
+| Info (on its tint) | `#2f6aa3` on `#f4f9ff` | `#9cc7f0` on `#172331` |
+
+Every text/background pair above meets WCAG AA (4.5:1). In the dark theme the primary is light, so controls filled with it use `--primary-fg`; `src/refresh.css` switches the older white-text rules over. The Kake-chan mascot, the KakeFlow mark and the app name are unchanged.
+
+## Landing (retired)
+
 
 User selected the third displayed traceable-finance mockup on 2026-10-12 and authorized production release.
 

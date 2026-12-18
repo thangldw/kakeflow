@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Look: desktop and PWA now use the sage palette shared with thangldw.github.io (warm off-white canvas, white cards, deep sage primary and hero banner, pastel mint/rose/mustard/sky tints) in light and dark themes. Layout, content and features are unchanged.
 - Simple mode is now the default home. A household opens in Simple unless Full was picked for it on this device; picking Full (in More or Settings) is remembered. Because Full used to be the default and was not stored, a household that was in Full before this update opens in Simple once and needs Full picked again.
 - Simple home: tap Kake-chan for one of eight money-habit tips.
 - Simple home: Kake-chan, a small piggy-bank mascot who reacts to the month (happy, calm or worried) with a short daily line in Japanese, English or Vietnamese.

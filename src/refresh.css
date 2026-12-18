@@ -2,15 +2,26 @@
 :root {
   --r-card: 24px;
   --r-ctl: 14px;
-  --shadow-soft: 0 1px 2px rgb(41 51 44 / 4%), 0 10px 30px -12px rgb(41 51 44 / 14%);
-  --hero-bg: #527a5f;
-  --hero-bg-2: #44694f;
+  --shadow-soft: 0 1px 2px rgb(31 42 35 / 4%), 0 10px 30px -12px rgb(31 42 35 / 12%);
+  --hero-bg: #4d735b;
+  --hero-bg-2: #3f604b;
+  --hero-over: #b04a4a;
+  --hero-over-2: #943b3b;
 }
 html[data-theme='dark'] {
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 30px -12px rgb(0 0 0 / 50%);
-  --hero-bg: #3d5f49;
-  --hero-bg-2: #2f4c39;
+  --hero-bg: #34503f;
+  --hero-bg-2: #283f31;
+  --hero-over: #7d3535;
+  --hero-over-2: #652a2a;
 }
+/* Dark theme: the sage primary is light, so controls filled with it take the dark --primary-fg instead of white. */
+html[data-theme='dark'] :is(.brand-mark, .primary-btn, .global-search button, .windows-app-title span) { color: var(--primary-fg); }
+html[data-theme='dark'] :is(.language-segment button.active, .basis-toggle button.active, .calculation-filter button.active,
+  .dashboard-template-chips button.active, .workspace-basis button.active, .settings-segment button.active,
+  .transaction-type-filters button.active, .duplicate-comparison > footer button[aria-pressed='true'],
+  .evidence-overlay-canvas > button.selected span) { color: var(--primary-fg); }
+html[data-theme='dark'] .nav-item.active, html[data-theme='dark'] .nav-item.active svg { color: var(--primary-fg); }
 body { font-size: 13px; }
 
 /* Surfaces */
@@ -68,7 +79,7 @@ input, select, textarea { border-radius: var(--r-ctl); }
 .simple-hero .simple-figures dd { color: #fff; font-size: 18px; font-weight: 700; }
 .simple-home .simple-hero .primary-btn, html body .simple-hero .primary-btn { color: var(--hero-bg-2); background: #fff; border-color: #fff; box-shadow: none; }
 .simple-home .simple-hero .secondary-btn, html body .simple-hero .secondary-btn { color: #fff; background: rgb(255 255 255 / 16%); border-color: transparent; }
-.simple-hero-over { background: linear-gradient(135deg, #b8503f, #96392c); box-shadow: 0 18px 40px -22px #96392c; }
+.simple-hero-over { background: linear-gradient(135deg, var(--hero-over), var(--hero-over-2)); box-shadow: 0 18px 40px -22px var(--hero-over-2); }
 .simple-hero-over .simple-hero-label, .simple-hero-over .simple-hero-value { color: #fff; }
 .simple-hero-over .simple-bar > span { background: #fff; }
 
@@ -132,6 +143,10 @@ html body .kpi-grid > .kpi-card:nth-child(n) {
   .sidebar--collapsed .nav-item > span { display: inline; }
   .sidebar--collapsed .nav-item > b { display: inline-grid; }
   .nav-item.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-soft); font-weight: 700; }
+  /* Beats the theme.css filled-pill rule (html:not([data-theme='dark']) .nav-item.active) so the active page sits on white. */
+  html body .sidebar > nav .nav-item.active { color: var(--primary); background: var(--surface); box-shadow: var(--shadow-soft); }
+  html body .sidebar > nav .nav-item.active svg { color: var(--primary); }
+  html body .sidebar > nav .nav-more-menu .nav-item.active { background: var(--navsel); box-shadow: none; }
   .household-picker, .sidebar--collapsed .household-picker { order: 3; flex: 0 0 168px; width: 168px; box-sizing: border-box; display: flex; align-items: center; min-height: 0; padding: 5px 12px 5px 6px; gap: 8px; border-radius: 999px; }
   .sidebar--collapsed .household-trigger { display: flex; }
   .household-trigger strong { max-width: 110px; }
