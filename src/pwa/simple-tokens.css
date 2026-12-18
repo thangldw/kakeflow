@@ -8,34 +8,34 @@
   --bg: #faf8f5;
   --surface: #ffffff;
   --surface2: #f4f2ee;
-  --text: #1f2a23;
-  --text2: #4d5750;
+  --text: #1d2233;
+  --text2: #4b5162;
   --hairline: #e4e0d8;
-  --brand: #4d735b;
-  --primary: #4d735b;
-  --primary-strong: #3f604b;
+  --brand: #3f57d1;
+  --primary: #3f57d1;
+  --primary-strong: #3246b2;
   --primary-fg: #fff;
   --err: #b04a4a;
   --err-bg: #fcf2f2;
-  --chip: #eaf2ec;
+  --chip: #f0f2fd;
 }
 
 @media (prefers-color-scheme: dark) {
   .pwa-shell--simple {
     color-scheme: dark;
-    --bg: #121713;
-    --surface: #1a211c;
-    --surface2: #202923;
-    --text: #e7ece8;
-    --text2: #b4bfb7;
-    --hairline: #2c3730;
-    --brand: #8cc0a0;
-    --primary: #8cc0a0;
-    --primary-strong: #a6d0b5;
-    --primary-fg: #10221b;
+    --bg: #12141c;
+    --surface: #1a1d28;
+    --surface2: #212536;
+    --text: #e6e8f0;
+    --text2: #b3b8c8;
+    --hairline: #2c3142;
+    --brand: #9aa8f2;
+    --primary: #9aa8f2;
+    --primary-strong: #b6c0f6;
+    --primary-fg: #10153a;
     --err: #f0a8a8;
     --err-bg: #2a1d1d;
-    --chip: #1f2f25;
+    --chip: #222846;
   }
   .pwa-shell--simple .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
 }

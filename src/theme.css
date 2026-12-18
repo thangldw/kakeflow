@@ -1,17 +1,17 @@
 /* Canonical KakeFlow theme tokens and application shell. Loaded after styles.css. */
 :root {
-  /* Sage palette shared with thangldw.github.io (see docs/DESIGN.md, "App palette"). */
+  /* Blue palette shared with thangldw.github.io (see docs/DESIGN.md, "App palette"). */
   --canvas: #faf8f5;
   --surface: #ffffff;
   --surface2: #f4f2ee;
-  --text: #1f2a23;
-  --text2: #4d5750;
+  --text: #1d2233;
+  --text2: #4b5162;
   --hairline: #e4e0d8;
-  --divider: #d6d1c7;
-  --brand: #4d735b;
-  --primary: #4d735b;
+  --divider: #cfcac0;
+  --brand: #3f57d1;
+  --primary: #3f57d1;
   --primary-fg: #fff;
-  --navsel: #eaf2ec;
+  --navsel: #eef0fc;
   --income: #2e7d46;
   --asset: #2e7d46;
   --ok: #2e7d46;
@@ -35,7 +35,7 @@
   --paper: var(--surface);
   --surface-muted: var(--surface2);
   --green: var(--brand);
-  --green-dark: #3f604b;
+  --green-dark: #3246b2;
   --green-soft: var(--ok-bg);
   --cream: #fffdf4;
   --orange: #e87562;
@@ -48,18 +48,18 @@
 }
 
 html[data-theme='dark'] {
-  --canvas: #121713;
-  --surface: #1a211c;
-  --surface2: #202923;
-  --text: #e7ece8;
-  --text2: #b4bfb7;
-  --hairline: #2c3730;
-  --divider: #3a463e;
-  --brand: #8cc0a0;
-  --primary: #8cc0a0;
-  --primary-fg: #10221b;
-  --green-dark: #a6d0b5;
-  --navsel: #1f2f25;
+  --canvas: #12141c;
+  --surface: #1a1d28;
+  --surface2: #212536;
+  --text: #e6e8f0;
+  --text2: #b3b8c8;
+  --hairline: #2c3142;
+  --divider: #3b4157;
+  --brand: #9aa8f2;
+  --primary: #9aa8f2;
+  --primary-fg: #10153a;
+  --green-dark: #b6c0f6;
+  --navsel: #232a4a;
   --income: #8fdca1;
   --asset: #8fdca1;
   --ok: #8fdca1;
@@ -74,8 +74,8 @@ html[data-theme='dark'] {
   --err-bg: #2a1d1d;
   --info: #9cc7f0;
   --info-bg: #172331;
-  --chip: #202923;
-  --mono-bg: #161d18;
+  --chip: #212536;
+  --mono-bg: #161925;
   --cream: #24221a;
   --blue-soft: #172331;
   --peach-soft: #2b201b;

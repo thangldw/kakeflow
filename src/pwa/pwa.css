@@ -8,7 +8,7 @@ body {
 
 .pwa-shell {
   min-height: 100vh;
-  color: #1f2a23;
+  color: #1d2233;
   background:
     radial-gradient(circle at 92% 5%, rgb(206 232 210 / 55%), transparent 28rem),
     #faf8f5;
@@ -40,7 +40,7 @@ body {
 
 .pwa-brand small {
   display: block;
-  color: #4d5750;
+  color: #4b5162;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: .13em;
@@ -52,7 +52,7 @@ body {
   height: 34px;
   border-radius: 10px;
   color: #fff;
-  background: #4d735b;
+  background: #3f57d1;
   display: grid;
   place-items: center;
 }
@@ -73,10 +73,10 @@ body {
 .pwa-chip,
 .pwa-success > span {
   padding: 5px 8px;
-  border: 1px solid #a9c2b1;
+  border: 1px solid #c4ccf3;
   border-radius: 999px;
-  color: #4d735b;
-  background: #eaf2ec;
+  color: #3f57d1;
+  background: #eef0fc;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: .08em;
@@ -88,7 +88,7 @@ body {
   min-height: 44px;
   border: 1px solid #c9c3b8;
   border-radius: 9px;
-  color: #1f2a23;
+  color: #1d2233;
   background: #fff;
   padding: 0 11px;
   font: inherit;
@@ -131,7 +131,7 @@ body {
 
 .pwa-eyebrow {
   margin: 0;
-  color: #3f604b;
+  color: #3246b2;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: .14em;
@@ -152,7 +152,7 @@ body {
   margin-top: 20px;
   padding: 0 18px;
   color: #fff;
-  background: #4d735b;
+  background: #3f57d1;
 }
 
 .pwa-primary:disabled {
@@ -163,8 +163,8 @@ body {
 .pwa-quiet {
   min-height: 44px;
   padding: 0 13px;
-  color: #2f4a39;
-  background: #eaf2ec;
+  color: #283a9a;
+  background: #eef0fc;
 }
 
 .pwa-error {
@@ -176,8 +176,8 @@ body {
 
 .pwa-update {
   padding: 10px 28px;
-  border-bottom: 1px solid #cdebd6;
-  background: #eaf2ec;
+  border-bottom: 1px solid #d9def8;
+  background: #eef0fc;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -213,7 +213,7 @@ body {
 
 .pwa-navigation button {
   padding: 12px;
-  color: #4d5750;
+  color: #4b5162;
   background: transparent;
   display: flex;
   align-items: center;
@@ -222,13 +222,13 @@ body {
 }
 
 .pwa-navigation button span {
-  color: #687169;
+  color: #646a7a;
   font-size: 12px;
 }
 
 .pwa-navigation button[aria-current="page"] {
-  color: #2f4a39;
-  background: #eaf2ec;
+  color: #283a9a;
+  background: #eef0fc;
 }
 
 .pwa-content {
@@ -238,10 +238,10 @@ body {
 }
 
 .pwa-sources {
-  --text-muted: #4d5750;
-  --surface-subtle: #eaf2ec;
-  --accent: #4d735b;
-  --accent-soft: #eaf2ec;
+  --text-muted: #4b5162;
+  --surface-subtle: #eef0fc;
+  --accent: #3f57d1;
+  --accent-soft: #eef0fc;
 }
 
 .pwa-sources .connector-control {
@@ -279,7 +279,7 @@ body {
 
 .pwa-metrics span,
 .pwa-provenance article > span {
-  color: #4d5750;
+  color: #4b5162;
   font-size: 12px;
 }
 
@@ -342,7 +342,7 @@ body {
 
 .pwa-ocr-details summary {
   margin: 4px 0 10px;
-  color: #3f604b;
+  color: #3246b2;
   font-size: 13px;
   font-weight: 750;
   cursor: pointer;
@@ -370,7 +370,7 @@ body {
 }
 
 .pwa-facts dt {
-  color: #4d5750;
+  color: #4b5162;
 }
 
 .pwa-facts dd {
@@ -400,7 +400,7 @@ body {
   margin: 16px 0;
   padding: 14px;
   border-radius: 9px;
-  background: #eaf2ec;
+  background: #eef0fc;
   font-weight: 800;
 }
 
@@ -416,7 +416,7 @@ body {
   margin-top: 18px;
   padding: 18px;
   border-radius: 12px;
-  background: #eaf2ec;
+  background: #eef0fc;
 }
 
 .pwa-success > span {

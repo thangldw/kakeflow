@@ -2,20 +2,21 @@
 :root {
   --r-card: 24px;
   --r-ctl: 14px;
-  --shadow-soft: 0 1px 2px rgb(31 42 35 / 4%), 0 10px 30px -12px rgb(31 42 35 / 12%);
-  --hero-bg: #4d735b;
-  --hero-bg-2: #3f604b;
+  --shadow-soft: 0 1px 2px rgb(29 34 51 / 4%), 0 10px 30px -12px rgb(29 34 51 / 12%);
+  --hero-bg: #3f57d1;
+  --hero-bg-2: #3448b8;
+  --hero-bg-3: #5367da;
+  --nav-active: var(--surface);
   --hero-over: #b04a4a;
   --hero-over-2: #943b3b;
 }
 html[data-theme='dark'] {
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 30px -12px rgb(0 0 0 / 50%);
-  --hero-bg: #34503f;
-  --hero-bg-2: #283f31;
+  --nav-active: #2d3247;
   --hero-over: #7d3535;
   --hero-over-2: #652a2a;
 }
-/* Dark theme: the sage primary is light, so controls filled with it take the dark --primary-fg instead of white. */
+/* Dark theme: the blue primary is light, so controls filled with it take the dark --primary-fg instead of white. */
 html[data-theme='dark'] :is(.brand-mark, .primary-btn, .global-search button, .windows-app-title span) { color: var(--primary-fg); }
 html[data-theme='dark'] :is(.language-segment button.active, .basis-toggle button.active, .calculation-filter button.active,
   .dashboard-template-chips button.active, .workspace-basis button.active, .settings-segment button.active,
@@ -59,7 +60,7 @@ input, select, textarea { border-radius: var(--r-ctl); }
 .simple-hero {
   position: relative; overflow: hidden; padding: 26px 28px; gap: 12px;
   color: #fff; border: 0; border-radius: 28px;
-  background: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / 14%), transparent 55%), linear-gradient(135deg, var(--hero-bg), var(--hero-bg-2));
+  background: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / 14%), transparent 55%), linear-gradient(135deg, var(--hero-bg-2), var(--hero-bg) 55%, var(--hero-bg-3));
   box-shadow: 0 18px 40px -22px var(--hero-bg-2);
 }
 .simple-hero::after {
@@ -144,7 +145,7 @@ html body .kpi-grid > .kpi-card:nth-child(n) {
   .sidebar--collapsed .nav-item > b { display: inline-grid; }
   .nav-item.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-soft); font-weight: 700; }
   /* Beats the theme.css filled-pill rule (html:not([data-theme='dark']) .nav-item.active) so the active page sits on white. */
-  html body .sidebar > nav .nav-item.active { color: var(--primary); background: var(--surface); box-shadow: var(--shadow-soft); }
+  html body .sidebar > nav .nav-item.active { color: var(--primary); background: var(--nav-active); box-shadow: var(--shadow-soft); }
   html body .sidebar > nav .nav-item.active svg { color: var(--primary); }
   html body .sidebar > nav .nav-more-menu .nav-item.active { background: var(--navsel); box-shadow: none; }
   .household-picker, .sidebar--collapsed .household-picker { order: 3; flex: 0 0 168px; width: 168px; box-sizing: border-box; display: flex; align-items: center; min-height: 0; padding: 5px 12px 5px 6px; gap: 8px; border-radius: 999px; }
