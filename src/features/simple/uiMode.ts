@@ -23,19 +23,27 @@ function readUiModes(): Record<string, UiMode> {
   } catch { return {} }
 }
 
+// Simple is the default home; a household opens in Full only after someone picks Full for it.
+// With no household yet (first run, locked vault) there is nothing to show either way, so this stays 'full'.
+export const DEFAULT_UI_MODE: UiMode = 'simple'
+let defaultUiMode: UiMode = DEFAULT_UI_MODE
+
+/** Test seam: the suite's Full-screen tests run with Full as the default (see src/test/setup.ts). */
+export function setDefaultUiModeForTests(mode: UiMode): void { defaultUiMode = mode }
+
 export function readUiMode(householdId: string | null): UiMode {
   if (householdId === null) return 'full'
   const modes = readUiModes()
-  return Object.hasOwn(modes, householdId) && modes[householdId] === 'simple' ? 'simple' : 'full'
+  return Object.hasOwn(modes, householdId) ? modes[householdId] : defaultUiMode
 }
 
 export function writeUiMode(householdId: string, mode: UiMode): void {
   try {
     const entries = Object.entries(readUiModes()).filter(([id]) => id !== householdId)
-    // 'full' is the default, so it is stored as the absence of an entry.
-    if (mode === 'simple') entries.push([householdId, mode])
-    if (entries.length === 0) globalThis.localStorage?.removeItem(UI_MODE_STORAGE_KEY)
-    else globalThis.localStorage?.setItem(UI_MODE_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)))
+    // Both modes are stored: before Simple became the default, 'full' was stored as no entry,
+    // so an explicit entry is the only way a later default change cannot undo someone's choice.
+    entries.push([householdId, mode])
+    globalThis.localStorage?.setItem(UI_MODE_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)))
   } catch { /* storage unavailable: the mode simply is not remembered */ }
 }
 
