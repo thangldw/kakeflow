@@ -5,37 +5,37 @@
    switch and the overview's mode switch), so the classic screens keep their look. Light by default; dark only in the
    Simple shell (the classic PWA screens are light-only). */
 :is(.pwa-shell--simple, .pwa-mode-panel, .pwa-auth-card) {
-  --bg: #f4f1e9;
-  --surface: #fffffc;
-  --surface2: #f0f3ed;
-  --text: #10221b;
-  --text2: #53645a;
-  --hairline: #cbd3ca;
-  --brand: #165c3a;
-  --primary: #165c3a;
-  --primary-strong: #0f4a2e;
+  --bg: #faf8f5;
+  --surface: #ffffff;
+  --surface2: #f4f2ee;
+  --text: #1d2233;
+  --text2: #4b5162;
+  --hairline: #e4e0d8;
+  --brand: #3f57d1;
+  --primary: #3f57d1;
+  --primary-strong: #3246b2;
   --primary-fg: #fff;
-  --err: #a33e32;
-  --err-bg: #fff0eb;
-  --chip: #e9efe8;
+  --err: #b04a4a;
+  --err-bg: #fcf2f2;
+  --chip: #f0f2fd;
 }
 
 @media (prefers-color-scheme: dark) {
   .pwa-shell--simple {
     color-scheme: dark;
-    --bg: #0e1612;
-    --surface: #16211b;
-    --surface2: #1d2a23;
-    --text: #e4ece6;
-    --text2: #a3b1a8;
-    --hairline: #33433a;
-    --brand: #6cc192;
-    --primary: #6cc192;
-    --primary-strong: #85d0a6;
-    --primary-fg: #0b1a12;
-    --err: #f29384;
-    --err-bg: #3a1e1c;
-    --chip: #22302a;
+    --bg: #12141c;
+    --surface: #1a1d28;
+    --surface2: #212536;
+    --text: #e6e8f0;
+    --text2: #b3b8c8;
+    --hairline: #2c3142;
+    --brand: #9aa8f2;
+    --primary: #9aa8f2;
+    --primary-strong: #b6c0f6;
+    --primary-fg: #10153a;
+    --err: #f0a8a8;
+    --err-bg: #2a1d1d;
+    --chip: #222846;
   }
   .pwa-shell--simple .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
 }
