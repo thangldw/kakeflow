@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Look: desktop and PWA now use the blue palette shared with thangldw.github.io (warm cream canvas, white cards, blue #3f57d1 primary and hero banner, pastel green/amber/red kept as signal colors) in light and dark themes. Layout, content and features are unchanged.
+- UI refresh (all in `src/refresh.css`, loaded last): rounded cards, soft shadows and pill-shaped controls; the Simple home headline card is now a hero banner in the primary colour; Full-mode KPI cards carry a colour tint per position (green, blue, amber, peach; red is left for expense and errors).
+- Desktop navigation: from 981px wide the sidebar becomes a horizontal top bar. Home, Import, Transactions, Budgets, Assets and Calendar/Reports stay inline; Capture, Card reconciliation, Rules, Recurring, Audit and Family Space are under "そのほか" (the capture count shows on that button). Below 981px the slide-in drawer is unchanged. Sidebar collapsing and group folding have no effect in the top bar, where every page stays listed.
 - Simple mode is now the default home. A household opens in Simple unless Full was picked for it on this device; picking Full (in More or Settings) is remembered. Because Full used to be the default and was not stored, a household that was in Full before this update opens in Simple once and needs Full picked again.
 - Simple home: tap Kake-chan for one of eight money-habit tips.
 - Simple home: Kake-chan, a small piggy-bank mascot who reacts to the month (happy, calm or worried) with a short daily line in Japanese, English or Vietnamese.
