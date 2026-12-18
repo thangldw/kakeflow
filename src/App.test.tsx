@@ -77,6 +77,26 @@ describe('KakeFlow application shell', () => {
     } finally { restore(); localStorage.removeItem('kakeflow.navFolded') }
   })
 
+  it('keeps the main pages in the top bar and the rest under そのほか', async () => {
+    const restore = stubDesktopNav(true)
+    try {
+      await renderApp()
+      const nav = screen.getByRole('navigation')
+      expect(within(nav).getByRole('button', { name: '取引' })).toBeInTheDocument()
+      expect(within(nav).queryByRole('button', { name: '分類ルール' })).not.toBeInTheDocument()
+      const more = within(nav).getByRole('button', { name: /そのほか/ })
+      expect(more).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(more)
+      expect(more).toHaveAttribute('aria-expanded', 'true')
+      fireEvent.click(within(nav).getByRole('menuitem', { name: '分類ルール' }))
+      expect(within(nav).queryByRole('menuitem', { name: '分類ルール' })).not.toBeInTheDocument()
+      expect(within(nav).getByRole('button', { name: /そのほか/ })).toHaveClass('active')
+      fireEvent.click(within(nav).getByRole('button', { name: /そのほか/ }))
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(within(nav).getByRole('button', { name: /そのほか/ })).toHaveAttribute('aria-expanded', 'false')
+    } finally { restore() }
+  })
+
   it('folds a sidebar group but keeps the group of the open page open', async () => {
     const restore = stubDesktopNav(false)
     onTestFinished(restore)
