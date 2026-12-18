@@ -1283,7 +1283,8 @@ describe('KakeFlow desktop read models', () => {
     const heading = within(dialog).getByRole('heading', { name: '生協' })
     const close = within(dialog).getByRole('button', { name: '取引詳細を閉じる' })
     const save = within(dialog).getByRole('button', { name: '変更を保存' })
-    expect(heading).toHaveFocus()
+    // Focus moves in a passive effect, which can run just after the dialog appears in the DOM.
+    await waitFor(() => expect(heading).toHaveFocus())
 
     fireEvent.keyDown(heading, { key: 'Tab' })
     expect(close).toHaveFocus()
@@ -1294,7 +1295,8 @@ describe('KakeFlow desktop read models', () => {
 
     fireEvent.keyDown(dialog, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '生協' })).not.toBeInTheDocument())
-    expect(trigger).toHaveFocus()
+    // The originating row gets focus back in the unmount cleanup, which can also trail the DOM removal.
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 
   it('keeps the transaction-detail modal open while a save is pending', async () => {
@@ -1315,7 +1317,7 @@ describe('KakeFlow desktop read models', () => {
 
     await act(async () => finishSave())
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '生協' })).not.toBeInTheDocument())
-    expect(trigger).toHaveFocus()
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 
   it('drills into source evidence and saves balanced transaction corrections', async () => {
