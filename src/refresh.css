@@ -94,22 +94,17 @@ input, select, textarea { border-radius: var(--r-ctl); }
 .simple-add-fab { box-shadow: 0 14px 26px -10px var(--primary); }
 .quick-add-sheet { border-radius: 28px; }
 
-/* Colour-group KPI cards: each card carries a tint, an accent and a soft track, like the three food-group cards. */
+/* Colour-group KPI cards: a tint and accent per position. Red is left out on purpose: it means expense or error. */
 .kpi-grid > .kpi-card:nth-child(4n+1) { --tint: var(--ok-bg); --accent: var(--ok); }
-.kpi-grid > .kpi-card:nth-child(4n+2) { --tint: var(--err-bg); --accent: var(--expense); }
+.kpi-grid > .kpi-card:nth-child(4n+2) { --tint: var(--info-bg); --accent: var(--info); }
 .kpi-grid > .kpi-card:nth-child(4n+3) { --tint: var(--warn-bg); --accent: var(--warn); }
-.kpi-grid > .kpi-card:nth-child(4n+4) { --tint: var(--info-bg); --accent: var(--info); }
+.kpi-grid > .kpi-card:nth-child(4n+4) { --tint: var(--peach-soft); --accent: color-mix(in oklch, var(--orange), var(--text) 40%); }
 .kpi-grid > .kpi-card,
 html body .kpi-grid > .kpi-card:nth-child(n) {
   position: relative; overflow: hidden;
   background: linear-gradient(180deg, var(--tint), color-mix(in oklch, var(--tint), var(--surface) 55%));
   border-color: color-mix(in oklch, var(--accent), transparent 82%);
 }
-.kpi-grid > .kpi-card::after {
-  content: ''; position: absolute; left: 22px; right: 22px; bottom: 16px; height: 8px; border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent) 0 38%, color-mix(in oklch, var(--accent), transparent 82%) 38%);
-}
-.kpi-grid > .kpi-card { padding-bottom: 38px; }
 .kpi-grid > .kpi-card .kpi-head { color: var(--accent); font-weight: 700; }
 .kpi-grid > .kpi-card .kpi-icon { color: var(--accent); background: color-mix(in oklch, var(--accent), transparent 85%); }
 .kpi-grid > .kpi-card > strong { color: var(--text); }
@@ -186,3 +181,7 @@ html body .kpi-grid > .kpi-card:nth-child(n) {
   .app-shell:not(.app-shell--simple) .sidebar > nav .nav-more-menu .nav-item > svg { display: block; }
   .nav-more-menu .nav-item > b { margin-left: auto; }
 }
+
+/* Page title in the second bar must not wrap ("カレンダー・レポート"); stat boxes follow the card radius. */
+@media (min-width: 1181px) { .topbar-context { flex: 0 0 auto; min-width: 170px; } .topbar-context strong { white-space: nowrap; } }
+.audit-stat { border-radius: 20px; }
