@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './App'
 import { delimitedParserProfilePlatform } from './features/parser-profiles/delimitedParserProfilePlatform'
 import { I18nProvider } from './i18n'
@@ -61,7 +61,25 @@ describe('KakeFlow application shell', () => {
     expect(screen.getByText(/プレビュー可/)).toBeInTheDocument()
   })
 
+  const stubDesktopNav = (horizontal: boolean) => {
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: horizontal && query.includes('min-width: 981px'), media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
+    return () => { window.matchMedia = original }
+  }
+
+  it('keeps every page listed when the navigation is a horizontal top bar', async () => {
+    const restore = stubDesktopNav(true)
+    try {
+      localStorage.setItem('kakeflow.navFolded', JSON.stringify(['計画']))
+      await renderApp()
+      const nav = screen.getByRole('navigation')
+      expect(within(nav).getByRole('button', { name: '予算・目標' })).toBeInTheDocument()
+    } finally { restore(); localStorage.removeItem('kakeflow.navFolded') }
+  })
+
   it('folds a sidebar group but keeps the group of the open page open', async () => {
+    const restore = stubDesktopNav(false)
+    onTestFinished(restore)
     await renderApp()
     const nav = screen.getByRole('navigation')
     const plan = within(nav).getByRole('button', { name: '計画' })
