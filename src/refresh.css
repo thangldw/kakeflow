@@ -98,7 +98,7 @@ input, select, textarea { border-radius: var(--r-ctl); }
 .kpi-grid > .kpi-card:nth-child(4n+1) { --tint: var(--ok-bg); --accent: var(--ok); }
 .kpi-grid > .kpi-card:nth-child(4n+2) { --tint: var(--info-bg); --accent: var(--info); }
 .kpi-grid > .kpi-card:nth-child(4n+3) { --tint: var(--warn-bg); --accent: var(--warn); }
-.kpi-grid > .kpi-card:nth-child(4n+4) { --tint: var(--peach-soft); --accent: color-mix(in oklch, var(--orange), var(--text) 40%); }
+.kpi-grid > .kpi-card:nth-child(4n+4) { --tint: var(--peach-soft); --accent: color-mix(in oklab, var(--orange), var(--text) 40%); }
 .kpi-grid > .kpi-card,
 html body .kpi-grid > .kpi-card:nth-child(n) {
   position: relative; overflow: hidden;
