@@ -1,36 +1,32 @@
 import { useId, useMemo, useState } from 'react'
 import { localize } from '../../i18n'
+import { YenInput } from '../../ui/YenInput'
 import type { ForecastMonthDto } from './forecastActionPlatform'
 import { projectScenario } from './scenarioModel'
 
 const yen = (value: number) => `${value < 0 ? '−' : ''}¥${Math.abs(value).toLocaleString('ja-JP')}`
 const signedYen = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${yen(Math.abs(value))}`
 
-/** Whole-yen text field value; an empty field means 0 and anything else invalid yields null. */
-function parseYen(value: string): number | null {
-  const trimmed = value.trim()
-  if (trimmed === '') return 0
-  return /^[+-]?\d{1,12}$/.test(trimmed) ? Number(trimmed) : null
-}
-
 export function ScenarioSimulator({ months }: { readonly months: readonly ForecastMonthDto[] }) {
   const id = useId()
-  const [income, setIncome] = useState('')
-  const [expense, setExpense] = useState('')
-  const [oneTime, setOneTime] = useState('')
-  const parsed = { monthlyIncomeDeltaJpy: parseYen(income), monthlyExpenseDeltaJpy: parseYen(expense), oneTimeOutflowJpy: parseYen(oneTime) }
-  const invalid = Object.values(parsed).some((value) => value == null) || (parsed.oneTimeOutflowJpy ?? 0) < 0
+  const [income, setIncome] = useState(0)
+  const [expense, setExpense] = useState(0)
+  const [oneTime, setOneTime] = useState(0)
+  // YenInput keeps invalid text to itself, so track validity to hide the table while a field is flagged.
+  const [valid, setValid] = useState({ income: true, expense: true, oneTime: true })
+  const validity = (key: keyof typeof valid) => (ok: boolean) => setValid((current) => current[key] === ok ? current : { ...current, [key]: ok })
+  const invalid = !valid.income || !valid.expense || !valid.oneTime
   const result = useMemo(() => invalid || months.length === 0 ? null : projectScenario(months, {
-    monthlyIncomeDeltaJpy: parsed.monthlyIncomeDeltaJpy!, monthlyExpenseDeltaJpy: parsed.monthlyExpenseDeltaJpy!, oneTimeOutflowJpy: parsed.oneTimeOutflowJpy!,
-  }), [invalid, months, parsed.monthlyIncomeDeltaJpy, parsed.monthlyExpenseDeltaJpy, parsed.oneTimeOutflowJpy])
+    monthlyIncomeDeltaJpy: income, monthlyExpenseDeltaJpy: expense, oneTimeOutflowJpy: oneTime,
+  }), [invalid, months, income, expense, oneTime])
 
   return <section className="forecast-panel scenario-simulator" aria-labelledby={`${id}-title`}>
     <header><div><p>{localize("もしも試算")}</p><h2 id={`${id}-title`}>{localize("シナリオ試算")}</h2></div></header>
     <p className="scenario-note">{localize("試算は保存されず、台帳や予測の前提には反映されません。")}</p>
     <div className="scenario-fields">
-      <label>{localize("毎月の収入の増減（円）")}<input inputMode="numeric" value={income} onChange={(event) => setIncome(event.target.value)} aria-invalid={parsed.monthlyIncomeDeltaJpy == null} /></label>
-      <label>{localize("毎月の支出の増減（円）")}<input inputMode="numeric" value={expense} onChange={(event) => setExpense(event.target.value)} aria-invalid={parsed.monthlyExpenseDeltaJpy == null} /></label>
-      <label>{localize("初月の一時的な支出（円）")}<input inputMode="numeric" value={oneTime} onChange={(event) => setOneTime(event.target.value)} aria-invalid={parsed.oneTimeOutflowJpy == null || (parsed.oneTimeOutflowJpy ?? 0) < 0} /></label>
+      <label>{localize("毎月の収入の増減（円）")}<YenInput value={income} onChange={setIncome} allowNegative suffix={false} onValidityChange={validity('income')} /></label>
+      <label>{localize("毎月の支出の増減（円）")}<YenInput value={expense} onChange={setExpense} allowNegative suffix={false} onValidityChange={validity('expense')} /></label>
+      <label>{localize("初月の一時的な支出（円）")}<YenInput value={oneTime} onChange={setOneTime} suffix={false} onValidityChange={validity('oneTime')} /></label>
     </div>
     {invalid && <p className="scenario-error" role="alert">{localize("整数の円を入力してください（一時的な支出は0以上）。")}</p>}
     {result && <>

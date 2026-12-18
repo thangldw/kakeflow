@@ -14,6 +14,7 @@ describe('yen text', () => {
     expect(parseYenText('abc')).toBeNull()
     expect(parseYenText('-100')).toBeNull()
     expect(parseYenText('-100', true)).toBe(-100)
+    expect(parseYenText('+2,000')).toBe(2000)
     expect(parseYenText('9'.repeat(16))).toBeNull()
     expect(formatYenText(1200000)).toBe('1,200,000')
   })
