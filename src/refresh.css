@@ -155,13 +155,24 @@ html body .kpi-grid > .kpi-card:nth-child(n) {
   .sidebar-foot .nav-item.active { background: var(--navsel); }
   .app-shell--simple .sidebar > nav { flex: 0 1 auto; margin-inline: auto; }
 }
-/* Full mode lists ~11 pages: drop icons and tighten up until there is room for them. */
-@media (min-width: 981px) and (max-width: 1700px) {
+/* Full mode top bar holds 6 pages + そのほか. As the window narrows, shed extras in order and keep text at 13px:
+   icons below 1480px, then the brand word and household name below 1181px (both stay readable by screen readers).
+   Widths fit the longest locale (vi) with the badge and chevron showing. Simple mode has room and keeps the defaults. */
+@media (min-width: 981px) and (max-width: 1479px) {
   .app-shell:not(.app-shell--simple) .sidebar > nav .nav-item > svg { display: none; }
-  .app-shell:not(.app-shell--simple) .sidebar > nav .nav-item { padding: 0 8px; font-size: 12px; }
-  .household-picker, .sidebar--collapsed .household-picker { flex-basis: 112px; width: 112px; }
-  .household-trigger strong { max-width: 44px; }
-  .sidebar { gap: 12px; padding-inline: 16px; }
+  .app-shell:not(.app-shell--simple) .sidebar > nav .nav-item { padding: 0 12px; }
+  .app-shell:not(.app-shell--simple) .sidebar .household-picker { flex-basis: 140px; width: 140px; }
+  .app-shell:not(.app-shell--simple) .household-trigger strong { max-width: 82px; }
+  .app-shell:not(.app-shell--simple) .sidebar { gap: 12px; padding-inline: 16px; }
+}
+@media (min-width: 981px) and (max-width: 1180px) {
+  .app-shell:not(.app-shell--simple) .sidebar > nav .nav-item { padding: 0 10px; }
+  .app-shell:not(.app-shell--simple) .sidebar .household-picker { flex-basis: auto; width: auto; padding-right: 10px; }
+  /* The whole pill opens the household menu; its name stays in the button for screen readers. */
+  .app-shell:not(.app-shell--simple) .household-trigger { position: absolute; inset: 0; border-radius: inherit; }
+  .app-shell:not(.app-shell--simple) :is(.household-trigger > *, .sidebar .brand > span:not(.brand-mark)) {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
 }
 @media (min-width: 981px) and (max-width: 1280px) {
   .nav-item > svg { display: none; }

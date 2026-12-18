@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Look: desktop and PWA now use the blue palette shared with thangldw.github.io (warm cream canvas, white cards, blue #3f57d1 primary and hero banner, pastel green/amber/red kept as signal colors) in light and dark themes. Layout, content and features are unchanged.
+- Desktop top bar (Full mode, 981–1479 px wide): page names stay at 13 px instead of 12 px, the household name is no longer cut to a few characters, and page icons come back from 1480 px instead of 1701 px. Below 1181 px the household picker and logo shrink to their icons; the names stay available to screen readers.
 - Simple mode is now the default home. A household opens in Simple unless Full was picked for it on this device; picking Full (in More or Settings) is remembered. Because Full used to be the default and was not stored, a household that was in Full before this update opens in Simple once and needs Full picked again.
 - Simple home: tap Kake-chan for one of eight money-habit tips.
 - Simple home: Kake-chan, a small piggy-bank mascot who reacts to the month (happy, calm or worried) with a short daily line in Japanese, English or Vietnamese.
