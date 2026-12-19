@@ -197,3 +197,12 @@ html body .kpi-grid > .kpi-card:nth-child(n) {
 /* Filter chips wrap as whole pills instead of being squeezed into vertical text. */
 .transaction-type-filters { flex-wrap: wrap; }
 .transaction-type-filters button { white-space: nowrap; }
+
+/* Narrow screens: single-column layouts for pages that only had a desktop grid. */
+@media (max-width: 760px) {
+  .import-master-detail { grid-template-columns: minmax(0, 1fr); }
+  .snapshot-selector { flex-direction: column; align-items: stretch; gap: 10px; }
+  .snapshot-selector select { min-width: 0; width: 100%; }
+  .recurring-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; }
+  .recurring-row > * { min-width: 0; }
+}
