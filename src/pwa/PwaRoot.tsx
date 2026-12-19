@@ -169,7 +169,7 @@ interface VaultDirectory { active: string; vaults: VaultEntry[] }
 export default function PwaRoot(props: PwaRootProps) {
   const base = props.databaseName ?? 'kakeflow-pwa-v1'
   const registryKey = `kakeflow.pwa.directory.${base}`
-  function readDirectory(): VaultDirectory {
+  const readDirectory = useCallback((): VaultDirectory => {
     const original = { id: base, name: 'Original vault' }
     try {
       const saved = JSON.parse(localStorage.getItem(registryKey) ?? 'null') as VaultDirectory | null
@@ -180,7 +180,7 @@ export default function PwaRoot(props: PwaRootProps) {
       }
     } catch { /* A missing or invalid directory must not hide the original vault. */ }
     return { active: base, vaults: [original] }
-  }
+  }, [base, registryKey])
   const [directory, setDirectory] = useState<VaultDirectory>(readDirectory)
   const [directoryError, setDirectoryError] = useState('')
   useEffect(() => {
@@ -192,7 +192,7 @@ export default function PwaRoot(props: PwaRootProps) {
     }
     window.addEventListener('storage', syncDirectory)
     return () => window.removeEventListener('storage', syncDirectory)
-  }, [registryKey, base])
+  }, [registryKey, readDirectory])
   async function selectDirectory(next: VaultDirectory) {
     try {
       if (!navigator.locks) {
