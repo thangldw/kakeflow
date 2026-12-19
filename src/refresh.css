@@ -185,3 +185,7 @@ html body .kpi-grid > .kpi-card:nth-child(n) {
 /* Page title in the second bar must not wrap ("カレンダー・レポート"); stat boxes follow the card radius. */
 @media (min-width: 1181px) { .topbar-context { flex: 0 0 auto; min-width: 170px; } .topbar-context strong { white-space: nowrap; } }
 .audit-stat { border-radius: 20px; }
+
+/* Share-of-income bar on KPI cards (drawn only when the card passes real figures). */
+.kpi-bar { height: 6px; margin: 2px 0 8px; border-radius: 999px; background: color-mix(in oklch, var(--accent, var(--text)), transparent 82%); overflow: hidden; }
+.kpi-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--accent, var(--text)); }
