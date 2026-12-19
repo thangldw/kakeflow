@@ -25,7 +25,7 @@ For OCR release QA, start the local preview and open `/ocr-regression.html`. The
 
 Treat temporary ports, comparison copies and release worktrees as disposable local state. Before removing one, confirm that its Git working tree is clean and that every required commit and tag exists on the remote. Keep only the active checkout; move obsolete local copies to Trash first so they remain recoverable. Build output, `node_modules`, Rust `target` directories and updater private keys must never be committed.
 
-The GitHub Pages website and hosted PWA are retired: `.github/workflows/pages.yml` publishes only a 404 placeholder. Build the PWA locally with `npm run build:pwa` for testing; do not commit the generated build.
+The GitHub Pages website and hosted PWA are retired; Pages shows only a 404 placeholder, and the repository has no GitHub Actions workflows. Build the PWA locally with `npm run build:pwa` for testing; do not commit the generated build.
 
 The v1.3.0 macOS community binary is ad-hoc signed and not notarized. Do not describe it as a frictionless production installer. A paid Apple Developer Program membership is not maintained, so preserve the explicit ad-hoc/not-notarized disclosure and direct users who want no Gatekeeper installation path to the account-free PWA. Publish future desktop versions only after substantive dependency, test, or release changes pass every gate.
 
@@ -54,7 +54,7 @@ Các bản v1.2.0 hiện tại truy vấn một endpoint release đã ngừng ho
 
 Các bản port tạm, thư mục so sánh và release worktree chỉ là dữ liệu local có thể dọn bỏ. Trước khi xoá, phải xác nhận Git working tree sạch và mọi commit/tag cần thiết đã có trên remote. Chỉ giữ checkout đang hoạt động; nên chuyển bản local cũ vào Trash trước để có thể khôi phục. Không commit build output, `node_modules`, thư mục Rust `target` hoặc private key updater.
 
-Website GitHub Pages và PWA hosted đã ngừng: `.github/workflows/pages.yml` chỉ publish trang 404. Build PWA cục bộ bằng `npm run build:pwa` để kiểm thử; không commit build đã generate.
+Website GitHub Pages và PWA hosted đã ngừng; Pages chỉ còn trang 404 và repo không còn workflow GitHub Actions nào. Build PWA cục bộ bằng `npm run build:pwa` để kiểm thử; không commit build đã generate.
 
 Binary cộng đồng macOS v1.3.0 được ký ad-hoc và chưa notarize; không mô tả đây là installer production frictionless. Dự án không duy trì gói Apple Developer Program trả phí, vì vậy phải giữ disclosure rõ ràng và hướng người dùng muốn tránh Gatekeeper sang PWA không cần account. Chỉ phát hành desktop version tiếp theo sau khi thay đổi dependency, test hoặc release thực chất vượt qua mọi gate.
 
@@ -83,7 +83,7 @@ OCR の release QA では local preview を起動し、`/ocr-regression.html` �
 
 一時 port、比較用 copy、release worktree は破棄可能な local state として扱います。削除前に Git working tree が clean で、必要な commit と tag が remote に存在することを確認してください。使用中の checkout だけを残し、古い local copy は復元できるよう先に Trash へ移動します。build output、`node_modules`、Rust の `target`、updater private key は commit しません。
 
-GitHub Pages のサイトとホスト版 PWA は終了しました。`.github/workflows/pages.yml` は 404 ページのみを公開します。PWA は `npm run build:pwa` でローカルにビルドして検証し、生成物は commit しません。
+GitHub Pages のサイトとホスト版 PWA は終了しました。Pages には 404 ページのみが残り、リポジトリに GitHub Actions のワークフローはありません。PWA は `npm run build:pwa` でローカルにビルドして検証し、生成物は commit しません。
 
 macOS v1.3.0 community binary は ad-hoc 署名済み・未公証で、frictionless production installer と表現しません。有料 Apple Developer Program は維持していないため、この disclosure を明示し、Gatekeeper の install path を避けたい利用者には account 不要の PWA を案内します。今後の desktop version は、実質的な dependency／test／release 変更が全 gate を通過した場合だけ公開します。
 
