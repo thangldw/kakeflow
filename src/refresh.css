@@ -189,3 +189,11 @@ html body .kpi-grid > .kpi-card:nth-child(n) {
 /* Share-of-income bar on KPI cards (drawn only when the card passes real figures). */
 .kpi-bar { height: 6px; margin: 2px 0 8px; border-radius: 999px; background: color-mix(in oklch, var(--accent, var(--text)), transparent 82%); overflow: hidden; }
 .kpi-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--accent, var(--text)); }
+
+/* Mobile: a closed drawer must not cast its shadow onto the screen edge. */
+@media (max-width: 980px) {
+  html body .sidebar:not(.sidebar--open) { box-shadow: none; }
+}
+/* Filter chips wrap as whole pills instead of being squeezed into vertical text. */
+.transaction-type-filters { flex-wrap: wrap; }
+.transaction-type-filters button { white-space: nowrap; }
