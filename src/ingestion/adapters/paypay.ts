@@ -5,9 +5,10 @@ import type { ImportAdapter, ParseIssue, WalletEventCandidate, WalletFundingLegC
 const ALIASES = {
   date: ['Date & Time', '日時'], outgoing: ['Amount Outgoing (Yen)', '出金金額(円)', '出金金額'],
   incoming: ['Amount Incoming (Yen)', '入金金額(円)', '入金金額'], type: ['Transaction Type', '取引種類'],
-  option: ['Payment Option', '支払い方法'], id: ['Transaction ID', '取引番号'], counterparty: ['Description', '取引先', '店舗名'],
+  option: ['Method', 'Payment Option', '支払い方法'], id: ['Transaction ID', '取引番号'], counterparty: ['Business Name', 'Description', '取引先', '店舗名'],
 } as const
-const find = (object: Record<string, string>, aliases: readonly string[]) => aliases.map(normalizeHeader).map((key) => object[key]).find((value) => value !== undefined) ?? ''
+// PayPay's real export writes "-" for empty cells. The funding breakdown lives in "Method"; "Payment Option" is only e.g. "One-time Payment".
+const find = (object: Record<string, string>, aliases: readonly string[]) => aliases.map(normalizeHeader).map((key) => object[key]).find((value) => value !== undefined && value.trim() !== '' && value.trim() !== '-') ?? ''
 
 function parseFunding(value: string): WalletFundingLegCandidate[] {
   const normalized = value.normalize('NFKC')
