@@ -35,6 +35,33 @@ describe('PayPay adapter', () => {
   })
 })
 
+describe('PayPay adapter with the real 13-column export', () => {
+  const header = 'Date & Time,Amount Outgoing (Yen),Amount Incoming (Yen),Amount Outgoing Overseas,Currency,Exchange Rate (Yen),Country Paid In,Transaction Type,Business Name,Method,Payment Option,User,Transaction ID'
+  const text = [
+    header,
+    '2026/07/12 12:30:00,"1,000",-,-,-,-,-,Payment,Sample Mart - Sample Branch,"PayPay Point (40yen), Credit VISA 0000 (960yen)",-,-,P-1',
+    '2026/07/12 12:30:00,-,5,-,-,-,-,"Points, Balance Earned",Sample Mart,PayPay Point,-,-,P-1',
+    '2026/07/13 09:00:00,500,-,-,-,-,-,Payment,Sample Cafe,Credit VISA 0000,-,-,P-2',
+  ].join('\n')
+
+  it('is detected and keeps the business name', () => {
+    expect(payPayAdapter.detect({ text }).score).toBe(1)
+    const parsed = payPayAdapter.parse({ text })
+    expect(parsed.issues).toEqual([])
+    expect(parsed.records.map((record) => record.counterparty)).toEqual(['Sample Mart - Sample Branch', 'Sample Cafe'])
+  })
+
+  it('reads the funding split from the Method column', () => {
+    const [split, single] = payPayAdapter.parse({ text }).records
+    expect(split.legs[0].funding).toEqual([
+      { method: 'PayPay Point', amount: 40, currency: 'JPY' },
+      { method: 'Credit VISA 0000', amount: 960, currency: 'JPY' },
+    ])
+    expect(split).toMatchObject({ totalOutgoing: 1000, totalIncoming: 5 })
+    expect(single.legs[0].paymentOption).toBe('Credit VISA 0000')
+  })
+})
+
 describe('card statement adapters', () => {
   it('parses headerless Amazon statements without treating total as detail', () => {
     const text = 'Taro,****1234,Amazon Mastercard\n2026/07/01,AMAZON.CO.JP,本人,一括,2000,,\n2026/07/02,返品,本人,一括,-500,,\nご請求金額合計,,,,1500,,'
