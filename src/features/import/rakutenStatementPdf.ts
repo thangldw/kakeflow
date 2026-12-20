@@ -47,10 +47,17 @@ function statementMetadata(lines: readonly string[]) {
   const dueHeaderIndex = compact.findIndex((line) => line.startsWith('お支払日') && line.includes('返済方法'))
   const dueValue = dueHeaderIndex >= 0 ? lines[dueHeaderIndex + 1]?.split('\t')[0] : undefined
   const paymentDueOn = parseJapaneseDate(dueValue)
+  // The row under お支払日… also carries 利用獲得ポイント and 調整額 ("227 ポイント  -227 円  0 円"). Points paid with and
+  // cancellations are already subtracted from ご請求金額 but are not part of the per-line 当月請求額.
+  const dueFields = dueHeaderIndex >= 0 ? lines[dueHeaderIndex + 1]?.split('\t').map((field) => field.trim()) ?? [] : []
+  const pointsIndex = dueFields.findIndex((field) => field.normalize('NFKC') === 'ポイント')
+  const yenIndexes = dueFields.flatMap((field, index) => (field.normalize('NFKC') === '円' ? [index] : []))
+  const pointsUsed = pointsIndex > 0 ? parseJapaneseAmount(dueFields[pointsIndex - 1]) : null
+  const adjustment = yenIndexes[0] != null && yenIndexes[0] > 0 ? parseJapaneseAmount(dueFields[yenIndexes[0] - 1]) : null
   const holderLine = lines.find((line, index) => index > 0 && index < 5 && compactLine(line).endsWith('様'))
   const holderName = holderLine ? normalizeJapaneseText(holderLine.replace(/\t?様\s*$/, '')) : undefined
 
-  return { statementMonth, statementTotal, paymentDueOn, holderName, maskedCardNumber, productName }
+  return { statementMonth, statementTotal, paymentDueOn, holderName, maskedCardNumber, productName, pointsUsed, adjustment }
 }
 
 /**
@@ -82,7 +89,12 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
     const billingAmount = parseJapaneseAmount(fields.at(-2))
     const usageAmount = parseJapaneseAmount(fields.at(-5))
     const feeOrInterest = parseJapaneseAmount(fields.at(-4))
-    if (billingAmount == null || !Number.isSafeInteger(billingAmount) || billingAmount === 0) {
+    if (billingAmount === 0) {
+      // e.g. an annual fee that is listed but billed in another month: nothing to post this month.
+      issues.push({ code: 'RAKUTEN_PDF_DETAIL_ZERO_BILLING', message: 'PDF明細行の当月請求額が0円のため取り込みません。', severity: 'warning', row: index + 1 })
+      return
+    }
+    if (billingAmount == null || !Number.isSafeInteger(billingAmount)) {
       issues.push({ code: 'RAKUTEN_PDF_DETAIL_AMOUNT_INVALID', message: 'PDF明細行の当月請求額を確認できませんでした。', severity: 'error', row: index + 1 })
       return
     }
@@ -130,10 +142,13 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
   if (transactions.length === 0) issues.push({ code: 'RAKUTEN_PDF_DETAILS_MISSING', message: '楽天カードPDFから利用明細を抽出できませんでした。', severity: 'error' })
   if (metadata.statementTotal == null) issues.push({ code: 'RAKUTEN_PDF_STATEMENT_TOTAL_MISSING', message: '楽天カードPDFのご請求金額を確認できませんでした。', severity: 'error' })
   const detailTotal = transactions.reduce((sum, transaction) => sum + (transaction.billingAmount ?? 0), 0)
-  if (metadata.statementTotal != null && detailTotal !== metadata.statementTotal) {
+  // ご請求金額 = 明細の当月請求額 + 調整額 (newer statements include point payments in 調整額; older ones list them separately).
+  const adjustment = metadata.adjustment ?? 0
+  const expectedTotals = new Set([detailTotal + adjustment, detailTotal + adjustment - Math.abs(metadata.pointsUsed ?? 0)])
+  if (metadata.statementTotal != null && !expectedTotals.has(metadata.statementTotal)) {
     issues.push({
       code: 'RAKUTEN_PDF_TOTAL_MISMATCH',
-      message: `PDFのご請求金額（${metadata.statementTotal.toLocaleString('ja-JP')}円）と明細合計（${detailTotal.toLocaleString('ja-JP')}円）が一致しません。原本は変更せず、返金・調整行をレビューで修正してください。`,
+      message: `PDFのご請求金額（${metadata.statementTotal.toLocaleString('ja-JP')}円）と明細合計（${(detailTotal + adjustment).toLocaleString('ja-JP')}円）が一致しません。原本は変更せず、返金・調整行をレビューで修正してください。`,
       severity: 'warning',
     })
   }
@@ -159,6 +174,8 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
         detailCount: transactions.length,
         detailTotal,
         statementDifference: metadata.statementTotal == null ? null : metadata.statementTotal - detailTotal,
+        statementAdjustment: metadata.adjustment,
+        pointsUsed: metadata.pointsUsed,
         pageCount: document.pageCount ?? 1,
       },
     },

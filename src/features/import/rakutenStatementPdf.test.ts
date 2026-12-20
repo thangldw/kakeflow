@@ -56,6 +56,45 @@ describe('parseRakutenStatementPdf', () => {
     expect(result?.parsed.records[0]).toMatchObject({ statementTotal: 3000, transactions: [expect.objectContaining({ billingAmount: 1200 })] })
   })
 
+  describe('調整額 and point payments', () => {
+    const withDueRow = (total: string, dueRow: string, ...details: string[]) => extracted([
+      'ご利用代金請求明細書',
+      '山田 太郎\t様',
+      '楽天カード株式会社',
+      '2026\t年\t11\t月ご請求金額',
+      `${total}\t円\t楽天\tカード\t(Visa) ****-****-****-9127`,
+      'お支払日\t返済方法\t引落口座\t請求確定日\t利用獲得ポイント\t調整額\t返金額',
+      dueRow,
+      '利用日\t利用店名\t利用者\t支払方法\t利用金額\t手数料\t/\t利息\t支払総額\t当月請求額\t翌月繰越残高',
+      ...details,
+    ])
+    const shopA = '2026/10/28\tSHOP A\t本人\t*\t1\t回払い\t      1,000\t        0\t      1,000\t      1,000\t          0'
+    const shopB = '2026/10/29\tSHOP B\t本人\t*\t1\t回払い\t      2,000\t        0\t      2,000\t      2,000\t          0'
+
+    it('subtracts 調整額 (point payments) before comparing with the statement total', () => {
+      const result = parseRakutenStatementPdf(withDueRow('2,773', '2026/11/27\t口座振替\tテスト銀行\t2026/11/23\t      227\tポイント\t       -227\t円\t          0\t円', shopA, shopB))
+      expect(result?.parsed.issues).toEqual([])
+      expect(result?.parsed.metadata).toMatchObject({ detailTotal: 3000, statementAdjustment: -227, pointsUsed: 227 })
+    })
+
+    it('also reconciles older statements that list points used separately from 調整額', () => {
+      const result = parseRakutenStatementPdf(withDueRow('2,800', '2026/11/27\t口座振替\tテスト銀行\t2026/11/23\t      200\tポイント\t          0\t円\t          0\t円', shopA, shopB))
+      expect(result?.parsed.issues).toEqual([])
+    })
+
+    it('still flags a statement that does not reconcile after the adjustment', () => {
+      const result = parseRakutenStatementPdf(withDueRow('2,000', '2026/11/27\t口座振替\tテスト銀行\t2026/11/23\t      227\tポイント\t       -227\t円\t          0\t円', shopA, shopB))
+      expect(result?.parsed.issues).toContainEqual(expect.objectContaining({ code: 'RAKUTEN_PDF_TOTAL_MISMATCH' }))
+    })
+
+    it('skips zero-billing lines with a warning instead of an error', () => {
+      const fee = '2026/10/04\tETCカード年会費\t本人\t*\t1\t回払い\t        550\t        0\t          0\t          0\t          0\t          0'
+      const result = parseRakutenStatementPdf(withDueRow('3,000', '2026/11/27\t口座振替\tテスト銀行\t2026/11/23\t        0\tポイント\t          0\t円\t          0\t円', shopA, shopB, fee))
+      expect(result?.detailCount).toBe(2)
+      expect(result?.parsed.issues).toEqual([expect.objectContaining({ code: 'RAKUTEN_PDF_DETAIL_ZERO_BILLING', severity: 'warning' })])
+    })
+  })
+
   it('leaves unrelated PDFs to the receipt/source-only flow', () => {
     expect(parseRakutenStatementPdf(extracted(['領収書', '合計 1,200円']))).toBeNull()
   })
