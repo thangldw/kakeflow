@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DashboardExpenseCategoryDto, MonthlyCategoryBudgetDto } from '../../platform/types'
-import { computeRemainingToSpend, daysLeftInMonth, previousMonths, tokyoDate } from './homeMath'
+import { computeRemainingToSpend, daysLeftInMonth, monthElapsedRatio, previousMonths, tokyoDate } from './homeMath'
 
 function budget(id: string, budgetJpy: number, month = '2026-11'): MonthlyCategoryBudgetDto {
   // actualJpy is deliberately wrong: the math must ignore it and use categoryActuals.
@@ -123,5 +123,19 @@ describe('tokyoDate', () => {
   it('returns the Asia/Tokyo calendar date', () => {
     expect(tokyoDate(new Date('2026-11-14T15:30:00Z'))).toBe('2026-11-15')
     expect(tokyoDate(new Date('2026-11-14T14:59:00Z'))).toBe('2026-11-14')
+  })
+})
+
+describe('monthElapsedRatio', () => {
+  it('counts today as elapsed and ends at exactly 1 on the last day', () => {
+    expect(monthElapsedRatio('2026-11-14')).toBeCloseTo(14 / 30)
+    expect(monthElapsedRatio('2026-11-01')).toBeCloseTo(1 / 30)
+    expect(monthElapsedRatio('2026-11-30')).toBe(1)
+    expect(monthElapsedRatio('2028-02-29')).toBe(1)
+    expect(monthElapsedRatio('2027-02-14')).toBeCloseTo(14 / 28)
+  })
+
+  it('falls back to a full month for unreadable dates', () => {
+    expect(monthElapsedRatio('soon')).toBe(1)
   })
 })

@@ -5,7 +5,7 @@ import { formatMonthLabel } from '../../monthLabel'
 import type { SavingsGoalDto } from '../../platform/types'
 import { YenInput } from '../../ui/YenInput'
 import { loadSimpleHome, type HomeClient, type SimpleHomeData } from './homeLoader'
-import { daysLeftInMonth, goalMilestone, tokyoDate, type RemainingToSpend } from './homeMath'
+import { daysLeftInMonth, goalMilestone, monthElapsedRatio, tokyoDate, type RemainingToSpend } from './homeMath'
 import { BudgetStreakCard } from './BudgetStreakCard'
 import { KakeChan } from './KakeChan'
 
@@ -120,13 +120,16 @@ function RemainingCard({ remaining, month, onSetLimit, onGoToCurrentMonth }: { r
   // Exactly zero left is not over budget (ruling R8).
   const over = remaining.remainingJpy < 0
   const showPerDay = remaining.remainingJpy > 0 && remaining.perDayJpy !== null
-  const barLabel = `${localize("使った金額")} ${yen(remaining.spentJpy)} / ${localize("予算の合計")} ${yen(remaining.totalBudgetJpy)}`
+  // The "today" marker only means something while the shown month is the running one.
+  const elapsed = otherMonth ? null : monthElapsedRatio(tokyoDate())
+  const barLabel = `${localize("使った金額")} ${yen(remaining.spentJpy)} / ${localize("予算の合計")} ${yen(remaining.totalBudgetJpy)}${elapsed === null ? '' : ` · ${localize("月の経過")} ${percent(elapsed)}`}`
   return <section className={`simple-card simple-hero${over ? ' simple-hero-over' : ''}`} aria-labelledby={`${id}-title`}>
     <h2 id={`${id}-title`} className="simple-hero-label">{over ? localize("予算を超えています") : otherMonth ? localize("残り金額") : localize("今月あと使える金額")}</h2>
     {monthLine}
     <p className="simple-hero-value">{over ? yen(remaining.overByJpy) : yen(remaining.remainingJpy)}</p>
     <div className="simple-bar" role="img" aria-label={barLabel}>
       <span style={{ width: percent(remaining.usedRatio) }} />
+      {elapsed !== null && <i className="simple-bar-pace" style={{ left: percent(elapsed) }} />}
     </div>
     <dl className="simple-figures">
       <div><dt>{localize("使った金額")}</dt><dd>{yen(remaining.spentJpy)}</dd></div>

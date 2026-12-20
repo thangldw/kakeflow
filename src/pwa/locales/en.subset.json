@@ -162,6 +162,7 @@
   "最後のバックアップから1週間以上たちました。ブラウザの保存領域は消えることがあるため、暗号化アーカイブを保存してください。": "It has been over a week since your last backup. Browser storage can be cleared, so save an encrypted archive.",
   "最近の記録": "Recent entries",
   "月の上限を決める": "Set a monthly limit",
+  "月の経過": "Month elapsed",
   "月末まで一緒にがんばりましょう": "Let's make it to the end of the month together",
   "未達成": "Not reached",
   "残りの月数": "Months left",

@@ -31,6 +31,14 @@ export function daysLeftInMonth(today: string): number {
   return Math.max(1, lastDay - day + 1)
 }
 
+/** How far through its month `today` (YYYY-MM-DD) is, counting today as elapsed: 0 < ratio <= 1. */
+export function monthElapsedRatio(today: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today)
+  if (!match) return 1
+  const lastDay = new Date(Date.UTC(Number(match[1]), Number(match[2]), 0)).getUTCDate()
+  return Math.min(1, Math.max(1 / lastDay, Number(match[3]) / lastDay))
+}
+
 /** The `count` months before `month` (YYYY-MM), nearest first; `month` itself is excluded. */
 export function previousMonths(month: string, count: number): readonly string[] {
   const match = /^(\d{4})-(\d{2})$/.exec(month)

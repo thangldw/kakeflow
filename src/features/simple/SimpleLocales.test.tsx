@@ -89,7 +89,7 @@ describe('Simple screens in English', () => {
     const { container } = inLocale('en', <SimpleHome {...homeProps} month="2026-11" client={homeClient()} />)
     const hero = (await screen.findByRole('heading', { name: 'Left to spend this month' })).closest('section')!
     expect(within(hero).getByText('Budget')).toBeInTheDocument()
-    expect(within(hero).getByRole('img')).toHaveAccessibleName('Spent ¥112,400 / Budget ¥155,000')
+    expect(within(hero).getByRole('img')).toHaveAccessibleName('Spent ¥112,400 / Budget ¥155,000 · Month elapsed 47%')
     const goalCard = screen.getByRole('heading', { name: '家族旅行' }).closest('section')!
     expect(within(goalCard).getByText('Savings goal')).toBeInTheDocument()
     expect(goalCard).toHaveTextContent('Needed per month ¥')

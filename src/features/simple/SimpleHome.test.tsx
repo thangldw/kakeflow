@@ -90,7 +90,8 @@ describe('SimpleHome', () => {
     expect(within(hero).getByText('残り日数')).toBeInTheDocument()
     expect(within(hero).getByText('17')).toBeInTheDocument()
     const bar = within(hero).getByRole('img')
-    expect(bar).toHaveAccessibleName('使った金額 ¥112,400 / 予算の合計 ¥155,000')
+    expect(bar).toHaveAccessibleName('使った金額 ¥112,400 / 予算の合計 ¥155,000 · 月の経過 47%')
+    expect(hero.querySelector('.simple-bar-pace')).toHaveStyle({ left: '47%' })
     expect(screen.getByText('山田家')).toBeInTheDocument()
     expect(screen.queryByText('予算のないカテゴリーの支出')).not.toBeInTheDocument()
     expect(screen.queryByText('以前の月の予算を使っています')).not.toBeInTheDocument()
@@ -225,7 +226,7 @@ describe('SimpleHome', () => {
     expect(hero).not.toHaveClass('simple-hero-over')
     expect(screen.queryByText('予算を超えています')).not.toBeInTheDocument()
     expect(screen.queryByText('1日あたりの目安')).not.toBeInTheDocument()
-    expect(within(hero).getByRole('img')).toHaveAccessibleName('使った金額 ¥155,000 / 予算の合計 ¥155,000')
+    expect(within(hero).getByRole('img')).toHaveAccessibleName('使った金額 ¥155,000 / 予算の合計 ¥155,000 · 月の経過 47%')
   })
 
   it('invites creating a goal when there is none', async () => {
