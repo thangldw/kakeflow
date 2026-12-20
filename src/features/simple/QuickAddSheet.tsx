@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as Reac
 import { X } from 'lucide-react'
 import { localize } from '../../i18n'
 import type { AccountDto, PlatformClient } from '../../platform/types'
-import { formatYenText, parseYenText } from '../../ui/yen'
+import { evaluateYenExpression, formatYenText } from '../../ui/yen'
 import { tokyoDate } from './homeMath'
 import { buildQuickAddInput, isCalendarDate, quickAddChoices, quickAddTemplates, type QuickAddKind } from './quickAdd'
 import { readQuickAddUsage, recordQuickAddUse, type QuickAddTemplate } from './uiMode'
@@ -29,6 +29,8 @@ interface QuickAddSheetProps {
 
 /** Keeps the note well inside the PWA vault's 512-unit payee limit, so a long note never fails only at save. */
 const NOTE_MAX_LENGTH = 200
+const KEYPAD_OPS = ['+', '-', '×', '÷'] as const
+const opLabel = (op: (typeof KEYPAD_OPS)[number]) => op === '+' ? localize("足す") : op === '-' ? localize("引く") : op === '×' ? localize("掛ける") : localize("割る")
 const KEYPAD_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'] as const
 const FOCUSABLE = 'button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])'
 
@@ -81,7 +83,8 @@ function QuickAddSheetBody({ householdId, usageKey = householdId, accounts, onCl
   const category = choices.allCategories.find((account) => account.id === categoryId) ?? null
   const empty = choices.allCategories.length === 0 || choices.payingAccounts.length === 0
 
-  const amount = parseYenText(amountText)
+  const amount = evaluateYenExpression(amountText)
+  const isExpression = /[+\-×÷]/.test(amountText.trim())
   const amountValid = amount !== null && amount > 0
   const canSave = amountValid && category !== null && payingAccount !== null && isCalendarDate(occurredOn) && !busy
 
@@ -110,6 +113,15 @@ function QuickAddSheetBody({ householdId, usageKey = householdId, accounts, onCl
       const base = current === '0' ? '' : current
       const next = base + key
       return next === '00' ? '0' : next
+    })
+  }
+
+  // An operator needs a number before it and replaces a trailing operator rather than stacking.
+  const pressOp = (op: string) => {
+    setFailed(false)
+    setAmountText((current) => {
+      if (current === '') return current
+      return /[+\-×÷]$/.test(current) ? current.slice(0, -1) + op : current + op
     })
   }
 
@@ -201,6 +213,11 @@ function QuickAddSheetBody({ householdId, usageKey = householdId, accounts, onCl
                   onChange={(event) => { setAmountText(event.target.value); setFailed(false) }}
                 />
               </span>
+              {isExpression && <output className="quick-add-amount-result" aria-live="polite">{amount === null ? '' : `= ¥${formatYenText(amount)}`}</output>}
+            </div>
+
+            <div className="quick-add-ops" role="group" aria-label={localize("計算")}>
+              {KEYPAD_OPS.map((op) => <button key={op} type="button" tabIndex={-1} aria-label={opLabel(op)} onMouseDown={(event) => event.preventDefault()} onClick={() => pressOp(op)}>{op}</button>)}
             </div>
 
             <div className="quick-add-keypad">

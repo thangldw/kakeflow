@@ -75,6 +75,21 @@ describe('QuickAddSheet', () => {
     expect(amountField()).toHaveValue('128')
   })
 
+  it('evaluates a typed sum from the operator row and shows the result', () => {
+    renderSheet()
+    tapKeys('3000')
+    fireEvent.click(screen.getByRole('button', { name: '割る' }))
+    tapKeys('3')
+    expect(amountField()).toHaveValue('3000÷3')
+    expect(screen.getByText('= ¥1,000')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '足す' }))
+    fireEvent.click(screen.getByRole('button', { name: '引く' }))
+    expect(amountField()).toHaveValue('3000÷3-')
+    expect(saveButton()).toBeDisabled()
+    tapKeys('1')
+    expect(screen.getByText('= ¥999')).toBeInTheDocument()
+  })
+
   it('keeps Save disabled for an empty amount, 0, and when no category is chosen', () => {
     renderSheet()
     fireEvent.click(screen.getByRole('button', { name: '食費' }))
