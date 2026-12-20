@@ -104,15 +104,15 @@ describe('ui mode storage with prototype-like household ids', () => {
 
 describe('quick-add usage storage', () => {
   it('starts empty', () => {
-    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: {}, lastPayingAccountId: null })
+    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: {}, lastPayingAccountId: null, recent: [] })
   })
 
   it('counts category uses and remembers the latest paying account', () => {
     recordQuickAddUse('a', 'food', 'cash')
     recordQuickAddUse('a', 'food', 'card')
     recordQuickAddUse('a', 'rent', 'bank')
-    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: { food: 2, rent: 1 }, lastPayingAccountId: 'bank' })
-    expect(readQuickAddUsage('b')).toEqual({ categoryCounts: {}, lastPayingAccountId: null })
+    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: { food: 2, rent: 1 }, lastPayingAccountId: 'bank', recent: [] })
+    expect(readQuickAddUsage('b')).toEqual({ categoryCounts: {}, lastPayingAccountId: null, recent: [] })
   })
 
   it('keeps usage under a per-household key', () => {
@@ -123,19 +123,19 @@ describe('quick-add usage storage', () => {
 
   it('treats corrupt usage JSON as empty and recovers on the next record', () => {
     localStorage.setItem(usageKey('a'), '{not json')
-    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: {}, lastPayingAccountId: null })
+    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: {}, lastPayingAccountId: null, recent: [] })
     recordQuickAddUse('a', 'food', 'cash')
-    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: { food: 1 }, lastPayingAccountId: 'cash' })
+    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: { food: 1 }, lastPayingAccountId: 'cash', recent: [] })
   })
 
   it('rejects invalid shapes and keeps only valid counts', () => {
     localStorage.setItem(usageKey('a'), JSON.stringify([1, 2]))
-    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: {}, lastPayingAccountId: null })
+    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: {}, lastPayingAccountId: null, recent: [] })
     localStorage.setItem(usageKey('a'), JSON.stringify({ categoryCounts: 'x', lastPayingAccountId: 5 }))
-    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: {}, lastPayingAccountId: null })
+    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: {}, lastPayingAccountId: null, recent: [] })
     // 1e999 parses to Infinity, which must be rejected as non-finite.
     localStorage.setItem(usageKey('a'), '{"categoryCounts":{"ok":3,"neg":-1,"frac":1.5,"str":"2","nan":null,"inf":1e999},"lastPayingAccountId":"cash"}')
-    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: { ok: 3 }, lastPayingAccountId: 'cash' })
+    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: { ok: 3 }, lastPayingAccountId: 'cash', recent: [] })
   })
 
   it('counts __proto__ and constructor category ids as plain data and keeps other households', () => {
@@ -148,8 +148,8 @@ describe('quick-add usage storage', () => {
     expect(Object.getPrototypeOf(usage.categoryCounts)).toBe(Object.prototype)
     expect(Object.entries(usage.categoryCounts).sort()).toEqual([['__proto__', 2], ['constructor', 1]])
     expect(usage.lastPayingAccountId).toBe('card')
-    expect(readQuickAddUsage('constructor')).toEqual({ categoryCounts: { constructor: 1 }, lastPayingAccountId: 'bank' })
-    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: { food: 1 }, lastPayingAccountId: 'cash' })
+    expect(readQuickAddUsage('constructor')).toEqual({ categoryCounts: { constructor: 1 }, lastPayingAccountId: 'bank', recent: [] })
+    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: { food: 1 }, lastPayingAccountId: 'cash', recent: [] })
     expect(localStorage.getItem(usageKey('__proto__'))).not.toBeNull()
     expect(({} as Record<string, unknown>).food).toBeUndefined()
     expect(typeof ({}).constructor).toBe('function')
@@ -167,7 +167,7 @@ describe('quick-add usage storage', () => {
   it('never throws when storage throws', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied') })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
-    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: {}, lastPayingAccountId: null })
+    expect(readQuickAddUsage('a')).toEqual({ categoryCounts: {}, lastPayingAccountId: null, recent: [] })
     expect(() => recordQuickAddUse('a', 'food', 'cash')).not.toThrow()
   })
 })

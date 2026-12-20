@@ -96,6 +96,12 @@ html[data-theme='dark'] .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
 .quick-add-keypad button:active { background: var(--chip); }
 
 /* The "More…" select's intrinsic width (its longest option) must not widen the implicit grid track. */
+/* Recent entries: tap to fill the form, then Save. Scrolls sideways rather than wrapping, to stay one row tall. */
+.quick-add-templates { display: flex; gap: 8px; min-width: 0; margin: 0 -2px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
+.quick-add-template { flex: 0 0 auto; display: grid; gap: 2px; min-width: 96px; max-width: 180px; padding: 8px 12px; border: 1px dashed var(--hairline); border-radius: 12px; color: var(--text); background: var(--surface); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.quick-add-template strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.quick-add-template span { overflow: hidden; color: var(--text2); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.quick-add-template:active { background: var(--chip); }
 .quick-add-categories { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .quick-add-categories legend { margin-bottom: 8px; padding: 0; color: var(--text2); font-size: 13px; font-weight: 600; }
 .quick-add-chips { display: flex; flex-wrap: wrap; gap: 8px; }

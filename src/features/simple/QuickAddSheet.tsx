@@ -2,10 +2,10 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as Reac
 import { X } from 'lucide-react'
 import { localize } from '../../i18n'
 import type { AccountDto, PlatformClient } from '../../platform/types'
-import { parseYenText } from '../../ui/yen'
+import { formatYenText, parseYenText } from '../../ui/yen'
 import { tokyoDate } from './homeMath'
-import { buildQuickAddInput, isCalendarDate, quickAddChoices, type QuickAddKind } from './quickAdd'
-import { readQuickAddUsage, recordQuickAddUse } from './uiMode'
+import { buildQuickAddInput, isCalendarDate, quickAddChoices, quickAddTemplates, type QuickAddKind } from './quickAdd'
+import { readQuickAddUsage, recordQuickAddUse, type QuickAddTemplate } from './uiMode'
 
 type QuickAddClient = Pick<PlatformClient, 'createManualTransaction'>
 
@@ -64,6 +64,14 @@ function QuickAddSheetBody({ householdId, usageKey = householdId, accounts, onCl
   // Read once per opening; the result may be a shared frozen object and is never mutated.
   const [usage] = useState(() => readQuickAddUsage(usageKey))
   const choices = useMemo(() => quickAddChoices(accounts, kind, usage), [accounts, kind, usage])
+  const templates = useMemo(() => quickAddTemplates(accounts, kind, usage), [accounts, kind, usage])
+  const applyTemplate = (template: QuickAddTemplate) => {
+    setAmountText(String(template.amountJpy))
+    setCategoryId(template.categoryId)
+    setPayingChoice(template.payingAccountId)
+    setNote(template.note)
+    setFailed(false)
+  }
   const [payingChoice, setPayingChoice] = useState<string | null>(null)
   // An explicit choice wins while it is still offered for the current kind; otherwise the remembered default.
   const payingAccountId = payingChoice !== null && choices.payingAccounts.some((account) => account.id === payingChoice)
@@ -123,7 +131,7 @@ function QuickAddSheetBody({ householdId, usageKey = householdId, accounts, onCl
       setFailed(true)
       return
     }
-    recordQuickAddUse(usageKey, category.id, payingAccount.id)
+    recordQuickAddUse(usageKey, category.id, payingAccount.id, { kind, amountJpy: amount, categoryId: category.id, payingAccountId: payingAccount.id, note: note.trim() })
     onSaved({ transactionId, amountJpy: amount, categoryName: category.name })
     setAmountText('')
     setBusy(false)
@@ -172,6 +180,17 @@ function QuickAddSheetBody({ householdId, usageKey = householdId, accounts, onCl
             {onSetupAccounts && <button type="button" className="primary-btn" onClick={() => onSetupAccounts(kind)}>{localize("口座を設定する")}</button>}
           </div>
           : <>
+            {templates.length > 0 && <div className="quick-add-templates" role="group" aria-label={localize("最近の記録")}>
+              {templates.map((template) => {
+                const name = choices.allCategories.find((account) => account.id === template.categoryId)?.name ?? ''
+                return <button key={`${template.categoryId}|${template.amountJpy}|${template.payingAccountId}|${template.note}`} type="button" className="quick-add-template"
+                  onClick={() => applyTemplate(template)}>
+                  <strong>¥{formatYenText(template.amountJpy)}</strong>
+                  <span>{template.note || name}</span>
+                </button>
+              })}
+            </div>}
+
             <div className="quick-add-amount">
               <label htmlFor={amountId}>{localize("記録する金額")}</label>
               <span className="quick-add-amount-field">

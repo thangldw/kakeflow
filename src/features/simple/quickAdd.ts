@@ -1,5 +1,5 @@
 import type { AccountDto, CreateManualTransactionInputDto } from '../../platform/types'
-import type { QuickAddUsage } from './uiMode'
+import type { QuickAddTemplate, QuickAddUsage } from './uiMode'
 
 export type QuickAddKind = 'EXPENSE' | 'INCOME'
 
@@ -60,6 +60,15 @@ export function quickAddChoices(accounts: readonly AccountDto[], kind: QuickAddK
     : DEFAULT_PAYING_ORDER.map((subtype) => payingAccounts.find((account) => account.accountKind === 'ASSET' && account.accountSubtype === subtype)).find(Boolean)?.id ?? null
 
   return { chips, allCategories, payingAccounts, defaultCategoryId: chips[0]?.id ?? null, defaultPayingAccountId: defaultPaying }
+}
+
+/** Recent entries of this kind whose category and paying account still exist, most recent first. */
+export function quickAddTemplates(accounts: readonly AccountDto[], kind: QuickAddKind, usage: QuickAddUsage): readonly QuickAddTemplate[] {
+  const categories = categoriesFor(accounts, kind)
+  const paying = payingAccountsFor(accounts, kind)
+  return (usage.recent ?? []).filter((template) => template.kind === kind
+    && categories.some((account) => account.id === template.categoryId)
+    && paying.some((account) => account.id === template.payingAccountId))
 }
 
 /** True for a YYYY-MM-DD string naming a real calendar day (2026-02-31 is rejected). */
