@@ -15,6 +15,9 @@
 .simple-hero-month { margin: 0; color: var(--text2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .simple-bar { height: 10px; overflow: hidden; border-radius: 999px; background: var(--surface2); border: 1px solid var(--hairline); }
+.simple-bar { position: relative; }
+/* Where today falls in the month: a bar that reaches past this line is being spent faster than the calendar. */
+.simple-bar-pace { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #1d2766; box-shadow: 0 0 0 1px rgba(255, 255, 255, .7); pointer-events: none; }
 .simple-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
 .simple-hero-over .simple-bar > span { background: var(--err); }
 
