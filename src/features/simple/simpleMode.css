@@ -94,6 +94,10 @@ html[data-theme='dark'] .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
 .quick-add-amount-field input { flex: 1 1 0; width: 100%; min-width: 0; max-width: 100%; padding: 0; border: 0; outline: none; color: inherit; background: transparent; font: inherit; font-variant-numeric: tabular-nums; }
 .quick-add-amount-field:has(input[aria-invalid='true']) { border-color: var(--err); }
 
+.quick-add-amount-result { color: var(--text2); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.quick-add-ops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.quick-add-ops button { min-height: 40px; border: 1px solid var(--hairline); border-radius: 10px; color: var(--primary); background: var(--surface); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.quick-add-ops button:active { background: var(--chip); }
 .quick-add-keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .quick-add-keypad button { min-height: 52px; border: 1px solid var(--hairline); border-radius: 10px; color: var(--text); background: var(--surface2); font: inherit; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
 .quick-add-keypad button:active { background: var(--chip); }
