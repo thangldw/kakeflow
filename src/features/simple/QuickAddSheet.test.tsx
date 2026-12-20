@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AccountDto, CreateManualTransactionInputDto, TransactionRowDto } from '../../platform/types'
@@ -159,7 +159,7 @@ describe('QuickAddSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: '日用品' }))
     fireEvent.click(saveButton())
     await waitFor(() => expect(props.onSaved).toHaveBeenCalled())
-    expect(readQuickAddUsage('h1')).toEqual({ categoryCounts: { daily: 1 }, lastPayingAccountId: 'cash' })
+    expect(readQuickAddUsage('h1')).toEqual({ categoryCounts: { daily: 1 }, lastPayingAccountId: 'cash', recent: [expect.objectContaining({ kind: 'EXPENSE', categoryId: 'daily' })] })
   })
 
   it('reads and records usage under the usage key when one is given, keeping the household id for the journal', async () => {
@@ -171,7 +171,7 @@ describe('QuickAddSheet', () => {
     fireEvent.click(saveButton())
     await waitFor(() => expect(props.onSaved).toHaveBeenCalled())
     expect(props.client.createManualTransaction.mock.calls[0][0]).toMatchObject({ householdId: 'h1' })
-    expect(readQuickAddUsage('vault-a:h1')).toEqual({ categoryCounts: { daily: 1 }, lastPayingAccountId: 'card' })
+    expect(readQuickAddUsage('vault-a:h1')).toEqual({ categoryCounts: { daily: 1 }, lastPayingAccountId: 'card', recent: [expect.objectContaining({ kind: 'EXPENSE', categoryId: 'daily' })] })
     expect(localStorage.getItem('kakeflow.simpleUsage.h1')).toBeNull()
   })
 
@@ -381,5 +381,54 @@ describe('QuickAddSheet', () => {
     renderSheet({ accounts: accounts.filter((entry) => entry.accountKind !== 'EXPENSE') })
     expect(screen.getByRole('dialog').querySelector('.quick-add-footer')).toBeNull()
     expect(screen.queryByRole('button', { name: '記録を保存' })).not.toBeInTheDocument()
+  })
+})
+
+describe('QuickAddSheet recent templates', () => {
+  const saveOnce = async (client: FakeClient, keys: string, chip: string, note = '') => {
+    const props = renderSheet({ client })
+    tapKeys(keys)
+    fireEvent.click(screen.getByRole('button', { name: chip }))
+    if (note) fireEvent.change(screen.getByLabelText('メモ（任意）'), { target: { value: note } })
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(props.onSaved).toHaveBeenCalled())
+  }
+
+  it('offers nothing before the first save', () => {
+    renderSheet()
+    expect(screen.queryByRole('group', { name: '最近の記録' })).toBeNull()
+  })
+
+  it('refills amount, category and note from a saved entry and saves it again with one more tap', async () => {
+    const client = fakeClient()
+    await saveOnce(client, '480', '食費', 'ランチ')
+    cleanup()
+    const props = renderSheet({ client })
+    const template = within(screen.getByRole('group', { name: '最近の記録' })).getByRole('button', { name: /480/ })
+    fireEvent.click(template)
+    expect(amountField().value).toBe('480')
+    expect(screen.getByRole('button', { name: '食費' }).getAttribute('aria-pressed')).toBe('true')
+    expect((screen.getByLabelText('メモ（任意）') as HTMLInputElement).value).toBe('ランチ')
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(props.onSaved).toHaveBeenCalledWith(expect.objectContaining({ amountJpy: 480 })))
+    expect(client.createManualTransaction).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps distinct entries, most recent first, without duplicates', async () => {
+    const client = fakeClient()
+    await saveOnce(client, '480', '食費')
+    cleanup()
+    await saveOnce(client, '1200', '日用品')
+    cleanup()
+    await saveOnce(client, '480', '食費')
+    expect((readQuickAddUsage('h1').recent ?? []).map((item) => item.amountJpy)).toEqual([480, 1200])
+  })
+
+  it('does not offer expense templates while recording income', async () => {
+    await saveOnce(fakeClient(), '480', '食費')
+    cleanup()
+    renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: '収入' }))
+    expect(screen.queryByRole('group', { name: '最近の記録' })).toBeNull()
   })
 })

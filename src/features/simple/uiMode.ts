@@ -1,9 +1,22 @@
 export type UiMode = 'simple' | 'full'
 
+/** A recently saved quick-add entry, offered again as a one-tap template. */
+export interface QuickAddTemplate {
+  readonly kind: 'EXPENSE' | 'INCOME'
+  readonly amountJpy: number
+  readonly categoryId: string
+  readonly payingAccountId: string
+  readonly note: string
+}
+
 export interface QuickAddUsage {
   readonly categoryCounts: Readonly<Record<string, number>>
   readonly lastPayingAccountId: string | null
+  /** Most recent first, distinct, at most MAX_RECENT_TEMPLATES. */
+  readonly recent?: readonly QuickAddTemplate[]
 }
+
+export const MAX_RECENT_TEMPLATES = 4
 
 const UI_MODE_STORAGE_KEY = 'kakeflow.uiMode'
 const USAGE_STORAGE_KEY_PREFIX = 'kakeflow.simpleUsage.'
@@ -47,7 +60,7 @@ export function writeUiMode(householdId: string, mode: UiMode): void {
   } catch { /* storage unavailable: the mode simply is not remembered */ }
 }
 
-const EMPTY_USAGE: QuickAddUsage = Object.freeze({ categoryCounts: Object.freeze({}), lastPayingAccountId: null })
+const EMPTY_USAGE: QuickAddUsage = Object.freeze({ categoryCounts: Object.freeze({}), lastPayingAccountId: null, recent: Object.freeze([]) })
 
 export function readQuickAddUsage(householdId: string): QuickAddUsage {
   try {
@@ -60,11 +73,28 @@ export function readQuickAddUsage(householdId: string): QuickAddUsage {
       ? Object.fromEntries(Object.entries(counts).filter(([, count]) => typeof count === 'number' && Number.isInteger(count) && count >= 0))
       : {}
     const lastPayingAccountId = typeof parsed.lastPayingAccountId === 'string' ? parsed.lastPayingAccountId : null
-    return { categoryCounts: categoryCounts as Record<string, number>, lastPayingAccountId }
+    return { categoryCounts: categoryCounts as Record<string, number>, lastPayingAccountId, recent: parseRecentTemplates(parsed.recent) }
   } catch { return EMPTY_USAGE }
 }
 
-export function recordQuickAddUse(householdId: string, categoryId: string, payingAccountId: string): void {
+function parseRecentTemplates(value: unknown): readonly QuickAddTemplate[] {
+  if (!Array.isArray(value)) return []
+  const templates: QuickAddTemplate[] = []
+  for (const item of value) {
+    if (!isPlainObject(item)) continue
+    const { kind, amountJpy, categoryId, payingAccountId, note } = item
+    if ((kind !== 'EXPENSE' && kind !== 'INCOME') || typeof amountJpy !== 'number' || !Number.isSafeInteger(amountJpy) || amountJpy <= 0) continue
+    if (typeof categoryId !== 'string' || typeof payingAccountId !== 'string' || typeof note !== 'string') continue
+    templates.push({ kind, amountJpy, categoryId, payingAccountId, note })
+    if (templates.length === MAX_RECENT_TEMPLATES) break
+  }
+  return templates
+}
+
+const sameTemplate = (a: QuickAddTemplate, b: QuickAddTemplate) =>
+  a.kind === b.kind && a.amountJpy === b.amountJpy && a.categoryId === b.categoryId && a.payingAccountId === b.payingAccountId && a.note === b.note
+
+export function recordQuickAddUse(householdId: string, categoryId: string, payingAccountId: string, template?: QuickAddTemplate): void {
   try {
     const usage = readQuickAddUsage(householdId)
     const previous = Object.hasOwn(usage.categoryCounts, categoryId) ? usage.categoryCounts[categoryId] : 0
@@ -74,7 +104,11 @@ export function recordQuickAddUse(householdId: string, categoryId: string, payin
     ])
     globalThis.localStorage?.setItem(
       `${USAGE_STORAGE_KEY_PREFIX}${householdId}`,
-      JSON.stringify({ categoryCounts, lastPayingAccountId: payingAccountId }),
+      JSON.stringify({
+        categoryCounts,
+        lastPayingAccountId: payingAccountId,
+        recent: template ? [template, ...(usage.recent ?? []).filter((item) => !sameTemplate(item, template))].slice(0, MAX_RECENT_TEMPLATES) : usage.recent ?? [],
+      }),
     )
   } catch { /* storage unavailable: usage is not remembered */ }
 }
