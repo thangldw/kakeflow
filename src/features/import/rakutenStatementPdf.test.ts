@@ -110,17 +110,17 @@ describe('parseRakutenStatementPdf', () => {
       ...(scheduled === null ? [] : [`2026/11\t   ${scheduled}\t円\t   0\t円`, '2026/12\t   9,999\t円\t   0\t円']),
     ])
 
-    it('explains a ご請求金額 below the schedule as the part paid with points', () => {
+    it('explains a ご請求金額 below the schedule as the part settled with points or prepayment', () => {
       // 6,000 of lines − 1,000 調整額 = 5,000 scheduled; ご請求金額 4,100 is after 900 of points.
       const result = parseRakutenStatementPdf(statement('4,100', '5,000'))
       expect(result?.parsed.issues).toEqual([])
-      expect(result?.parsed.metadata).toMatchObject({ scheduledBilling: 5000, pointPayment: 900 })
+      expect(result?.parsed.metadata).toMatchObject({ scheduledBilling: 5000, paidOtherwiseJpy: 900 })
     })
 
     it('accepts a schedule printed without 調整額, as newer statements do', () => {
       const result = parseRakutenStatementPdf(statement('5,000', '6,000'))
       expect(result?.parsed.issues).toEqual([])
-      expect(result?.parsed.metadata).toMatchObject({ scheduledBilling: 6000, pointPayment: 1000 })
+      expect(result?.parsed.metadata).toMatchObject({ scheduledBilling: 6000, paidOtherwiseJpy: 1000 })
     })
 
     it('warns when the schedule matches neither reading of the lines', () => {

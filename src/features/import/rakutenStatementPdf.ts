@@ -162,7 +162,7 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
     issues.push({
       code: 'RAKUTEN_PDF_STATEMENT_TOTAL_MISSING',
       message: scheduleReconciles
-        ? '楽天カードPDFのご請求金額を確認できませんでした（0円または未記載）。お支払予定表の金額とは明細が一致しています。'
+        ? '楽天カードPDFのご請求金額が0円または未記載です。ポイント払い・事前入金などで引落額がない場合があります。利用額は明細行のとおりで、お支払予定表の金額とも一致しています。'
         : '楽天カードPDFのご請求金額を確認できませんでした。',
       severity: scheduleReconciles ? 'warning' : 'error',
     })
@@ -175,7 +175,8 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
     })
   }
   const expectedTotals = new Set([expectedBilling, expectedBilling - Math.abs(metadata.pointsUsed ?? 0)])
-  // With a reconciling schedule, a lower ご請求金額 is the part paid with points, not a reading error.
+  // With a reconciling schedule, a lower ご請求金額 is the part settled otherwise (points, prepayment), not a reading error.
+  // What was spent is always the detail lines; ご請求金額 only says how much is debited from the bank.
   const explainedByPoints = scheduleReconciles && metadata.statementTotal != null && metadata.statementTotal <= (metadata.scheduledBilling ?? 0)
   if (metadata.statementTotal != null && !expectedTotals.has(metadata.statementTotal) && !explainedByPoints) {
     issues.push({
@@ -209,7 +210,7 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
         statementAdjustment: metadata.adjustment,
         pointsUsed: metadata.pointsUsed,
         scheduledBilling: metadata.scheduledBilling,
-        pointPayment: scheduleReconciles && metadata.statementTotal != null && metadata.scheduledBilling != null ? metadata.scheduledBilling - metadata.statementTotal : null,
+        paidOtherwiseJpy: scheduleReconciles && metadata.statementTotal != null && metadata.scheduledBilling != null ? metadata.scheduledBilling - metadata.statementTotal : null,
         pageCount: document.pageCount ?? 1,
       },
     },
