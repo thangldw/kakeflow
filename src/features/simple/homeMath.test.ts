@@ -149,3 +149,20 @@ describe('shiftMonth', () => {
     expect(shiftMonth('oops', 1)).toBe('oops')
   })
 })
+
+describe('digestWeeks', () => {
+  it('covers the finished Monday–Sunday week on Monday and Tuesday only', async () => {
+    const { digestWeeks } = await import('./homeMath')
+    const expected = { from: '2026-11-09', to: '2026-11-15', previousFrom: '2026-11-02', previousTo: '2026-11-08' }
+    expect(digestWeeks('2026-11-16')).toEqual(expected)
+    expect(digestWeeks('2026-11-17')).toEqual(expected)
+    expect(digestWeeks('2026-11-18')).toBeNull()
+    expect(digestWeeks('2026-11-15')).toBeNull()
+    expect(digestWeeks('bad')).toBeNull()
+  })
+
+  it('crosses month and year boundaries', async () => {
+    const { digestWeeks } = await import('./homeMath')
+    expect(digestWeeks('2027-01-04')).toEqual({ from: '2026-12-28', to: '2027-01-03', previousFrom: '2026-12-21', previousTo: '2026-12-27' })
+  })
+})

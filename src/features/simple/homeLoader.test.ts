@@ -100,3 +100,20 @@ describe('loadSimpleHome', () => {
     await expect(loadSimpleHome(client, 'family', '2026-11', NOW)).rejects.toThrow('offline')
   })
 })
+
+describe('spendingBetween', () => {
+  it('counts expenses and card purchases, subtracts refunds and ignores everything else outside the range', async () => {
+    const { spendingBetween } = await import('./homeLoader')
+    const rows = [
+      { occurredOn: '2026-11-09', transactionType: 'EXPENSE', amountJpy: 1000 },
+      { occurredOn: '2026-11-15', transactionType: 'CARD_PURCHASE', amountJpy: 2500 },
+      { occurredOn: '2026-11-12', transactionType: 'REFUND', amountJpy: 400 },
+      { occurredOn: '2026-11-12', transactionType: 'INCOME', amountJpy: 300000 },
+      { occurredOn: '2026-11-12', transactionType: 'CARD_PAYMENT', amountJpy: 90000 },
+      { occurredOn: '2026-11-08', transactionType: 'EXPENSE', amountJpy: 7777 },
+      { occurredOn: '2026-11-16', transactionType: 'EXPENSE', amountJpy: 7777 },
+    ]
+    expect(spendingBetween(rows, '2026-11-09', '2026-11-15')).toBe(3100)
+    expect(spendingBetween([{ occurredOn: '2026-11-10', transactionType: 'REFUND', amountJpy: 5 }], '2026-11-09', '2026-11-15')).toBe(0)
+  })
+})

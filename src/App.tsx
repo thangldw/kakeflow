@@ -151,7 +151,7 @@ import { CommandPalette } from './features/command-palette/CommandPalette'
 import { SIMPLE_TAB_ICONS, SIMPLE_TABS, tabForPage, type SimpleTab } from './features/simple/simpleNavigation'
 import { QuickAddSheet } from './features/simple/QuickAddSheet'
 import { SimpleHome } from './features/simple/SimpleHome'
-import { findBudgetMonth } from './features/simple/homeLoader'
+import { findBudgetMonth, spendingBetween } from './features/simple/homeLoader'
 import { SimpleMorePage, UiModeSwitch } from './features/simple/SimpleMorePage'
 import { SimpleTabBar } from './features/simple/SimpleTabBar'
 import { readUiMode, writeUiMode, type UiMode } from './features/simple/uiMode'
@@ -3993,10 +3993,22 @@ function App() {
     setPage('reports')
   }
 
+  // Last week's spending for the Simple home digest: every page of confirmed, calculation-target rows in the range.
+  const weekExpenseTotal = useCallback(async (from: string, to: string) => {
+    if (!activeHouseholdId) return 0
+    const rows: TransactionRowDto[] = []
+    for (let page = 1; page <= 20; page += 1) {
+      const result = await platformClient.queryTransactions({ householdId: activeHouseholdId, attributionScope: ALL_ATTRIBUTION_SCOPE, accountingBasis: 'ACCRUAL', calculationTargetFilter: 'INCLUDED', fromDate: from, toDate: to, page, pageSize: 200 })
+      rows.push(...result.items)
+      if (page >= result.totalPages) break
+    }
+    return spendingBetween(rows, from, to)
+  }, [activeHouseholdId])
+
   const displayedHouseholdName = activeHousehold?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))
   const pageContent = {
     overview: simple
-      ? <SimpleHome householdId={activeHouseholdId} householdName={displayedHouseholdName} month={selectedMonth} revision={ledgerRevision} onSetLimit={() => navigateToPage('budgets')} onOpenBudgets={() => navigateToPage('budgets')} onOpenSavings={openSavings} onGoToCurrentMonth={() => selectMonth(currentTokyoPeriod().month)} onShiftMonth={(delta) => selectMonth(shiftMonth(selectedMonth, delta))} client={platformClient} />
+      ? <SimpleHome householdId={activeHouseholdId} householdName={displayedHouseholdName} month={selectedMonth} revision={ledgerRevision} onSetLimit={() => navigateToPage('budgets')} onOpenBudgets={() => navigateToPage('budgets')} onOpenSavings={openSavings} onGoToCurrentMonth={() => selectMonth(currentTokyoPeriod().month)} onShiftMonth={(delta) => selectMonth(shiftMonth(selectedMonth, delta))} weekExpenseTotal={weekExpenseTotal} client={platformClient} />
       : <Overview setPage={navigateToPage} openAllActions={openAllActions} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} attributionScope={effectiveAttributionScope} revision={ledgerRevision} liveDashboard={liveDashboard} liveTransactions={liveTransactions} liveCards={scopedCards} importCounts={importCounts} dashboardLoading={dashboardLoading} desktop={platformClient.runtime === 'tauri'} householdName={activeHousehold?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))} month={selectedMonth} preferences={dashboardPreferences} preferencesBusy={dashboardPreferencesBusy} updatePreferences={updateDashboardPreferences} />,
     transactions: <TransactionsPage householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} accountGroups={simple ? [] : accountGroups} onAccountGroupChange={selectAccountGroup} attributionScope={effectiveAttributionScope} revision={ledgerRevision} month={selectedMonth} basis={workspaceBasis === 'CASH' ? 'CASH' : 'ACCRUAL'} onBasisChange={setWorkspaceBasis} accounts={accounts} members={householdMembers} onChanged={() => setLedgerRevision((value) => value + 1)} />,
     import: <ImportPage previews={importPreviews} setPreviews={setImportPreviews} householdId={activeHouseholdId} accounts={accounts} members={householdMembers} summary={importCounts} onChanged={() => setLedgerRevision((value) => value + 1)} folderInbox={{ items: folderInboxItems, counts: folderInboxCounts, autoScan: folderAutoScan, busy: folderInboxBusy, setAutoScan: setFolderAutoScan, refresh: refreshFolderInbox, retry: retryFolderInboxItem, ignore: ignoreFolderInboxItem }} initialView={importInitialView} />,

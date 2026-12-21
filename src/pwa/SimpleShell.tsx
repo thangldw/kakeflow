@@ -2,7 +2,7 @@ import { Archive, BookOpen, ChevronRight, Receipt, type LucideIcon } from 'lucid
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BudgetEditor } from '../features/simple/BudgetEditor'
 import { GoalsPanel, type NewGoalInput } from '../features/simple/GoalsPanel'
-import { findBudgetMonth } from '../features/simple/homeLoader'
+import { findBudgetMonth, spendingBetween } from '../features/simple/homeLoader'
 import { shiftMonth, tokyoDate } from '../features/simple/homeMath'
 import type { QuickAddKind } from '../features/simple/quickAdd'
 import { QuickAddSheet } from '../features/simple/QuickAddSheet'
@@ -69,6 +69,7 @@ export function SimpleShell({ client, household, usageKey, onOpenPage, onSwitchT
   // A second tap while the accounts are being created must not create them again.
   const settingUp = useRef(false)
   const changed = useCallback(() => setRevision((value) => value + 1), [])
+  const weekExpenseTotal = useCallback(async (from: string, to: string) => spendingBetween(await client.listTransactions(household.id), from, to), [client, household.id])
 
   useEffect(() => {
     let active = true
@@ -124,6 +125,7 @@ export function SimpleShell({ client, household, usageKey, onOpenPage, onSwitchT
         householdId={household.id} householdName={household.name} month={month} revision={revision} client={adapter}
         onSetLimit={() => selectTab('budget')} onOpenBudgets={() => selectTab('budget')} onOpenSavings={() => selectTab('savings')}
         onGoToCurrentMonth={() => setMonth(currentMonth())} onShiftMonth={(delta) => setMonth(shiftMonth(month, delta))}
+        weekExpenseTotal={weekExpenseTotal}
       />}
       {tab === 'transactions' && <HistoryTab client={client} householdId={household.id} revision={revision} />}
       {tab === 'budget' && <BudgetTab client={client} householdId={household.id} month={month} onChanged={changed} />}

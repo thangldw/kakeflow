@@ -134,6 +134,25 @@ describe('SimpleHome', () => {
     expect(onShiftMonth).not.toHaveBeenCalled()
   })
 
+  it('shows last week against the week before on a Monday, and nothing on other days', async () => {
+    const weekExpenseTotal = vi.fn(async (from: string) => from === '2026-11-09' ? 12000 : 9000)
+    vi.setSystemTime(new Date('2026-11-16T03:00:00Z'))
+    renderHome(fakeClient(), { weekExpenseTotal })
+    const card = await screen.findByRole('region', { name: '先週のまとめ' })
+    expect(card).toHaveTextContent('¥12,000')
+    expect(card).toHaveTextContent('その前の週より ¥3,000 多い')
+    expect(weekExpenseTotal).toHaveBeenCalledWith('2026-11-09', '2026-11-15')
+    expect(weekExpenseTotal).toHaveBeenCalledWith('2026-11-02', '2026-11-08')
+  })
+
+  it('shows no digest outside Monday and Tuesday or when the read fails', async () => {
+    const weekExpenseTotal = vi.fn(async () => 1)
+    renderHome(fakeClient(), { weekExpenseTotal })
+    await screen.findByText('今月あと使える金額')
+    expect(screen.queryByRole('region', { name: '先週のまとめ' })).not.toBeInTheDocument()
+    expect(weekExpenseTotal).not.toHaveBeenCalled()
+  })
+
   it('keeps the this-month label and offers no way back for the current month', async () => {
     renderHome(fakeClient(), { onGoToCurrentMonth: vi.fn() })
     const hero = (await screen.findByText('今月あと使える金額')).closest('section')!

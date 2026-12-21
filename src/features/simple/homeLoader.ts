@@ -49,3 +49,15 @@ export async function loadSimpleHome(client: HomeClient, householdId: string, mo
   })
   return { remaining, goal: nearestActiveGoal(goals) }
 }
+
+/** Spending of one row: expenses and card purchases count, refunds take away; everything else is not spending. */
+export function spendingOf(row: { readonly transactionType: string; readonly amountJpy: number }): number {
+  if (row.transactionType === 'EXPENSE' || row.transactionType === 'CARD_PURCHASE') return row.amountJpy
+  if (row.transactionType === 'REFUND') return -row.amountJpy
+  return 0
+}
+
+/** Total spending of the rows dated within `from`..`to` (inclusive, YYYY-MM-DD), never below zero. */
+export function spendingBetween(rows: readonly { readonly occurredOn: string; readonly transactionType: string; readonly amountJpy: number }[], from: string, to: string): number {
+  return Math.max(0, rows.reduce((sum, row) => row.occurredOn >= from && row.occurredOn <= to ? sum + spendingOf(row) : sum, 0))
+}

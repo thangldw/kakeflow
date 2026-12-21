@@ -5,7 +5,7 @@ import { formatMonthLabel } from '../../monthLabel'
 import type { SavingsGoalDto } from '../../platform/types'
 import { YenInput } from '../../ui/YenInput'
 import { loadSimpleHome, type HomeClient, type SimpleHomeData } from './homeLoader'
-import { daysLeftInMonth, goalMilestone, monthElapsedRatio, shiftMonth, tokyoDate, type RemainingToSpend } from './homeMath'
+import { daysLeftInMonth, digestWeeks, goalMilestone, monthElapsedRatio, shiftMonth, tokyoDate, type RemainingToSpend } from './homeMath'
 import { BudgetStreakCard } from './BudgetStreakCard'
 import { KakeChan } from './KakeChan'
 
@@ -26,6 +26,8 @@ interface SimpleHomeProps {
   readonly onGoToCurrentMonth?: () => void
   /** Moves the shown month by one (-1 earlier, 1 later); enables the month arrows and the horizontal swipe. */
   readonly onShiftMonth?: (delta: -1 | 1) => void
+  /** Total spent between two dates (inclusive); enables the Monday/Tuesday last-week digest. */
+  readonly weekExpenseTotal?: (from: string, to: string) => Promise<number>
   /** The ledger client: the desktop app passes its platform client, the PWA its own adapter. */
   readonly client: HomeClient
 }
@@ -40,7 +42,7 @@ type LoadState =
  * goal and at most one category that needs attention. Always reads the whole
  * household on the accrual basis.
  */
-export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, client }: SimpleHomeProps) {
+export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, weekExpenseTotal, client }: SimpleHomeProps) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
   // The milestone each goal had when last shown in this session; a higher one after a save is celebrated.
@@ -102,6 +104,7 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
       </div>}
     </div>
     <KakeChan remaining={remaining} today={tokyoDate()} />
+    {weekExpenseTotal && <WeeklyDigest weekExpenseTotal={weekExpenseTotal} revision={revision} />}
     <RemainingCard remaining={remaining} month={month} onSetLimit={onSetLimit} onGoToCurrentMonth={onGoToCurrentMonth} />
     {remaining.mostOver && <NeedsAttention name={remaining.mostOver.name} overJpy={remaining.mostOver.overJpy} onOpenBudgets={onOpenBudgets} />}
     {goal
@@ -128,6 +131,28 @@ function useHorizontalSwipe(onSwipe: (direction: -1 | 1) => void) {
       onSwipe(dx > 0 ? -1 : 1)
     },
   }
+}
+
+/** Last week's spending against the week before. A failed read just hides the card. */
+function WeeklyDigest({ weekExpenseTotal, revision }: { readonly weekExpenseTotal: (from: string, to: string) => Promise<number>; readonly revision: number }) {
+  const weeks = digestWeeks(tokyoDate())
+  const [totals, setTotals] = useState<{ readonly last: number; readonly before: number } | null>(null)
+  const from = weeks?.from, to = weeks?.to, previousFrom = weeks?.previousFrom, previousTo = weeks?.previousTo
+  useEffect(() => {
+    if (!from || !to || !previousFrom || !previousTo) return
+    let active = true
+    Promise.all([weekExpenseTotal(from, to), weekExpenseTotal(previousFrom, previousTo)])
+      .then(([last, before]) => { if (active) setTotals({ last, before }) })
+      .catch(() => { if (active) setTotals(null) })
+    return () => { active = false }
+  }, [weekExpenseTotal, from, to, previousFrom, previousTo, revision])
+  if (!weeks || !totals) return null
+  const diff = totals.last - totals.before
+  return <section className="simple-card simple-digest" aria-label={localize("先週のまとめ")}>
+    <h2 className="simple-card-label">{localize("先週のまとめ")}</h2>
+    <p className="simple-digest-total"><strong>{yen(totals.last)}</strong> <span>{localize("使いました")}</span></p>
+    <p className="simple-note">{diff === 0 ? localize("その前の週と同じです") : <>{localize("その前の週より")} <b>{yen(Math.abs(diff))}</b> {diff > 0 ? localize("多い") : localize("少ない")}</>}</p>
+  </section>
 }
 
 function RemainingCard({ remaining, month, onSetLimit, onGoToCurrentMonth }: { readonly remaining: RemainingToSpend; readonly month: string; readonly onSetLimit: () => void; readonly onGoToCurrentMonth?: () => void }) {
