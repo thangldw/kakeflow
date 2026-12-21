@@ -34,6 +34,14 @@ export interface FixedCostReviewDto {
   readonly segments: readonly FixedCostSegmentDto[]; readonly totals: FixedCostTotalsDto; readonly coverage: FixedCostCoverageDto; readonly limitations: readonly string[]
 }
 
+/** A payee whose latest payment is clearly above its usual amount: at least ¥100 and 3%, seen at least three times. */
+export function payeePriceRise(payee: FixedCostPayeeDto): { readonly diffJpy: number; readonly rate: number } | null {
+  const diffJpy = payee.latestAmountJpy - payee.typicalAmountJpy
+  if (payee.occurrenceCount < 3 || payee.typicalAmountJpy <= 0 || diffJpy < 100) return null
+  const rate = diffJpy / payee.typicalAmountJpy
+  return rate >= 0.03 ? { diffJpy, rate } : null
+}
+
 export type FixedCostInvoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>
 
 export async function queryFixedCostReview(invoke: FixedCostInvoke, request: FixedCostReviewRequestDto): Promise<FixedCostReviewDto> {

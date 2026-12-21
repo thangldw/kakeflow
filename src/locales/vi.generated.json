@@ -3470,5 +3470,7 @@
   "掛ける": "Nhân",
   "割る": "Chia",
   "前の月": "Tháng trước",
-  "次の月": "Tháng sau"
+  "次の月": "Tháng sau",
+  "値上がりした支払い": "Khoản thanh toán tăng giá",
+  "最新の支払いがいつもの金額より高い定期支出です。": "Khoản định kỳ có lần thanh toán gần nhất cao hơn mức thường lệ."
 }

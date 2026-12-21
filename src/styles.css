@@ -1590,3 +1590,8 @@ html[data-theme='dark'] .document-evidence-viewer pre { background: var(--mono-b
 .duplicate-comparison > footer button { min-height: 30px; padding: 5px 9px; border: 1px solid var(--divider); border-radius: 6px; color: var(--text); background: var(--surface); font-size: 9.5px; }
 .duplicate-comparison > footer button[aria-pressed='true'] { color: #fff; border-color: var(--brand); background: var(--brand); }
 .duplicate-comparison > footer button:disabled { opacity: .45; }
+.fixed-cost-price-rise ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.fixed-cost-price-rise li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 14px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 12px; }
+.fixed-cost-price-rise li span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.fixed-cost-price-rise li b { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .fixed-cost-price-rise li { grid-template-columns: minmax(0, 1fr) auto; } .fixed-cost-price-rise li span { grid-column: 1 / -1; order: 3; } }
