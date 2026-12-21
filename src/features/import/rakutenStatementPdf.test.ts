@@ -95,6 +95,48 @@ describe('parseRakutenStatementPdf', () => {
     })
   })
 
+  describe('お支払予定表', () => {
+    const dueRow = '2026/11/27\t口座振替\tテスト銀行\t2026/11/23\t      300\tポイント\t     -1,000\t円\t          0\t円'
+    const shopA = '2026/10/28\tSHOP A\t本人\t*\t1\t回払い\t      4,000\t        0\t      4,000\t      4,000\t          0'
+    const shopB = '2026/10/29\tSHOP B\t本人\t*\t1\t回払い\t      2,000\t        0\t      2,000\t      2,000\t          0'
+    const statement = (total: string, scheduled: string | null, row = dueRow) => extracted([
+      'ご利用代金請求明細書', '山田 太郎\t様', '楽天カード株式会社',
+      '2026\t年\t11\t月ご請求金額',
+      `${total}\t円\t楽天\tカード\t(Visa) ****-****-****-9127`,
+      'お支払日\t返済方法\t引落口座\t請求確定日\t利用獲得ポイント\t調整額\t返金額', row,
+      '利用日\t利用店名\t利用者\t支払方法\t利用金額\t手数料\t/\t利息\t支払総額\t当月請求額\t翌月繰越残高',
+      shopA, shopB,
+      'お支払予定表', 'ご請求年月\tご請求予定金額\tお支払い後残高',
+      ...(scheduled === null ? [] : [`2026/11\t   ${scheduled}\t円\t   0\t円`, '2026/12\t   9,999\t円\t   0\t円']),
+    ])
+
+    it('explains a ご請求金額 below the schedule as the part paid with points', () => {
+      // 6,000 of lines − 1,000 調整額 = 5,000 scheduled; ご請求金額 4,100 is after 900 of points.
+      const result = parseRakutenStatementPdf(statement('4,100', '5,000'))
+      expect(result?.parsed.issues).toEqual([])
+      expect(result?.parsed.metadata).toMatchObject({ scheduledBilling: 5000, pointPayment: 900 })
+    })
+
+    it('accepts a schedule printed without 調整額, as newer statements do', () => {
+      const result = parseRakutenStatementPdf(statement('5,000', '6,000'))
+      expect(result?.parsed.issues).toEqual([])
+      expect(result?.parsed.metadata).toMatchObject({ scheduledBilling: 6000, pointPayment: 1000 })
+    })
+
+    it('warns when the schedule matches neither reading of the lines', () => {
+      const result = parseRakutenStatementPdf(statement('5,000', '7,777'))
+      expect(result?.parsed.issues).toContainEqual(expect.objectContaining({ code: 'RAKUTEN_PDF_SCHEDULE_MISMATCH', severity: 'warning' }))
+    })
+
+    it('downgrades a missing or 0円 ご請求金額 to a warning when the schedule confirms the lines', () => {
+      const confirmed = parseRakutenStatementPdf(statement('0', '5,000'))
+      expect(confirmed?.parsed.issues).toEqual([expect.objectContaining({ code: 'RAKUTEN_PDF_STATEMENT_TOTAL_MISSING', severity: 'warning' })])
+      expect(confirmed?.parsed.records[0]).toMatchObject({ statementTotal: null })
+      const unconfirmed = parseRakutenStatementPdf(statement('0', null))
+      expect(unconfirmed?.parsed.issues).toContainEqual(expect.objectContaining({ code: 'RAKUTEN_PDF_STATEMENT_TOTAL_MISSING', severity: 'error' }))
+    })
+  })
+
   it('leaves unrelated PDFs to the receipt/source-only flow', () => {
     expect(parseRakutenStatementPdf(extracted(['領収書', '合計 1,200円']))).toBeNull()
   })
