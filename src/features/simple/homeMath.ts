@@ -61,6 +61,27 @@ export function shiftMonth(month: string, delta: number): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
+export interface WeekRanges {
+  readonly from: string
+  readonly to: string
+  readonly previousFrom: string
+  readonly previousTo: string
+}
+
+const addDays = (date: string, days: number) => new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)) + days)).toISOString().slice(0, 10)
+
+/**
+ * The weekly digest is shown on Monday and Tuesday (Tokyo): the Monday-to-Sunday week that just ended, and the one
+ * before it. Any other day, or a malformed date, has none.
+ */
+export function digestWeeks(today: string): WeekRanges | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) return null
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay() // 0 = Sunday
+  if (weekday !== 1 && weekday !== 2) return null
+  const thisMonday = addDays(today, weekday === 1 ? 0 : -1)
+  return { from: addDays(thisMonday, -7), to: addDays(thisMonday, -1), previousFrom: addDays(thisMonday, -14), previousTo: addDays(thisMonday, -8) }
+}
+
 function finite(value: number): number {
   return Number.isFinite(value) ? value : 0
 }

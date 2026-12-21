@@ -489,7 +489,8 @@ describe('Simple mode in the app shell', () => {
     // which reads the budgets of the shown month once per load.
     const shownMonth = (desktop.queryDashboard.mock.calls[0][0] as { month: string }).month
     const homeLoads = () => desktop.listBudgets.mock.calls.filter(([, month]) => month === shownMonth).length
-    expect(desktop.queryTransactions).not.toHaveBeenCalled()
+    // (On Mondays and Tuesdays the Simple Home's own last-week digest reads rows with a larger page size.)
+    expect(desktop.queryTransactions).not.toHaveBeenCalledWith(expect.objectContaining({ pageSize: 4 }))
     expect(desktop.queryDashboard.mock.calls.length).toBe(homeLoads())
 
     // A change of month reruns the shell batch: still without the Full reads.
@@ -497,7 +498,8 @@ describe('Simple mode in the app shell', () => {
     fireEvent.click(screen.getByRole('button', { name: '前月' }))
     await screen.findByRole('heading', { name: '残り金額' })
     await waitFor(() => expect(importSummary.mock.calls.length).toBeGreaterThan(summaryCalls))
-    expect(desktop.queryTransactions).not.toHaveBeenCalled()
+    // (On Mondays and Tuesdays the Simple Home's own last-week digest reads rows with a larger page size.)
+    expect(desktop.queryTransactions).not.toHaveBeenCalledWith(expect.objectContaining({ pageSize: 4 }))
 
     fireEvent.click(within(tabBar()).getByRole('button', { name: 'そのほか' }))
     fireEvent.click(within(screen.getByRole('group', { name: '表示モード' })).getByRole('button', { name: '詳細' }))
