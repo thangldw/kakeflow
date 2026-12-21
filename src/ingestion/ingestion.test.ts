@@ -71,6 +71,22 @@ describe('card statement adapters', () => {
     expect(statement.statementTotal).toBe(1500)
   })
 
+  it('bills instalment lines at 今回請求額, not at the whole price, so the detail reconciles with the printed total', () => {
+    const text = [
+      'Taro,****1234,Amazon Mastercard',
+      '2026/07/01,SHOP A,3000,１,１,3000,',
+      '2026/06/10,SHOP B,4361,２,１,2181,4361\u3000 0',
+      '2026/05/10,SHOP B,4361,２,２,2180,',
+      '2026/07/03,SHOP C,-1000,１,１,-1000,返品',
+      ',,,,,6361,',
+    ].join('\n')
+    const parsed = amazonMastercardAdapter.parse({ text })
+    const statement = parsed.records[0]
+    expect(statement.transactions.map((tx) => tx.billingAmount)).toEqual([3000, 2181, 2180, -1000])
+    expect(statement.statementTotal).toBe(6361)
+    expect(parsed.issues.map((issue) => issue.code)).not.toContain('AMAZON_TOTAL_MISMATCH')
+  })
+
   it('blocks an Amazon statement whose labelled total disagrees with the detail sum, but only warns on a guessed last-row total', () => {
     const head = 'Taro,****1234,Amazon Mastercard\n2026/07/01,AMAZON.CO.JP,本人,一括,2000,,\n2026/07/02,返品,本人,一括,-500,,\n'
     const labelled = amazonMastercardAdapter.parse({ text: `${head}ご請求金額合計,,,,1400,,` })

@@ -25,7 +25,9 @@ export const amazonMastercardAdapter: ImportAdapter<CardStatementCandidate> = {
         else issues.push({ code: 'AMAZON_ROW_SKIPPED', message: 'Non-detail row skipped.', severity: 'warning', row: row.sourceRow })
         continue
       }
-      const billingAmount = amounts.slice(2).find((amount) => amount != null) ?? null
+      // The real export is 利用日,利用店名,利用金額,支払回数,今回回数,今回請求額,備考. For a payment in instalments 利用金額 is the whole
+      // price and only 今回請求額 is billed this month, so it must win; layouts without the numeric 利用金額 keep the first amount.
+      const billingAmount = amounts[2] != null && amounts[5] != null ? amounts[5] : amounts.slice(2).find((amount) => amount != null) ?? null
       const note = normalizeJapaneseText(row.fields.join(' '))
       transactions.push({ kind: 'card-transaction', lineage: row, usageDate: date, merchant: normalizeJapaneseText(row.fields[1] ?? ''), userName: '', paymentMethod: row.fields[3] ?? '', billingAmount, feeOrInterest: null, isRefund: (billingAmount ?? 0) < 0 || /返品|返金/.test(note), rawExtra: Object.fromEntries(row.fields.slice(2).map((value, index) => [`raw_col_${index + 3}`, value])) })
     }
