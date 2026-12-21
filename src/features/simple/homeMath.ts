@@ -53,6 +53,14 @@ export function previousMonths(month: string, count: number): readonly string[] 
   return months
 }
 
+/** `month` (YYYY-MM) moved by `delta` months; an unparsable month comes back unchanged. */
+export function shiftMonth(month: string, delta: number): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(month)
+  if (!match) return month
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1 + delta, 1))
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
 function finite(value: number): number {
   return Number.isFinite(value) ? value : 0
 }

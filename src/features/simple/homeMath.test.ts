@@ -139,3 +139,13 @@ describe('monthElapsedRatio', () => {
     expect(monthElapsedRatio('soon')).toBe(1)
   })
 })
+
+describe('shiftMonth', () => {
+  it('moves across year boundaries and ignores bad input', async () => {
+    const { shiftMonth } = await import('./homeMath')
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12')
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+    expect(shiftMonth('2026-05', 0)).toBe('2026-05')
+    expect(shiftMonth('oops', 1)).toBe('oops')
+  })
+})

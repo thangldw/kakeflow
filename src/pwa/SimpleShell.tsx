@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BudgetEditor } from '../features/simple/BudgetEditor'
 import { GoalsPanel, type NewGoalInput } from '../features/simple/GoalsPanel'
 import { findBudgetMonth } from '../features/simple/homeLoader'
-import { tokyoDate } from '../features/simple/homeMath'
+import { shiftMonth, tokyoDate } from '../features/simple/homeMath'
 import type { QuickAddKind } from '../features/simple/quickAdd'
 import { QuickAddSheet } from '../features/simple/QuickAddSheet'
 import { SimpleHome } from '../features/simple/SimpleHome'
@@ -123,7 +123,7 @@ export function SimpleShell({ client, household, usageKey, onOpenPage, onSwitchT
       {tab === 'today' && <SimpleHome
         householdId={household.id} householdName={household.name} month={month} revision={revision} client={adapter}
         onSetLimit={() => selectTab('budget')} onOpenBudgets={() => selectTab('budget')} onOpenSavings={() => selectTab('savings')}
-        onGoToCurrentMonth={() => setMonth(currentMonth())}
+        onGoToCurrentMonth={() => setMonth(currentMonth())} onShiftMonth={(delta) => setMonth(shiftMonth(month, delta))}
       />}
       {tab === 'transactions' && <HistoryTab client={client} householdId={household.id} revision={revision} />}
       {tab === 'budget' && <BudgetTab client={client} householdId={household.id} month={month} onChanged={changed} />}

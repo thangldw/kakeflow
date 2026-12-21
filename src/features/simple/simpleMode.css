@@ -1,5 +1,9 @@
 /* Simple mode: Home. Colors come from the theme tokens in src/theme.css. */
 .simple-home { display: grid; gap: 12px; width: 100%; max-width: 640px; margin: 0 auto; padding: 0 16px 24px; box-sizing: border-box; color: var(--text); }
+.simple-home-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.simple-month-nav { display: flex; gap: 4px; }
+.simple-month-nav button { width: 36px; height: 36px; border: 1px solid var(--hairline); border-radius: 999px; color: var(--text); background: var(--surface); font: inherit; font-size: 20px; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.simple-month-nav button:disabled { opacity: .35; cursor: default; }
 .simple-home-household { margin: 4px 0 0; color: var(--text2); font-size: 13px; font-weight: 600; }
 
 .simple-card { display: grid; gap: 10px; min-width: 0; padding: 18px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface); }
