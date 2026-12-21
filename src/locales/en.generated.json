@@ -3470,5 +3470,7 @@
   "掛ける": "Times",
   "割る": "Divide by",
   "前の月": "Previous month",
-  "次の月": "Next month"
+  "次の月": "Next month",
+  "値上がりした支払い": "Payments that went up",
+  "最新の支払いがいつもの金額より高い定期支出です。": "Recurring payments whose latest charge is higher than usual."
 }
