@@ -828,6 +828,7 @@ describe('KakeFlow desktop read models', () => {
     await screen.findByLabelText('生協を一括編集対象に選択')
 
     fireEvent.click(screen.getByLabelText('生協を一括編集対象に選択'))
+    expect(screen.getByLabelText('選択中の合計')).toHaveTextContent('−¥120,000')
     fireEvent.change(screen.getByLabelText('一括編集するラベル'), { target: { value: 'TAX_DEDUCTIBLE' } })
     fireEvent.change(screen.getByLabelText('一括編集するタグ'), { target: { value: '#tax-2026, business' } })
     fireEvent.click(screen.getByRole('button', { name: '追加を適用' }))
