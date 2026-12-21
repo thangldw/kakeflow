@@ -1,11 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type TouchEvent } from 'react'
 import { goalPace } from '../../domain/goalPace'
 import { localize, useI18n } from '../../i18n'
 import { formatMonthLabel } from '../../monthLabel'
 import type { SavingsGoalDto } from '../../platform/types'
 import { YenInput } from '../../ui/YenInput'
 import { loadSimpleHome, type HomeClient, type SimpleHomeData } from './homeLoader'
-import { daysLeftInMonth, goalMilestone, monthElapsedRatio, tokyoDate, type RemainingToSpend } from './homeMath'
+import { daysLeftInMonth, goalMilestone, monthElapsedRatio, shiftMonth, tokyoDate, type RemainingToSpend } from './homeMath'
 import { BudgetStreakCard } from './BudgetStreakCard'
 import { KakeChan } from './KakeChan'
 
@@ -24,6 +24,8 @@ interface SimpleHomeProps {
   readonly onOpenSavings: () => void
   /** Switches the shown month back to the current Tokyo month; offered when another month is shown. */
   readonly onGoToCurrentMonth?: () => void
+  /** Moves the shown month by one (-1 earlier, 1 later); enables the month arrows and the horizontal swipe. */
+  readonly onShiftMonth?: (delta: -1 | 1) => void
   /** The ledger client: the desktop app passes its platform client, the PWA its own adapter. */
   readonly client: HomeClient
 }
@@ -38,12 +40,17 @@ type LoadState =
  * goal and at most one category that needs attention. Always reads the whole
  * household on the accrual basis.
  */
-export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, client }: SimpleHomeProps) {
+export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, client }: SimpleHomeProps) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
   // The milestone each goal had when last shown in this session; a higher one after a save is celebrated.
   const seenMilestones = useRef(new Map<string, number>())
   const key = `${householdId ?? ''}|${month}`
+  const swipe = useHorizontalSwipe((direction) => {
+    if (!onShiftMonth) return
+    if (direction === 1 && shiftMonth(month, 1) > tokyoDate().slice(0, 7)) return
+    onShiftMonth(direction)
+  })
 
   useEffect(() => {
     if (!householdId) return
@@ -85,8 +92,15 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
     if (before !== undefined && reached > before) celebrate = reached
     seenMilestones.current.set(goal.id, reached)
   }
-  return <div className="simple-home">
-    <p className="simple-home-household">{householdName}</p>
+  const canGoLater = shiftMonth(month, 1) <= tokyoDate().slice(0, 7)
+  return <div className="simple-home" onTouchStart={swipe.start} onTouchEnd={swipe.end}>
+    <div className="simple-home-head">
+      <p className="simple-home-household">{householdName}</p>
+      {onShiftMonth && <div className="simple-month-nav">
+        <button type="button" aria-label={localize("前の月")} onClick={() => onShiftMonth(-1)}>‹</button>
+        <button type="button" aria-label={localize("次の月")} disabled={!canGoLater} onClick={() => onShiftMonth(1)}>›</button>
+      </div>}
+    </div>
     <KakeChan remaining={remaining} today={tokyoDate()} />
     <RemainingCard remaining={remaining} month={month} onSetLimit={onSetLimit} onGoToCurrentMonth={onGoToCurrentMonth} />
     {remaining.mostOver && <NeedsAttention name={remaining.mostOver.name} overJpy={remaining.mostOver.overJpy} onOpenBudgets={onOpenBudgets} />}
@@ -95,6 +109,25 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
       : <NoGoalCard onOpenSavings={onOpenSavings} />}
     <BudgetStreakCard client={client} householdId={householdId} month={month} />
   </div>
+}
+
+/** Swiping right shows the earlier month (-1), left the later one (1); mostly-vertical or short drags are ignored. */
+function useHorizontalSwipe(onSwipe: (direction: -1 | 1) => void) {
+  const origin = useRef<{ x: number; y: number } | null>(null)
+  return {
+    start: (event: TouchEvent<HTMLElement>) => {
+      const touch = event.touches[0]
+      origin.current = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null
+    },
+    end: (event: TouchEvent<HTMLElement>) => {
+      const from = origin.current, touch = event.changedTouches[0]
+      origin.current = null
+      if (!from || !touch) return
+      const dx = touch.clientX - from.x, dy = touch.clientY - from.y
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return
+      onSwipe(dx > 0 ? -1 : 1)
+    },
+  }
 }
 
 function RemainingCard({ remaining, month, onSetLimit, onGoToCurrentMonth }: { readonly remaining: RemainingToSpend; readonly month: string; readonly onSetLimit: () => void; readonly onGoToCurrentMonth?: () => void }) {

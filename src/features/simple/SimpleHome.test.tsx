@@ -112,6 +112,28 @@ describe('SimpleHome', () => {
     expect(props.onGoToCurrentMonth).toHaveBeenCalledTimes(1)
   })
 
+  it('moves between months with the arrows and a horizontal swipe, never past this month', async () => {
+    const onShiftMonth = vi.fn()
+    const { container } = renderHome(fakeClient(), { onShiftMonth })
+    await screen.findByText('今月あと使える金額')
+    expect(screen.getByRole('button', { name: '次の月' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: '前の月' }))
+    expect(onShiftMonth).toHaveBeenLastCalledWith(-1)
+    const home = container.querySelector('.simple-home')!
+    const swipe = (from: [number, number], to: [number, number]) => {
+      fireEvent.touchStart(home, { touches: [{ clientX: from[0], clientY: from[1] }] })
+      fireEvent.touchEnd(home, { changedTouches: [{ clientX: to[0], clientY: to[1] }] })
+    }
+    onShiftMonth.mockClear()
+    swipe([40, 300], [200, 310])
+    expect(onShiftMonth).toHaveBeenLastCalledWith(-1)
+    onShiftMonth.mockClear()
+    swipe([200, 300], [40, 300])
+    swipe([40, 300], [60, 300])
+    swipe([40, 300], [200, 500])
+    expect(onShiftMonth).not.toHaveBeenCalled()
+  })
+
   it('keeps the this-month label and offers no way back for the current month', async () => {
     renderHome(fakeClient(), { onGoToCurrentMonth: vi.fn() })
     const hero = (await screen.findByText('今月あと使える金額')).closest('section')!

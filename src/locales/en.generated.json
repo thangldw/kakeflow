@@ -3468,5 +3468,7 @@
   "足す": "Plus",
   "引く": "Minus",
   "掛ける": "Times",
-  "割る": "Divide by"
+  "割る": "Divide by",
+  "前の月": "Previous month",
+  "次の月": "Next month"
 }
