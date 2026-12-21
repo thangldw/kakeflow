@@ -54,10 +54,20 @@ function statementMetadata(lines: readonly string[]) {
   const yenIndexes = dueFields.flatMap((field, index) => (field.normalize('NFKC') === '円' ? [index] : []))
   const pointsUsed = pointsIndex > 0 ? parseJapaneseAmount(dueFields[pointsIndex - 1]) : null
   const adjustment = yenIndexes[0] != null && yenIndexes[0] > 0 ? parseJapaneseAmount(dueFields[yenIndexes[0] - 1]) : null
+  // お支払予定表 lists this month's ご請求予定金額 before any payment with points: 明細の当月請求額 + 調整額.
+  const scheduleIndex = compact.findIndex((line) => line.startsWith('ご請求年月'))
+  let scheduledBilling: number | null = null
+  if (scheduleIndex >= 0 && statementMonth) {
+    for (const line of lines.slice(scheduleIndex + 1, scheduleIndex + 8)) {
+      const fields = line.split('\t').map((field) => field.trim()).filter(Boolean)
+      const rowMonth = fields[0]?.normalize('NFKC').match(/^(\d{4})\/(\d{2})$/)
+      if (rowMonth && `${rowMonth[1]}-${rowMonth[2]}` === statementMonth && fields[2]?.normalize('NFKC') === '円') scheduledBilling = parseJapaneseAmount(fields[1])
+    }
+  }
   const holderLine = lines.find((line, index) => index > 0 && index < 5 && compactLine(line).endsWith('様'))
   const holderName = holderLine ? normalizeJapaneseText(holderLine.replace(/\t?様\s*$/, '')) : undefined
 
-  return { statementMonth, statementTotal, paymentDueOn, holderName, maskedCardNumber, productName, pointsUsed, adjustment }
+  return { statementMonth, statementTotal, paymentDueOn, holderName, maskedCardNumber, productName, pointsUsed, adjustment, scheduledBilling }
 }
 
 /**
@@ -139,16 +149,39 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
   })
 
   const metadata = statementMetadata(lines)
-  if (transactions.length === 0) issues.push({ code: 'RAKUTEN_PDF_DETAILS_MISSING', message: '楽天カードPDFから利用明細を抽出できませんでした。', severity: 'error' })
-  if (metadata.statementTotal == null) issues.push({ code: 'RAKUTEN_PDF_STATEMENT_TOTAL_MISSING', message: '楽天カードPDFのご請求金額を確認できませんでした。', severity: 'error' })
   const detailTotal = transactions.reduce((sum, transaction) => sum + (transaction.billingAmount ?? 0), 0)
   // ご請求金額 = 明細の当月請求額 + 調整額 (newer statements include point payments in 調整額; older ones list them separately).
   const adjustment = metadata.adjustment ?? 0
-  const expectedTotals = new Set([detailTotal + adjustment, detailTotal + adjustment - Math.abs(metadata.pointsUsed ?? 0)])
-  if (metadata.statementTotal != null && !expectedTotals.has(metadata.statementTotal)) {
+  const expectedBilling = detailTotal + adjustment
+  // The schedule table is the printed value of that same sum, so it confirms the lines were read completely even when
+  // ご請求金額 is lower (points paid with) or printed as 0.
+  // Newer layouts print it without 調整額 (already taken off ご請求金額); older ones with it.
+  const scheduleReconciles = metadata.scheduledBilling != null && (metadata.scheduledBilling === expectedBilling || metadata.scheduledBilling === detailTotal)
+  if (transactions.length === 0) issues.push({ code: 'RAKUTEN_PDF_DETAILS_MISSING', message: '楽天カードPDFから利用明細を抽出できませんでした。', severity: 'error' })
+  if (metadata.statementTotal == null) {
+    issues.push({
+      code: 'RAKUTEN_PDF_STATEMENT_TOTAL_MISSING',
+      message: scheduleReconciles
+        ? '楽天カードPDFのご請求金額が0円または未記載です。ポイント払い・事前入金などで引落額がない場合があります。利用額は明細行のとおりで、お支払予定表の金額とも一致しています。'
+        : '楽天カードPDFのご請求金額を確認できませんでした。',
+      severity: scheduleReconciles ? 'warning' : 'error',
+    })
+  }
+  if (metadata.scheduledBilling != null && !scheduleReconciles) {
+    issues.push({
+      code: 'RAKUTEN_PDF_SCHEDULE_MISMATCH',
+      message: `お支払予定表の金額（${metadata.scheduledBilling.toLocaleString('ja-JP')}円）と明細合計（${expectedBilling.toLocaleString('ja-JP')}円）が一致しません。明細の読み取り漏れがないか確認してください。`,
+      severity: 'warning',
+    })
+  }
+  const expectedTotals = new Set([expectedBilling, expectedBilling - Math.abs(metadata.pointsUsed ?? 0)])
+  // With a reconciling schedule, a lower ご請求金額 is the part settled otherwise (points, prepayment), not a reading error.
+  // What was spent is always the detail lines; ご請求金額 only says how much is debited from the bank.
+  const explainedByPoints = scheduleReconciles && metadata.statementTotal != null && metadata.statementTotal <= (metadata.scheduledBilling ?? 0)
+  if (metadata.statementTotal != null && !expectedTotals.has(metadata.statementTotal) && !explainedByPoints) {
     issues.push({
       code: 'RAKUTEN_PDF_TOTAL_MISMATCH',
-      message: `PDFのご請求金額（${metadata.statementTotal.toLocaleString('ja-JP')}円）と明細合計（${(detailTotal + adjustment).toLocaleString('ja-JP')}円）が一致しません。原本は変更せず、返金・調整行をレビューで修正してください。`,
+      message: `PDFのご請求金額（${metadata.statementTotal.toLocaleString('ja-JP')}円）と明細合計（${expectedBilling.toLocaleString('ja-JP')}円）が一致しません。原本は変更せず、返金・調整行をレビューで修正してください。`,
       severity: 'warning',
     })
   }
@@ -176,6 +209,8 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
         statementDifference: metadata.statementTotal == null ? null : metadata.statementTotal - detailTotal,
         statementAdjustment: metadata.adjustment,
         pointsUsed: metadata.pointsUsed,
+        scheduledBilling: metadata.scheduledBilling,
+        paidOtherwiseJpy: scheduleReconciles && metadata.statementTotal != null && metadata.scheduledBilling != null ? metadata.scheduledBilling - metadata.statementTotal : null,
         pageCount: document.pageCount ?? 1,
       },
     },
