@@ -110,6 +110,7 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
     <KakeChan remaining={remaining} today={tokyoDate()} />
     {weekExpenseTotal && <WeeklyDigest weekExpenseTotal={weekExpenseTotal} revision={revision} />}
     <RemainingCard remaining={remaining} month={month} onSetLimit={onSetLimit} onGoToCurrentMonth={onGoToCurrentMonth} onOpenImport={onOpenImport} />
+    {remaining.nearLimit && !remaining.mostOver && <NearLimit name={remaining.nearLimit.name} usedPercent={remaining.nearLimit.usedPercent} leftJpy={remaining.nearLimit.leftJpy} onOpenBudgets={onOpenBudgets} />}
     {remaining.mostOver && <NeedsAttention name={remaining.mostOver.name} overJpy={remaining.mostOver.overJpy} onOpenBudgets={onOpenBudgets} />}
     {goal
       ? <GoalCard key={`${goal.id}:${goal.savedJpy}`} goal={goal} client={client} onSaved={reload} celebrate={celebrate} />
@@ -205,6 +206,17 @@ function RemainingCard({ remaining, month, onSetLimit, onGoToCurrentMonth, onOpe
     {remaining.unbudgetedSpentJpy > 0 && <p className="simple-note"><span>{localize("予算のないカテゴリーの支出")}</span> <strong>{yen(remaining.unbudgetedSpentJpy)}</strong></p>}
     {remaining.budgetMonth !== null && remaining.budgetMonth !== month && <p className="simple-note"><span>{localize("以前の月の予算を使っています")}</span> <strong>{formatMonthLabel(remaining.budgetMonth, localeCode)}</strong></p>}
     {backToThisMonth}
+  </section>
+}
+
+function NearLimit({ name, usedPercent, leftJpy, onOpenBudgets }: { readonly name: string; readonly usedPercent: number; readonly leftJpy: number; readonly onOpenBudgets: () => void }) {
+  const id = useId()
+  return <section className="simple-card simple-attention simple-near" aria-labelledby={`${id}-title`}>
+    <div>
+      <h2 id={`${id}-title`} className="simple-card-label">{localize("予算の上限が近いカテゴリー")}</h2>
+      <p className="simple-attention-detail"><strong>{name}</strong> <span>{usedPercent}%</span> <span>{localize("上限まで")} {yen(leftJpy)}</span></p>
+    </div>
+    <button type="button" className="secondary-btn" onClick={onOpenBudgets}>{localize("見る")}</button>
   </section>
 }
 

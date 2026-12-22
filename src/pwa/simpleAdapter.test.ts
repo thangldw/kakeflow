@@ -231,6 +231,7 @@ describe('PWA adapter for the Simple components', () => {
       basis: 'BUDGET', budgetMonth: NOVEMBER, totalBudgetJpy: 70_000, spentJpy: 55_000, unbudgetedSpentJpy: 0,
       remainingJpy: 15_000, overByJpy: 0, usedRatio: 55_000 / 70_000, perDayJpy: Math.floor(15_000 / 17),
       mostOver: { name: '日用品', overJpy: 5_000 },
+      nearLimit: null,
     })
     expect(home.goal?.id).toBe('trip')
   })
