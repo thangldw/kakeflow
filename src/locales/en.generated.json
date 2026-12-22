@@ -3480,5 +3480,8 @@
   "その前の週より": "Compared with the week before:",
   "多い": "more",
   "少ない": "less",
-  "明細ファイルを取り込む": "Import statement files"
+  "明細ファイルを取り込む": "Import statement files",
+  "件をまとめて取込開始": " files: start import for all",
+  "口座を選択済みのファイルだけを順に取り込みます。台帳への反映はレビュー後です。": "Only files with an account chosen are imported, one after another. Nothing reaches the ledger until you review it.",
+  "件を取り込み、レビュー待ちにしました。": " files imported and waiting for review."
 }
