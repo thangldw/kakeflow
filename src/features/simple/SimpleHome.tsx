@@ -26,6 +26,10 @@ interface SimpleHomeProps {
   readonly onGoToCurrentMonth?: () => void
   /** Moves the shown month by one (-1 earlier, 1 later); enables the month arrows and the horizontal swipe. */
   readonly onShiftMonth?: (delta: -1 | 1) => void
+  /** Set to false where the surrounding chrome already has a month stepper (the desktop top bar); the swipe stays. */
+  readonly monthArrows?: boolean
+  /** Offered next to the budget action while the month has no figures yet. */
+  readonly onOpenImport?: () => void
   /** Total spent between two dates (inclusive); enables the Monday/Tuesday last-week digest. */
   readonly weekExpenseTotal?: (from: string, to: string) => Promise<number>
   /** The ledger client: the desktop app passes its platform client, the PWA its own adapter. */
@@ -42,7 +46,7 @@ type LoadState =
  * goal and at most one category that needs attention. Always reads the whole
  * household on the accrual basis.
  */
-export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, weekExpenseTotal, client }: SimpleHomeProps) {
+export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, monthArrows = true, onOpenImport, weekExpenseTotal, client }: SimpleHomeProps) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
   // The milestone each goal had when last shown in this session; a higher one after a save is celebrated.
@@ -98,14 +102,14 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
   return <div className="simple-home" onTouchStart={swipe.start} onTouchEnd={swipe.end}>
     <div className="simple-home-head">
       <p className="simple-home-household">{householdName}</p>
-      {onShiftMonth && <div className="simple-month-nav">
+      {onShiftMonth && monthArrows && <div className="simple-month-nav">
         <button type="button" aria-label={localize("前の月")} onClick={() => onShiftMonth(-1)}>‹</button>
         <button type="button" aria-label={localize("次の月")} disabled={!canGoLater} onClick={() => onShiftMonth(1)}>›</button>
       </div>}
     </div>
     <KakeChan remaining={remaining} today={tokyoDate()} />
     {weekExpenseTotal && <WeeklyDigest weekExpenseTotal={weekExpenseTotal} revision={revision} />}
-    <RemainingCard remaining={remaining} month={month} onSetLimit={onSetLimit} onGoToCurrentMonth={onGoToCurrentMonth} />
+    <RemainingCard remaining={remaining} month={month} onSetLimit={onSetLimit} onGoToCurrentMonth={onGoToCurrentMonth} onOpenImport={onOpenImport} />
     {remaining.mostOver && <NeedsAttention name={remaining.mostOver.name} overJpy={remaining.mostOver.overJpy} onOpenBudgets={onOpenBudgets} />}
     {goal
       ? <GoalCard key={`${goal.id}:${goal.savedJpy}`} goal={goal} client={client} onSaved={reload} celebrate={celebrate} />
@@ -155,7 +159,7 @@ function WeeklyDigest({ weekExpenseTotal, revision }: { readonly weekExpenseTota
   </section>
 }
 
-function RemainingCard({ remaining, month, onSetLimit, onGoToCurrentMonth }: { readonly remaining: RemainingToSpend; readonly month: string; readonly onSetLimit: () => void; readonly onGoToCurrentMonth?: () => void }) {
+function RemainingCard({ remaining, month, onSetLimit, onGoToCurrentMonth, onOpenImport }: { readonly remaining: RemainingToSpend; readonly month: string; readonly onSetLimit: () => void; readonly onGoToCurrentMonth?: () => void; readonly onOpenImport?: () => void }) {
   const id = useId()
   const { localeCode } = useI18n()
   // The month comes from the saved month selection, so it can be an earlier (or later) month than today's.
@@ -171,6 +175,7 @@ function RemainingCard({ remaining, month, onSetLimit, onGoToCurrentMonth }: { r
       {monthLine}
       <p className="simple-hero-value">{signedYen(remaining.remainingJpy)}</p>
       <button type="button" className="primary-btn simple-hero-action" onClick={onSetLimit}>{localize("月の上限を決める")}</button>
+      {remaining.remainingJpy === 0 && onOpenImport && <button type="button" className="secondary-btn simple-hero-action" onClick={onOpenImport}>{localize("明細ファイルを取り込む")}</button>}
       {backToThisMonth}
     </section>
   }
