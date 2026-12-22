@@ -1599,3 +1599,4 @@ html[data-theme='dark'] .document-evidence-viewer pre { background: var(--mono-b
 
 .import-stage-all { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
 .import-stage-all small { color: var(--muted, #6b7280); }
+.budget-suggestion-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 6px; } .budget-suggestion-list li { display: flex; justify-content: space-between; }
