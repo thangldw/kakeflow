@@ -282,3 +282,4 @@ html[data-theme='dark'] .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
 .simple-digest-total span { color: var(--text2); }
 .simple-digest .simple-note { margin: 0; }
 .simple-near { border-color: var(--warn, #d9a441); background: var(--warn-bg, #fff6e0); }
+.simple-more-back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 12px; padding: 6px 12px 6px 6px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }

@@ -1,4 +1,4 @@
-import { ChevronRight, Settings, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Settings, type LucideIcon } from 'lucide-react'
 import { useId } from 'react'
 import { localize } from '../../i18n'
 import { navigation } from '../../navigation'
@@ -30,9 +30,14 @@ function entries(pages: readonly PageId[]): MoreEntry[] {
   })
 }
 
-// Every Full-mode page except the main tabs (overview, transactions, budgets) appears here exactly once.
-const everydayEntries = entries(['import', 'capture', 'recurring', 'cards', 'family', 'settings'])
-const advancedEntries = entries(['rules', 'investments', 'audit', 'reports'])
+// Every Full-mode page except the main tabs (overview, transactions, budgets) appears here exactly once,
+// grouped by what the person is trying to do rather than by how the app is built.
+const groups: readonly { readonly heading: string; readonly items: readonly MoreEntry[] }[] = [
+  { heading: '取り込みと記録', items: entries(['import', 'capture']) },
+  { heading: 'お金の管理', items: entries(['recurring', 'cards', 'reports']) },
+  { heading: '家族と設定', items: entries(['family', 'settings']) },
+  { heading: '詳細設定', items: entries(['rules', 'investments', 'audit']) },
+]
 
 interface UiModeSwitchProps {
   readonly mode: UiMode
@@ -81,17 +86,23 @@ interface SimpleMorePageProps {
 }
 
 export function SimpleMorePage({ mode, onModeChange, onNavigate }: SimpleMorePageProps) {
-  const advancedId = useId()
+  const baseId = useId()
   return (
     <div className="simple-more">
-      <EntryList items={everydayEntries} onNavigate={onNavigate} />
-      <section className="simple-more-group" aria-labelledby={advancedId}>
-        <h2 id={advancedId} className="simple-more-heading">{localize("詳細設定")}</h2>
-        <EntryList items={advancedEntries} onNavigate={onNavigate} />
-      </section>
+      {groups.map((group, index) => (
+        <section key={group.heading} className="simple-more-group" aria-labelledby={`${baseId}-${index}`}>
+          <h2 id={`${baseId}-${index}`} className="simple-more-heading">{localize(group.heading)}</h2>
+          <EntryList items={group.items} onNavigate={onNavigate} />
+        </section>
+      ))}
       <div className="simple-card">
         <UiModeSwitch mode={mode} onChange={onModeChange} />
       </div>
     </div>
   )
+}
+
+/** Shown above a page that was opened from "そのほか", so one tap returns to that list. */
+export function MoreBackBar({ onBack }: { readonly onBack: () => void }) {
+  return <button type="button" className="simple-more-back" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /><span>{localize("そのほか")}</span></button>
 }

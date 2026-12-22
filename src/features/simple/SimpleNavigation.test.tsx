@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { navigation } from '../../navigation'
 import type { PageId } from '../../types'
-import { SimpleMorePage, UiModeSwitch } from './SimpleMorePage'
+import { MoreBackBar, SimpleMorePage, UiModeSwitch } from './SimpleMorePage'
 import { SimpleTabBar } from './SimpleTabBar'
 
 const MAIN_TAB_PAGES: readonly PageId[] = ['overview', 'transactions', 'budgets']
@@ -42,7 +42,22 @@ describe('SimpleMorePage', () => {
   it('groups the advanced pages under their own heading', () => {
     render(<SimpleMorePage mode="simple" onModeChange={() => undefined} onNavigate={() => undefined} />)
     const advanced = screen.getByRole('region', { name: '詳細設定' })
-    expect(within(advanced).getAllByRole('button').map((button) => button.getAttribute('data-page'))).toEqual(['rules', 'investments', 'audit', 'reports'])
+    expect(within(advanced).getAllByRole('button').map((button) => button.getAttribute('data-page'))).toEqual(['rules', 'investments', 'audit'])
+  })
+
+  it('groups the everyday pages by purpose', () => {
+    render(<SimpleMorePage mode="simple" onModeChange={() => undefined} onNavigate={() => undefined} />)
+    const pagesOf = (name: string) => within(screen.getByRole('region', { name })).getAllByRole('button').map((button) => button.getAttribute('data-page'))
+    expect(pagesOf('取り込みと記録')).toEqual(['import', 'capture'])
+    expect(pagesOf('お金の管理')).toEqual(['recurring', 'cards', 'reports'])
+    expect(pagesOf('家族と設定')).toEqual(['family', 'settings'])
+  })
+
+  it('offers a back bar that returns to the list', () => {
+    const onBack = vi.fn()
+    render(<MoreBackBar onBack={onBack} />)
+    fireEvent.click(screen.getByRole('button', { name: 'そのほか' }))
+    expect(onBack).toHaveBeenCalled()
   })
 
   it('calls onNavigate with the page id', () => {
