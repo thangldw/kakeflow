@@ -3485,5 +3485,12 @@
   "口座を選択済みのファイルだけを順に取り込みます。台帳への反映はレビュー後です。": "Only files with an account chosen are imported, one after another. Nothing reaches the ledger until you review it.",
   "件を取り込み、レビュー待ちにしました。": " files imported and waiting for review.",
   "予算の上限が近いカテゴリー": "Categories close to their limit",
-  "上限まで": "Left to the limit:"
+  "上限まで": "Left to the limit:",
+  "予算の提案": "Budget suggestions",
+  "過去3か月の平均から、カテゴリーごとの上限を提案します。": "Suggests a limit per category from the average of the last three months.",
+  "提案を見る": "Show suggestions",
+  "提案できる支出がまだありません。": "There is no spending to base a suggestion on yet.",
+  "予算を提案できませんでした。": "Could not prepare budget suggestions.",
+  "提案した予算を保存しました。": "The suggested budgets were saved.",
+  "この内容で予算を設定": "Set budgets as suggested"
 }
