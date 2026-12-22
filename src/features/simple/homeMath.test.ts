@@ -35,6 +35,16 @@ describe('computeRemainingToSpend', () => {
     expect(r.mostOver).toEqual({ name: 'name-d', overJpy: 4500 })
   })
 
+  it('reports the category nearest its limit once 80 % is used, but not past it', () => {
+    const r = computeRemainingToSpend({ ...base, categoryActuals: [actual('a', 30_000), actual('e', 13_500), actual('d', 17_000)] })
+    expect(r.mostOver).toBeNull()
+    expect(r.nearLimit).toEqual({ name: 'name-e', usedPercent: 90, leftJpy: 1500 })
+  })
+
+  it('has no nearLimit below 80 % of any category', () => {
+    expect(computeRemainingToSpend({ ...base, categoryActuals: [actual('a', 30_000)] }).nearLimit).toBeNull()
+  })
+
   it('has no mostOver when nothing exceeds its budget', () => {
     const r = computeRemainingToSpend({ ...base, categoryActuals: [actual('a', 30_000)] })
     expect(r.mostOver).toBeNull()
@@ -80,7 +90,7 @@ describe('computeRemainingToSpend', () => {
 
   it('returns all zeros without NaN for an empty month', () => {
     const r = computeRemainingToSpend({ ...base, budgets: [], budgetMonth: null, expenseJpy: 0, incomeJpy: 0 })
-    expect(r).toEqual({ basis: 'INCOME_MINUS_EXPENSE', budgetMonth: null, totalBudgetJpy: 0, spentJpy: 0, unbudgetedSpentJpy: 0, remainingJpy: 0, overByJpy: 0, usedRatio: 0, perDayJpy: null, mostOver: null })
+    expect(r).toEqual({ basis: 'INCOME_MINUS_EXPENSE', budgetMonth: null, totalBudgetJpy: 0, spentJpy: 0, unbudgetedSpentJpy: 0, remainingJpy: 0, overByJpy: 0, usedRatio: 0, perDayJpy: null, mostOver: null, nearLimit: null })
     expect(allNumbersFinite(r)).toBe(true)
   })
 

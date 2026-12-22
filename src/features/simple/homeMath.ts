@@ -11,6 +11,8 @@ export interface RemainingToSpend {
   readonly usedRatio: number
   readonly perDayJpy: number | null
   readonly mostOver: { readonly name: string; readonly overJpy: number } | null
+  /** The category closest to (but not past) its limit, once 80 % of it is used. */
+  readonly nearLimit: { readonly name: string; readonly usedPercent: number; readonly leftJpy: number } | null
 }
 
 /** Calendar date (YYYY-MM-DD) in Asia/Tokyo. */
@@ -111,6 +113,7 @@ export function computeRemainingToSpend(input: {
       usedRatio: 0,
       perDayJpy: null,
       mostOver: null,
+      nearLimit: null,
     }
   }
 
@@ -123,6 +126,7 @@ export function computeRemainingToSpend(input: {
   let totalBudgetJpy = 0
   let budgetedActualJpy = 0
   let mostOver: { name: string; overJpy: number } | null = null
+  let nearLimit: { name: string; usedPercent: number; leftJpy: number } | null = null
   const seen = new Set<string>()
   for (const row of input.budgets) {
     const budgetJpy = finite(row.budgetJpy)
@@ -134,6 +138,9 @@ export function computeRemainingToSpend(input: {
     const overJpy = actualJpy - budgetJpy
     if (overJpy > 0 && (mostOver === null || overJpy > mostOver.overJpy)) {
       mostOver = { name: row.categoryName, overJpy }
+    }
+    if (budgetJpy > 0 && overJpy <= 0 && actualJpy / budgetJpy >= 0.8 && (nearLimit === null || actualJpy / budgetJpy > nearLimit.usedPercent / 100)) {
+      nearLimit = { name: row.categoryName, usedPercent: Math.floor(actualJpy / budgetJpy * 100), leftJpy: budgetJpy - actualJpy }
     }
   }
 
@@ -154,6 +161,7 @@ export function computeRemainingToSpend(input: {
     usedRatio,
     perDayJpy,
     mostOver,
+    nearLimit,
   }
 }
 

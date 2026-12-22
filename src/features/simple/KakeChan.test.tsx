@@ -4,7 +4,7 @@ import { KakeChan } from './KakeChan'
 import { KAKE_CHAN_TIPS, kakeChanLine, kakeChanMood } from './kakeChanMood'
 import type { RemainingToSpend } from './homeMath'
 
-const base: RemainingToSpend = { basis: 'BUDGET', budgetMonth: '2026-12', totalBudgetJpy: 100_000, spentJpy: 30_000, unbudgetedSpentJpy: 0, remainingJpy: 70_000, overByJpy: 0, usedRatio: 0.3, perDayJpy: 3_000, mostOver: null }
+const base: RemainingToSpend = { basis: 'BUDGET', budgetMonth: '2026-12', totalBudgetJpy: 100_000, spentJpy: 30_000, unbudgetedSpentJpy: 0, remainingJpy: 70_000, overByJpy: 0, usedRatio: 0.3, perDayJpy: 3_000, mostOver: null, nearLimit: null }
 
 describe('Kake-chan', () => {
   it('is happy with more than half left, calm when tighter, worried when over', () => {
