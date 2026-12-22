@@ -32,7 +32,7 @@ export interface ImportPreview {
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024
-const MAX_BATCH_FILES = 20
+const MAX_BATCH_FILES = 60
 
 export function takeFileInputSelection(input: Pick<HTMLInputElement, 'files' | 'value'>): File[] {
   const files = Array.from(input.files ?? [])
@@ -216,7 +216,7 @@ export async function previewImportFiles(files: FileList | readonly File[]): Pro
       }
     } else expanded = [await previewImportFile(file)]
     if (previews.length + expanded.length > MAX_BATCH_FILES) {
-      previews.push({ id: `batch-limit:${selected.length}:${previews.length + expanded.length}`, filename: '取込上限超過', adapterId: null, encoding: 'not-read', recordCount: 0, status: 'error', parsedAt: new Date().toISOString(), issues: [{ code: 'BATCH_TOO_LARGE', message: 'ZIP内のCSVを含め、一度にプレビューできるファイルは20件までです。', severity: 'error' }] })
+      previews.push({ id: `batch-limit:${selected.length}:${previews.length + expanded.length}`, filename: '取込上限超過', adapterId: null, encoding: 'not-read', recordCount: 0, status: 'error', parsedAt: new Date().toISOString(), issues: [{ code: 'BATCH_TOO_LARGE', message: 'ZIP内のCSVを含め、一度にプレビューできるファイルは60件までです。', severity: 'error' }] })
       break
     }
     previews.push(...expanded)
@@ -225,7 +225,7 @@ export async function previewImportFiles(files: FileList | readonly File[]): Pro
     previews.push({
       id: `batch-limit:${selected.length}`, filename: `${selected.length - MAX_BATCH_FILES}件のファイル`,
       adapterId: null, encoding: 'not-read', recordCount: 0, status: 'error', parsedAt: new Date().toISOString(),
-      issues: [{ code: 'BATCH_TOO_LARGE', message: '一度に選択できるファイルは20件までです。', severity: 'error' }],
+      issues: [{ code: 'BATCH_TOO_LARGE', message: '一度に選択できるファイルは60件までです。', severity: 'error' }],
     })
   }
   return previews

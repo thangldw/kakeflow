@@ -166,10 +166,10 @@ describe('import preview service', () => {
     expect(result[0].issues[0].code).toBe('ZIP_PATH_UNSAFE')
   })
 
-  it('includes expanded ZIP entries in the twenty-file batch limit', async () => {
+  it('includes expanded ZIP entries in the sixty-file batch limit', async () => {
     const files = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`${String(index).padStart(2, '0')}.csv`, new TextEncoder().encode(String(index))]))
     const zip = new File([zipSync(files)], 'bulk.zip', { type: 'application/zip' })
-    const result = await previewImportFiles([new File(['x'], 'before.csv'), zip])
+    const result = await previewImportFiles([...Array.from({ length: 41 }, (_, index) => new File(['x'], `before-${index}.csv`)), zip])
     expect(result.some((item) => item.issues.some((issue) => issue.code === 'BATCH_TOO_LARGE'))).toBe(true)
     expect(result.filter((item) => item.archiveFilename)).toHaveLength(0)
   })
