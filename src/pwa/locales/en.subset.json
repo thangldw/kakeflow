@@ -166,6 +166,7 @@
   "新しい目標を作る": "New goal",
   "施錠中": "LOCKED",
   "既定の口座を追加できませんでした": "Could not add the starter accounts",
+  "明細ファイルを取り込む": "Import statement files",
   "暗号化した保管庫を作成": "Create encrypted vault",
   "暗号鍵はパスフレーズからこのブラウザ内で作られます。パスフレーズは保存も送信もされません。": "Your passphrase derives the encryption key in this browser. It is never stored or sent.",
   "更新できませんでした": "Could not update",
