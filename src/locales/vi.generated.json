@@ -3479,5 +3479,8 @@
   "その前の週と同じです": "Bằng tuần trước đó",
   "その前の週より": "So với tuần trước đó:",
   "多い": "nhiều hơn",
-  "少ない": "ít hơn"
+  "少ない": "ít hơn",
+  "件をまとめて取込開始": " tệp: bắt đầu nhập tất cả",
+  "口座を選択済みのファイルだけを順に取り込みます。台帳への反映はレビュー後です。": "Chỉ nhập lần lượt các tệp đã chọn tài khoản. Chưa có gì vào sổ cái cho đến khi bạn xem lại.",
+  "件を取り込み、レビュー待ちにしました。": " tệp đã nhập, đang chờ xem lại."
 }
