@@ -402,6 +402,8 @@ describe('Simple mode in the app shell', () => {
     render(<App />)
     await screen.findByRole('heading', { name: '今月あと使える金額' })
     fireEvent.click(within(document.querySelector<HTMLElement>('.topbar')!).getByRole('button', { name: 'ファイル取り込み' }))
+    expect(await screen.findByRole('heading', { name: 'データを追加' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '一件ずつ確認して取り込む' }))
     const card = await screen.findByRole('region', { name: '明細を取り込む' })
     expect(screen.queryByRole('tab', { name: 'コネクタ' })).not.toBeInTheDocument()
     const csv = 'Date & Time,Amount Outgoing (Yen),Amount Incoming (Yen),Transaction Type,Business Name,Method,Transaction ID\n2026/07/01 10:00:00,"1,000",-,Payment,八百屋,PayPay Balance,'

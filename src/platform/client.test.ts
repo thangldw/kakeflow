@@ -126,6 +126,8 @@ describe('platform client', () => {
     await expect(client.startImport({} as StartImportDto, new Uint8Array())).rejects.toMatchObject({ command: 'import_start' })
     await expect(client.previewImport('run-1')).rejects.toMatchObject({ command: 'import_preview' })
     await expect(client.commitImport('run-1', [], null)).rejects.toMatchObject({ command: 'import_commit' })
+    await expect(client.undoImport('run-1')).rejects.toMatchObject({ command: 'import_undo' })
+    await expect(client.listRecentImports('family')).resolves.toEqual([])
     await expect(client.rollbackImport('run-1')).rejects.toMatchObject({ command: 'import_rollback' })
     await expect(client.createBackup('long secure passphrase')).rejects.toMatchObject({ command: 'backup_create' })
     await expect(client.stageBackupRestore('long secure passphrase')).rejects.toMatchObject({ command: 'backup_restore_stage' })
@@ -564,6 +566,8 @@ describe('platform client', () => {
           },
         }],
       },
+      import_undo: 84,
+      recent_imports_list: [{ runId: 'run-1', originalFilename: 'a.csv', completedAt: null, postedCount: 84 }],
       import_commit: { runId: 'run-1', postedCount: 1 },
       import_rollback: null,
       backup_create: { formatVersion: 2, entryCount: 4, plaintextBytes: 4096 },
@@ -721,6 +725,8 @@ describe('platform client', () => {
     const expectedConnectorBinding = { connectorKind: 'MANUAL_IMPORT' as const, connectionKey: 'manual-import', version: 7, generation: 9 }
     await expect(client.commitImport('run-1', decisions, expectedConnectorBinding)).resolves.toEqual(responses.import_commit)
     await expect(client.rollbackImport('run-1')).resolves.toBeUndefined()
+    await expect(client.undoImport('run-1')).resolves.toBe(84)
+    await expect(client.listRecentImports('family')).resolves.toEqual(responses.recent_imports_list)
     await expect(client.createBackup('long secure passphrase')).resolves.toEqual(responses.backup_create)
     await expect(client.stageBackupRestore('long secure passphrase')).resolves.toEqual(responses.backup_restore_stage)
     await expect(client.verifyBackup('long secure passphrase')).resolves.toEqual(responses.backup_verify)
@@ -813,7 +819,7 @@ describe('platform client', () => {
     expect(invokeSpy).toHaveBeenCalledWith('card_settlement_bank_mapping_delete', { input: { householdId: 'family', cardAccountId: 'family-rakuten-card' } })
     expect(invokeSpy).toHaveBeenCalledWith('card_settlement_balance_coverage_query', { request: coverageRequest })
     expect(invokeSpy).toHaveBeenCalledWith('transaction_metadata_bulk_update', { input: metadataInput })
-    expect(invokeSpy).toHaveBeenCalledTimes(78)
+    expect(invokeSpy).toHaveBeenCalledTimes(80)
   })
 
   it('rejects inconsistent cumulative card-payment rows', async () => {

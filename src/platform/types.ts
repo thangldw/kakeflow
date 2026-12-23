@@ -142,6 +142,7 @@ export interface ImportPreviewDto {
   readonly candidates: readonly PreviewCandidateDto[]
   readonly duplicateSummary?: DuplicateSummaryDto
 }
+export interface RecentImportDto { readonly runId: string; readonly originalFilename: string; readonly completedAt: string | null; readonly postedCount: number }
 export interface PendingReviewRunDto {
   readonly runId: string
   readonly documentId: string
@@ -1227,6 +1228,8 @@ export type AppCommand =
   | 'import_duplicate_resolution_set'
   | 'import_commit'
   | 'import_rollback'
+  | 'import_undo'
+  | 'recent_imports_list'
   | 'backup_create'
   | 'backup_restore_stage'
   | 'backup_verify'
@@ -1480,6 +1483,9 @@ export interface PlatformClient {
   setImportDuplicateResolution(runId: string, candidateId: string, resolution: 'LINK' | 'KEEP_BOTH' | 'EXCLUDE'): Promise<ImportPreviewDto>
   commitImport(runId: string, decisions: readonly PostingDecisionDto[], expectedConnectorBinding: ImportBindingExpectationDto | null): Promise<CommitSummaryDto>
   rollbackImport(runId: string): Promise<void>
+  /** Takes a posted file back out of the books; resolves to the number of payments removed. */
+  undoImport(runId: string): Promise<number>
+  listRecentImports(householdId: string): Promise<readonly RecentImportDto[]>
   checkBackupFiles(): Promise<readonly BackupFileCheckDto[]>
   createBackup(passphrase: string): Promise<BackupSummaryDto | null>
   stageBackupRestore(passphrase: string): Promise<BackupSummaryDto | null>

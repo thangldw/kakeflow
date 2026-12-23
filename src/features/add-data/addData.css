@@ -1,0 +1,29 @@
+.app-shell .add-data { max-width: 860px; margin: 0 auto; }
+.add-data-head h1 { margin: 0; color: var(--text); font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+.add-data-head p, .add-data-note { margin: 4px 0 0; color: var(--text2); font-size: 14px; }
+.add-data-drop { display: grid; place-items: center; gap: 8px; width: 100%; min-height: 200px; padding: 28px; border: 2px dashed var(--divider); border-radius: var(--r-card); background: var(--surface); color: var(--text); cursor: pointer; }
+.add-data-drop strong { font-size: 18px; }
+.add-data-drop small { color: var(--text2); font-size: 14px; }
+.add-data-drop:hover:enabled, .add-data-drop.is-over { border-color: var(--brand); background: var(--navsel); }
+.add-data-drop:disabled { cursor: progress; }
+.add-data-problem { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--err-bg); color: var(--err); font-size: 14px; }
+.add-data-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; }
+.add-data-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.add-data-files > .add-data-line { padding: 14px 0; border-top: 1px solid var(--hairline); }
+.add-data-files { margin-top: 12px; }
+.add-data-line > div { display: grid; gap: 2px; min-width: 0; }
+.add-data-line strong { overflow: hidden; color: var(--text); font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.add-data-line small { color: var(--text2); font-size: 13px; }
+.app-shell .add-data .text-btn { min-height: 32px; padding: 0; font-size: 14px; }
+.app-shell .add-data .add-data-recent > summary { margin: 0; }
+.app-shell .add-data .add-data-recent { padding: 18px 20px; }
+.app-shell .add-data .add-data-recent:not([open]) { display: block; }
+.add-data-line .text-btn { display: inline-flex; align-items: center; gap: 5px; }
+.add-data-choices, .add-data-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.add-data-choices :is(select, input) { min-height: 42px; max-width: 200px; padding: 0 12px; border: 1px solid var(--divider); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 14px; }
+.add-data-recent > summary { color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer; }
+.add-data-more { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+@media (max-width: 720px) {
+  .add-data-line { grid-template-columns: auto minmax(0, 1fr); }
+  .add-data-line > :nth-child(3) { grid-column: 2; justify-self: start; justify-content: flex-start; }
+}

@@ -8,6 +8,7 @@ import type {
   BackupSummaryDto,
   BackupFileCheckDto,
   BackupVerificationDto,
+  RecentImportDto,
   CommitSummaryDto,
   CardMatchConfirmationDto,
   CardReconciliationStatusDto,
@@ -1059,6 +1060,15 @@ export function parseReceiptReview(value: unknown): ReceiptReviewDto | null {
     taxMode: taxMode as ReceiptReviewDto['taxMode'], reconciliation,
     provenance: { sourceRecordId: asRequiredString(provenance.sourceRecordId), sourceRowNumber, documentPageNumber },
   }
+}
+
+export function parseRecentImports(value: unknown): readonly RecentImportDto[] {
+  if (!Array.isArray(value)) throw new TypeError('recent imports')
+  return value.map((item) => {
+    const record = asRecord(item)
+    if (typeof record.runId !== 'string' || typeof record.originalFilename !== 'string' || (record.completedAt !== null && typeof record.completedAt !== 'string')) throw new TypeError('recent import')
+    return { runId: record.runId, originalFilename: record.originalFilename, completedAt: record.completedAt, postedCount: asSafeInteger(record.postedCount) }
+  })
 }
 
 export function parseCommitSummary(value: unknown): CommitSummaryDto {

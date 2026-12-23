@@ -11,6 +11,7 @@ const desktop = vi.hoisted(() => ({
   queryDashboard: vi.fn(),
   importSummary: vi.fn(),
   listPendingReviews: vi.fn(),
+  listRecentImports: vi.fn(async () => []),
   listMobileCaptureInbox: vi.fn(),
   getMonthlyReviewMemo: vi.fn(),
   upsertMonthlyReviewMemo: vi.fn(),
@@ -178,6 +179,7 @@ vi.mock('./platform', async () => {
       markWatchedFileInboxStaged: desktop.markWatchedFileInboxStaged,
       importSummary: desktop.importSummary,
       listPendingReviews: desktop.listPendingReviews,
+      listRecentImports: desktop.listRecentImports,
       listMobileCaptureInbox: desktop.listMobileCaptureInbox,
       getMonthlyReviewMemo: desktop.getMonthlyReviewMemo,
       upsertMonthlyReviewMemo: desktop.upsertMonthlyReviewMemo,
@@ -1382,6 +1384,7 @@ describe('KakeFlow desktop read models', () => {
     expect(desktop.startImport).not.toHaveBeenCalled()
     expect(desktop.commitImport).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'インポート（1件の確認対象）' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     expect(await screen.findByText('history.csv')).toBeInTheDocument()
     expect(screen.queryByText(/Users|Documents|C:\\/)).not.toBeInTheDocument()
   })
@@ -1428,6 +1431,7 @@ describe('KakeFlow desktop read models', () => {
     expect(desktop.commitImport).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'インポート（1件の確認対象）' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     expect((await screen.findAllByText('statement.eml')).length).toBeGreaterThan(0)
     expect(screen.getByText(/添付 bank.csv/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('statement.emlの取込先銀行口座'), { target: { value: 'family-bank' } })
@@ -1506,6 +1510,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     expect(await screen.findByText('復元済み')).toBeInTheDocument()
     expect(screen.getByText(/再起動後に復元/)).toBeInTheDocument()
@@ -1538,6 +1543,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const toolbar = await screen.findByRole('region', { name: 'まとめて確認' })
     expect(screen.queryByRole('checkbox', { name: 'run-one 0を承認' })).not.toBeInTheDocument()
 
@@ -1559,6 +1565,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const toolbar = await screen.findByRole('region', { name: 'まとめて確認' })
     fireEvent.click(within(toolbar).getByRole('button', { name: 'すべてのファイルを承認' }))
     fireEvent.click(within(toolbar).getByRole('button', { name: '承認済みファイルを台帳へ反映 (2)' }))
@@ -1587,6 +1594,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     fireEvent.click(await screen.findByRole('button', { name: '品目から分割' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '生協を承認' }))
@@ -1612,6 +1620,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     expect(await screen.findByText(/差があるため自動配分しません/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '品目から分割' })).toBeDisabled()
@@ -1633,6 +1642,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     expect(await screen.findByText('台帳候補のない原本処理です。内容を確認して完了するか、取り消してください。')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '原本処理を完了' }))
@@ -1651,6 +1661,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('専用データの保存が完了する前に中断されました')
     expect(screen.queryByRole('button', { name: '原本処理を完了' })).not.toBeInTheDocument()
@@ -1677,6 +1688,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     expect(await screen.findByText('good.csv')).toBeInTheDocument()
     expect(await screen.findByRole('alert')).toHaveTextContent('1件の確認待ちを復元できませんでした')
@@ -1693,6 +1705,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('取込先または相手勘定が見つかりません')
     expect(desktop.commitImport).not.toHaveBeenCalled()
@@ -1705,6 +1718,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     expect(await screen.findByText('復元済み')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '取り消す' }))
 
@@ -1719,6 +1733,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     expect(await screen.findByText('復元済み')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: '確認待ちを更新' }))
@@ -1737,11 +1752,13 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     expect(await screen.findByRole('button', { name: '承認済みを台帳へ反映' })).toBeDisabled()
     expect(screen.getAllByRole('button', { name: '承認済みを台帳へ反映' })).toHaveLength(1)
     expect(desktop.commitImport).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'ホーム' }))
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     expect(await screen.findByRole('button', { name: '承認済みを台帳へ反映' })).toBeDisabled()
     expect(screen.getAllByRole('button', { name: '承認済みを台帳へ反映' })).toHaveLength(1)
     await waitFor(() => expect(desktop.previewImport.mock.calls.filter(([runId]) => runId === 'run-1').length).toBeGreaterThanOrEqual(2))
@@ -1777,6 +1794,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(await screen.findByRole('button', { name: 'インポート（1件の確認対象）' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     fireEvent.click(await screen.findByRole('tab', { name: 'コネクタ' }))
     fireEvent.click(await screen.findByRole('button', { name: '更新' }))
     fireEvent.click(await screen.findByRole('tab', { name: 'ローカル' }))
@@ -2444,6 +2462,7 @@ describe('KakeFlow desktop read models', () => {
     ])
 
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const blockedCommit = await screen.findByRole('button', { name: '承認済みを台帳へ反映' })
     expect(screen.getByText('対応付けを再確認してください。口座または読み取りプロファイルが変更されています。')).toHaveAttribute('role', 'status')
     expect(blockedCommit).toBeDisabled()
@@ -3006,6 +3025,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     const file = new File(['日付,摘要,支払い金額,預かり金額,差引残高\n2026/07/12,STORE,1200,,10000'], 'bank.csv', { type: 'text/csv' })
     fireEvent.change(input, { target: { files: [file] } })
@@ -3036,6 +3056,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     expect(await screen.findByText('STOREを食費へ')).toBeInTheDocument()
     expect(desktop.listClassificationRules).toHaveBeenCalledTimes(1)
@@ -3072,6 +3093,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     fireEvent.click(await screen.findByRole('button', { name: 'STOREの分類ルール候補を適用' }))
     await screen.findByText(/承認はまだ行われていません/)
@@ -3100,6 +3122,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     const applyAll = await screen.findByRole('button', { name: '未編集の候補に一括適用（1件）' })
     const approval = screen.getByRole('checkbox', { name: 'STOREを承認' })
@@ -3132,6 +3155,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     expect(await screen.findByLabelText('transfer-candidateの取引種別')).toHaveValue('TRANSFER')
     expect(screen.getByLabelText('card-payment-candidateの取引種別')).toHaveValue('CARD_PAYMENT')
@@ -3164,6 +3188,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
 
     fireEvent.click(await screen.findByRole('button', { name: 'STOREの分類ルール候補を適用' }))
     expect(await screen.findByText(/ルールを再確認できませんでした/)).toBeInTheDocument()
@@ -3260,6 +3285,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     fireEvent.change(input, { target: { files: [new File([csv], filename, { type: 'text/csv' })] } })
 
@@ -3293,6 +3319,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     fireEvent.change(input, { target: { files: [new File([original], 'statement.eml', { type: 'message/rfc822' })] } })
 
@@ -3350,6 +3377,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File([csv], filename, { type: 'text/csv' })] } })
 
     const save = await screen.findByRole('button', { name: '証券取引に保存' })
@@ -3373,6 +3401,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const csv = [
       '計算対象,日付,内容,金額（円）,保有金融機関,大項目,中項目,メモ,振替,ID',
       '1,2026/07/12,給与,300000,MUFG,収入,給与,7月分,0,mf-1',
@@ -3405,6 +3434,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const csv = '計算対象,日付,内容,金額（円）,保有金融機関,大項目,中項目,メモ,振替,ID\n1,2026/07/12,給与,300000,MUFG,収入,給与,,0,mf-1'
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File([csv], 'money-forward.csv', { type: 'text/csv' })] } })
 
@@ -3426,6 +3456,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const csv = '架空 太郎 様,4980-****-****-1234,三井住友カード(NL)\n2026/06/12,架空ストア,1200,1,1,1200,,,,,\n,,,,,1200,,,,,'
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File([csv], 'vpass.csv', { type: 'text/csv' })] } })
 
@@ -3441,6 +3472,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const csv = 'JCBカードご利用代金明細\nご利用日,ご利用先など,お支払い金額(円)\n2026/06/12,架空ストア,1200\n,お支払い合計,999'
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File([csv], 'myjcb.csv', { type: 'text/csv' })] } })
 
@@ -3454,6 +3486,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const csv = 'VPASSガイド 様,****1234,三井住友カード NL\n2026/06/12,架空ストア,1200,1,1,1200,,,,,\n,,,,,999,,,,,'
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File([csv], 'vpass.csv', { type: 'text/csv' })] } })
 
@@ -3477,6 +3510,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const csv = 'JCBカードご利用代金明細\nご利用日,ご利用先など,お支払い金額(円),支払区分\n2026/06/10,架空ストア,1200,ショッピング\n2026/06/12,AMAZON.CO.JP,-200,ショッピング\n,お支払い合計,1000,'
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File([csv], 'myjcb.csv', { type: 'text/csv' })] } })
     fireEvent.change(await screen.findByLabelText('myjcb.csvの取込先カード口座'), { target: { value: 'family-card' } })
@@ -3506,6 +3540,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const header = '日付,摘要,支払い金額,預かり金額,差引残高\n'
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [
       new File([`${header}2026/07/11,STORE A,100,,10000`], 'bank-a.csv', { type: 'text/csv' }),
@@ -3528,6 +3563,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     const csv = 'お客さま口座情報\n現在高：,150000,円\n取引日,入出金明細ID,受入金額（円）,払出金額（円）,詳細1,詳細2,現在（貸付）高\n20260701,1,50000,,給与,勤務先,150000'
     fireEvent.change(input, { target: { files: [new File([csv], 'yucho.csv', { type: 'text/csv' })] } })
@@ -3549,6 +3585,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     const file = new File(['日付,合計（円）,預金・現金・暗号資産（円）,株式(現物)（円）\n2026/06/30,"8,500,000","2,000,000","3,000,000"\n2026/07/31,"8,700,000","2,100,000","3,100,000"'], 'moneyforward-assets.csv', { type: 'text/csv' })
     fireEvent.change(input, { target: { files: [file] } })
@@ -3569,6 +3606,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     fireEvent.change(input, { target: { files: [new File(['日付,合計（円）,預金・現金・暗号資産（円）\n2026/07/31,8700000,2100000'], 'moneyforward-assets.csv', { type: 'text/csv' })] } })
     fireEvent.click(await screen.findByRole('button', { name: '総資産履歴に保存' }))
@@ -3589,6 +3627,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     fireEvent.change(input, { target: { files: [new File(['日付,合計（円）,預金・現金・暗号資産（円）\n2026/07/31,8700000,2100000'], 'moneyforward-assets.csv', { type: 'text/csv' })] } })
     fireEvent.click(await screen.findByRole('button', { name: '総資産履歴に保存' }))
@@ -3609,6 +3648,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     fireEvent.change(input, { target: { files: [new File(['日付,合計（円）,預金・現金・暗号資産（円）\n2026/07/31,8700000,2100000'], 'moneyforward-assets.csv', { type: 'text/csv' })] } })
     fireEvent.click(await screen.findByRole('button', { name: '総資産履歴に保存' }))
@@ -3627,6 +3667,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     const file = new File(['Date,Description,Amount,Account\n2026/07/12,Local shop,-1200,銀行'], 'local-bank.csv', { type: 'text/csv' })
     fireEvent.change(input, { target: { files: [file] } })
@@ -3672,6 +3713,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const file = new File(['Date,Description,Amount\n2026/07/12,Local shop,-1200'], 'new-bank.csv', { type: 'text/csv' })
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [file] } })
 
@@ -3696,6 +3738,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = screen.getByLabelText('CSV、TSV、Excel、PDF、レシート画像、ゆうちょ公式ZIP、EMLを選択') as HTMLInputElement
     const csv = new File([
       '日付,摘要,摘要内容,支払い金額,預かり金額,差引残高,メモ,未資金化区分,入払区分\n' +
@@ -3716,6 +3759,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     fireEvent.change(input, { target: { files: [new File(['Date,Description,Amount,Account\n2026/07/12,Valid,-1200,銀行\nnot-a-date,Rejected,-500,銀行'], 'mixed.csv', { type: 'text/csv' })] } })
     const selector = await screen.findByLabelText('mixed.csvの読み取りプロファイル')
@@ -3741,6 +3785,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     fireEvent.change(input, { target: { files: [new File(['%PDF-1.3 protected'], 'protected.pdf', { type: 'application/pdf' })] } })
     fireEvent.click(await screen.findByRole('button', { name: 'PDFを解析' }))
@@ -3789,6 +3834,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File(['%PDF scan'], 'two-pages.pdf', { type: 'application/pdf' })] } })
     fireEvent.click(await screen.findByRole('button', { name: 'PDFを解析' }))
     fireEvent.click(await screen.findByRole('button', { name: 'スキャンPDF OCR' }))
@@ -3828,6 +3874,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File(['%PDF SVF'], 'statement_202509.pdf', { type: 'application/pdf' })] } })
     fireEvent.click(await screen.findByRole('button', { name: 'PDFを解析' }))
 
@@ -3870,6 +3917,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File(['%PDF SVF'], 'statement_mismatch.pdf', { type: 'application/pdf' })] } })
     fireEvent.click(await screen.findByRole('button', { name: 'PDFを解析' }))
 
@@ -3889,6 +3937,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, {
       target: { files: [new File([mediaType === 'application/pdf' ? '%PDF receipt' : new Uint8Array([1, 2, 3])], filename, { type: mediaType })] },
     })
@@ -3912,6 +3961,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File(['%PDF SVF'], 'statement_202509.pdf', { type: 'application/pdf' })] } })
     fireEvent.click(await screen.findByRole('button', { name: 'PDFを解析' }))
 
@@ -3933,6 +3983,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File(['%PDF protected scan'], 'protected-scan.pdf', { type: 'application/pdf' })] } })
     fireEvent.click(await screen.findByRole('button', { name: 'PDFを解析' }))
     fireEvent.click(await screen.findByRole('button', { name: 'スキャンPDF OCR' }))
@@ -3958,6 +4009,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
     fireEvent.change(input, { target: { files: [new File([new Uint8Array([1, 2, 3])], 'receipt.png', { type: 'image/png' })] } })
     fireEvent.click(await screen.findByRole('button', { name: '画像OCR' }))
@@ -3979,6 +4031,7 @@ describe('KakeFlow desktop read models', () => {
     const { container } = render(<App />)
     await screen.findByText('生協')
     fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    fireEvent.click(await screen.findByRole('button', { name: '一件ずつ確認して取り込む' }))
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, {
       target: { files: [new File([new Uint8Array([1, 2, 3])], 'receipt-without-date.png', { type: 'image/png' })] },
     })
@@ -4028,6 +4081,7 @@ describe('KakeFlow desktop read models', () => {
     expect(accountNames).not.toEqual(expect.arrayContaining(['銀行', 'その他']))
 
     fireEvent.click(screen.getByRole('button', { name: 'Nhập dữ liệu' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem từng khoản trước khi thêm' }))
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, {
       target: { files: [new File([new Uint8Array([1, 2, 3])], 'receipt.png', { type: 'image/png' })] },
     })
