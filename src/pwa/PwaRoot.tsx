@@ -32,6 +32,7 @@ import { recordBackupExport } from './backupReminder'
 import { SimpleShell, type PwaPage } from './SimpleShell'
 import { isPwaClientOperationSuperseded, usePwaClient } from './usePwaClient'
 import '../features/simple/simpleMode.css'
+import '../features/simple/friendly.css'
 import './simple-tokens.css'
 import './pwa.css'
 

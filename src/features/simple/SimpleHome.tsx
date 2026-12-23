@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type TouchEvent } from 'react'
+import { useEffect, useId, useRef, useState, type TouchEvent, type ReactNode } from 'react'
+import { CategoryIcon } from './categoryLook'
 import { goalPace } from '../../domain/goalPace'
 import { localize, useI18n } from '../../i18n'
 import { formatMonthLabel } from '../../monthLabel'
@@ -32,6 +33,8 @@ interface SimpleHomeProps {
   readonly onOpenImport?: () => void
   /** Opens the shop-by-shop filing of payments that have no real category yet. */
   readonly onTidy?: () => void
+  /** Spending per person, when the household has more than one. */
+  readonly familyCard?: ReactNode
   /** Total spent between two dates (inclusive); enables the Monday/Tuesday last-week digest. */
   readonly weekExpenseTotal?: (from: string, to: string) => Promise<number>
   /** The ledger client: the desktop app passes its platform client, the PWA its own adapter. */
@@ -48,7 +51,7 @@ type LoadState =
  * goal and at most one category that needs attention. Always reads the whole
  * household on the accrual basis.
  */
-export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, monthArrows = true, onOpenImport, onTidy, weekExpenseTotal, client }: SimpleHomeProps) {
+export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, monthArrows = true, onOpenImport, onTidy, familyCard, weekExpenseTotal, client }: SimpleHomeProps) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
   // The milestone each goal had when last shown in this session; a higher one after a save is celebrated.
@@ -113,6 +116,7 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
     {weekExpenseTotal && <WeeklyDigest weekExpenseTotal={weekExpenseTotal} revision={revision} />}
     <RemainingCard remaining={remaining} month={month} onSetLimit={onSetLimit} onGoToCurrentMonth={onGoToCurrentMonth} onOpenImport={onOpenImport} />
     {breakdown.categories.length > 0 && <BreakdownCard breakdown={breakdown} onTidy={onTidy} />}
+    {familyCard}
     {remaining.nearLimit && !remaining.mostOver && <NearLimit name={remaining.nearLimit.name} usedPercent={remaining.nearLimit.usedPercent} leftJpy={remaining.nearLimit.leftJpy} onOpenBudgets={onOpenBudgets} />}
     {remaining.mostOver && <NeedsAttention name={remaining.mostOver.name} overJpy={remaining.mostOver.overJpy} onOpenBudgets={onOpenBudgets} />}
     {goal
@@ -134,7 +138,7 @@ function BreakdownCard({ breakdown, onTidy }: { readonly breakdown: SpendingBrea
   return <section className="simple-card simple-breakdown" aria-labelledby={`${id}-title`}>
     <h2 id={`${id}-title`} className="simple-card-label">{localize("何に使ったか")}</h2>
     <ul>{shown.map((row) => <li key={row.id}>
-      <span>{localize(row.name)}</span><strong>{yen(row.amountJpy)}</strong><small>{row.ratio < 0.01 ? '<1%' : percent(row.ratio)}</small>
+      <CategoryIcon name={row.name} /><span>{localize(row.name)}</span><strong>{yen(row.amountJpy)}</strong><small>{row.ratio < 0.01 ? '<1%' : percent(row.ratio)}</small>
       <i aria-hidden="true"><b style={{ width: percent(row.ratio) }} /></i>
     </li>)}</ul>
     {rest > 0 && <p className="simple-note"><span>{localize("そのほかのカテゴリー")}</span> <strong>{yen(rest)}</strong></p>}

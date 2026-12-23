@@ -21,20 +21,22 @@ export interface NewGoalInput {
 interface GoalsPanelProps {
   readonly goals: readonly SavingsGoalDto[]
   readonly onCreate: (input: NewGoalInput) => Promise<void>
+  /** For a page that already greets a household without goals. */
+  readonly hideEmpty?: boolean
   readonly onUpdateSaved: (goalId: string, savedJpy: number) => Promise<void>
 }
 
 /** Simple-mode savings goals: every goal with its pace and saved amount, and a form for a new goal. Props only. */
-export function GoalsPanel({ goals, onCreate, onUpdateSaved }: GoalsPanelProps) {
+export function GoalsPanel({ goals, onCreate, onUpdateSaved, hideEmpty = false }: GoalsPanelProps) {
   const id = useId()
   return <div className="simple-goals-panel">
-    <section className="simple-goals-list" aria-labelledby={`${id}-title`}>
+    {!(hideEmpty && goals.length === 0) && <section className="simple-goals-list" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="simple-panel-title">{localize("貯蓄の目標の一覧")}</h2>
       {/* Keyed by id only: the reload after an update keeps the card, so keyboard focus stays on it. */}
       {goals.length === 0
         ? <p className="simple-note">{localize("まだ目標がありません")}</p>
         : goals.map((goal) => <GoalItem key={goal.id} goal={goal} onUpdateSaved={onUpdateSaved} />)}
-    </section>
+    </section>}
     <NewGoalForm onCreate={onCreate} />
   </div>
 }
@@ -91,6 +93,9 @@ function GoalItem({ goal, onUpdateSaved }: { readonly goal: SavingsGoalDto; read
   </section>
 }
 
+const GOAL_IDEAS = ['✈️', '🎓', '🛟', '🏠'] as const
+const ideaLabel = (idea: (typeof GOAL_IDEAS)[number]) => idea === '✈️' ? localize("家族の旅行") : idea === '🎓' ? localize("学びの資金") : idea === '🛟' ? localize("もしものときの備え") : localize("住まいの資金")
+
 type NewGoalError = 'name' | 'target' | 'date' | 'failed'
 
 function NewGoalForm({ onCreate }: { readonly onCreate: GoalsPanelProps['onCreate'] }) {
@@ -126,6 +131,7 @@ function NewGoalForm({ onCreate }: { readonly onCreate: GoalsPanelProps['onCreat
 
   return <form className="simple-card simple-add-form" aria-labelledby={`${id}-title`} noValidate onSubmit={(event) => { void create(event) }}>
     <h2 id={`${id}-title`} className="simple-panel-title">{localize("新しい目標を作る")}</h2>
+    <div className="simple-choices" role="group" aria-label={localize("よくある目標")}>{GOAL_IDEAS.map((idea) => { const label = ideaLabel(idea); return <button key={idea} type="button" aria-pressed={name === label} onClick={() => { setName(label); setError(null) }}>{idea} {label}</button> })}</div>
     <label className="simple-field">
       <span>{localize("目標の名前")}</span>
       <input type="text" autoComplete="off" maxLength={NAME_MAX_LENGTH} value={name} aria-invalid={error === 'name'} onChange={(event) => { setName(event.target.value); setError(null) }} />
