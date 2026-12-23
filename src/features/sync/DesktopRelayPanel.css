@@ -1,6 +1,6 @@
 .desktop-relay { display: grid; gap: 14px; }
 .relay-state { align-self: start; padding: 5px 9px; border-radius: 999px; font-size: 11px; }
-.relay-state-CONNECTED { color: #315a3d; background: #e5f1e7; }
+.relay-state-CONNECTED { color: #315a3d; background: #eef1f8; }
 .relay-state-DEGRADED { color: #855d22; background: #fff0d5; }
 .relay-state-NOT_CONFIGURED,.relay-state-loading { color: var(--muted); background: var(--soft); }
 .relay-boundary,.relay-warning,.relay-notice { margin: 0; padding: 10px 12px; border-radius: 8px; color: var(--muted); background: var(--soft); font-size: 11px; line-height: 1.55; }

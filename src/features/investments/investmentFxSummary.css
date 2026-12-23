@@ -4,7 +4,7 @@
 .investment-fx-notice strong { color: #805a24; font-size: 12px; }
 .investment-fx-notice span { color: var(--muted); font-size: 11px; }
 .investment-fx-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
-.investment-fx-kpis article { display: grid; gap: 4px; padding: 12px; border-radius: 9px; background: #f4f7f1; }
+.investment-fx-kpis article { display: grid; gap: 4px; padding: 12px; border-radius: 9px; background: #f4f7fe; }
 .investment-fx-kpis span,.investment-fx-kpis small { color: var(--muted); font-size: 10px; }
 .investment-fx-kpis strong { font-size: 12px; }
 .investment-fx-native { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }

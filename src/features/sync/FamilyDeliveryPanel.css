@@ -1,7 +1,7 @@
 .family-delivery { display: grid; gap: 16px; }
 .family-delivery .panel-head p,.family-delivery p,.family-delivery label,.family-delivery button,.family-delivery dt,.family-delivery dd,.family-delivery small { font-size: 12px; line-height: 1.5; }
 .family-delivery-state,.family-inbound-state,.family-delivery-member span { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 9px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 700; }
-.family-delivery-state.state-CONNECTED,.membership-ACTIVE { color: #315a3d !important; background: #e5f1e7 !important; }
+.family-delivery-state.state-CONNECTED,.membership-ACTIVE { color: #315a3d !important; background: #eef1f8 !important; }
 .family-delivery-state.state-AUTH_EXPIRED,.family-delivery-state.state-NETWORK_UNAVAILABLE,.membership-INVITED { color: #805a24 !important; background: #fff0d5 !important; }
 .family-delivery-state.state-MEMBERSHIP_REVOKED,.membership-REVOKED,.membership-ARCHIVED_BLOCKED { color: #7b3535 !important; background: #f8e7e7 !important; }
 .family-delivery-boundary,.family-withheld,.family-revocation-warning,.family-delivery-notice,.family-delivery-error { margin: 0; padding: 12px 14px; border-radius: 9px; background: var(--soft); color: var(--muted); }
@@ -21,7 +21,7 @@
 .family-background-section { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
 .family-background-section .family-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .family-background-section .family-section-head b { flex: 0 0 auto; border-radius: 999px; padding: 5px 9px; font-size: 11px; }
-.background-enabled { color: #315a3d; background: #e5f1e7; }
+.background-enabled { color: #315a3d; background: #eef1f8; }
 .background-disabled { color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
 .family-background-credential { margin: 0; color: var(--muted); }
 .family-background-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
@@ -43,7 +43,7 @@
 .family-partition.blocked { background: var(--soft); cursor: not-allowed; }
 .family-partition-title { align-items: center; display: flex !important; flex-wrap: wrap; justify-content: space-between; gap: 8px !important; }
 .family-coverage-state { border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .04em; padding: 3px 7px; }
-.coverage-COMPLETE { background: #e5f1e7; color: #315a3d; }
+.coverage-COMPLETE { background: #eef1f8; color: #315a3d; }
 .coverage-PARTIAL { background: #fff0d5; color: #805a24; }
 .family-domain-counts { display: flex !important; flex-wrap: wrap; gap: 6px !important; margin-top: 5px; }
 .family-domain-counts span { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 700; padding: 3px 7px; }

@@ -254,7 +254,7 @@ html[data-theme='dark'] .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
 }
 .simple-streak-cheer { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, #f2a33a 20%, var(--surface)); color: var(--text); font-size: 12px; font-weight: 700; }
 
-/* Kake-chan: the piggy-bank mascot on the Simple home */
+/* Kake-chan: the cat mascot on the Simple home */
 .kake-chan { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .kake-chan-face { width: 58px; height: 51px; flex: 0 0 auto; transform-origin: 50% 100%; animation: kake-bob 3s ease-in-out infinite; }
 .kake-chan-worried .kake-chan-face { animation: kake-wobble 2.6s ease-in-out infinite; }

@@ -1,17 +1,17 @@
 /* Canonical KakeFlow theme tokens and application shell. Loaded after styles.css. */
 :root {
   /* Blue palette shared with thangldw.github.io (see docs/DESIGN.md, "App palette"). */
-  --canvas: #faf8f5;
+  --canvas: #f2f5fb;
   --surface: #ffffff;
-  --surface2: #f4f2ee;
+  --surface2: #e9eef7;
   --text: #1d2233;
   --text2: #4b5162;
-  --hairline: #e4e0d8;
-  --divider: #cfcac0;
+  --hairline: #d5ddeb;
+  --divider: #b5c0d5;
   --brand: #3f57d1;
   --primary: #3f57d1;
   --primary-fg: #fff;
-  --navsel: #eef0fc;
+  --navsel: #e3e9fd;
   --income: #2e7d46;
   --asset: #2e7d46;
   --ok: #2e7d46;
@@ -26,8 +26,8 @@
   --err-bg: #fcf2f2;
   --info: #2f6aa3;
   --info-bg: #f4f9ff;
-  --chip: #f4f2ee;
-  --mono-bg: #f6f4f0;
+  --chip: #e9eef7;
+  --mono-bg: #edf1f9;
   --ink: var(--text);
   --muted: var(--text2);
   --line: var(--hairline);

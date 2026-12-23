@@ -52,7 +52,7 @@ export default defineConfig({
         start_url: '/kakeflow/app/',
         scope: '/kakeflow/app/',
         display: 'standalone',
-        background_color: '#f4f1e9',
+        background_color: '#f2f5fb',
         theme_color: '#3f57d1',
         categories: ['finance', 'productivity'],
         icons: [

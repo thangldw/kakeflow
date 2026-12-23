@@ -5,12 +5,12 @@
    switch and the overview's mode switch), so the classic screens keep their look. Light by default; dark only in the
    Simple shell (the classic PWA screens are light-only). */
 :is(.pwa-shell--simple, .pwa-mode-panel, .pwa-auth-card) {
-  --bg: #faf8f5;
+  --bg: #f2f5fb;
   --surface: #ffffff;
-  --surface2: #f4f2ee;
+  --surface2: #e9eef7;
   --text: #1d2233;
   --text2: #4b5162;
-  --hairline: #e4e0d8;
+  --hairline: #d5ddeb;
   --brand: #3f57d1;
   --primary: #3f57d1;
   --primary-strong: #3246b2;
@@ -18,7 +18,7 @@
   --err: #b04a4a;
   --err-bg: #fcf2f2;
   --chip: #f0f2fd;
-  --ok: #2e7d46; --warn: #8f6512; --warn-bg: #fefaea; --info-bg: #f4f9ff; --navsel: #eef0fc; --divider: #cfcac0;
+  --ok: #2e7d46; --warn: #8f6512; --warn-bg: #fefaea; --info-bg: #f4f9ff; --navsel: #e3e9fd; --divider: #b5c0d5;
   --info-line: #d6e6f7; --warn-line: #f3e5b5; --err-line: #f4dada;
 }
 
