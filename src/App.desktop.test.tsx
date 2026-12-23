@@ -3988,6 +3988,25 @@ describe('KakeFlow desktop read models', () => {
     expect(desktop.startImport).not.toHaveBeenCalled()
   })
 
+  it('keeps Full settings to a few closed rows with one editor per account', async () => {
+    render(<App />)
+    await screen.findByText('生協')
+    fireEvent.click(screen.getByRole('button', { name: '設定' }))
+    const rows = [...document.querySelectorAll<HTMLDetailsElement>('.workspace-content > details')]
+    expect(rows.map((row) => [row.querySelector('summary strong')?.textContent, row.open])).toEqual([['口座・カテゴリー', false], ['バックアップ', false], ['書類と書き出し', false], ['外部サービスとファイル', false], ['アプリの更新', false]])
+    expect(document.querySelectorAll('.workspace-content > section')).toHaveLength(1)
+    expect([...document.querySelectorAll<HTMLDetailsElement>('.account-row')].some((row) => row.open)).toBe(false)
+
+    const bank = screen.getByLabelText('銀行の口座名')
+    const row = within(bank.closest('details')!)
+    expect(row.getByRole('button', { name: '保存' })).toBeDisabled()
+    desktop.updateAccountOwnership.mockClear()
+    fireEvent.change(bank, { target: { value: '生活費の銀行' } })
+    fireEvent.click(row.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(desktop.renameAccount).toHaveBeenCalledWith({ householdId: 'family', accountId: 'family-bank', name: '生活費の銀行' }))
+    expect(desktop.updateAccountOwnership).not.toHaveBeenCalled()
+  })
+
   it('creates a household-owned account from settings', async () => {
     render(<App />)
     await screen.findByText('生協')
@@ -4005,7 +4024,7 @@ describe('KakeFlow desktop read models', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tiếng Việt' }))
 
     const accountNames = Array.from(container.querySelectorAll<HTMLInputElement>('.account-editor > input'), (input) => input.value)
-    expect(accountNames).toEqual(expect.arrayContaining(['Ngân hàng', 'Khác', 'Thu nhập', 'Thẻ tín dụng']))
+    expect(accountNames).toEqual(expect.arrayContaining(['Ngân hàng', 'Khác', 'Thu nhập', 'Thẻ']))
     expect(accountNames).not.toEqual(expect.arrayContaining(['銀行', 'その他']))
 
     fireEvent.click(screen.getByRole('button', { name: 'Nhập dữ liệu' }))
@@ -4058,7 +4077,7 @@ describe('KakeFlow desktop read models', () => {
     fireEvent.change(owner, { target: { value: 'HOUSEHOLD' } })
     expect(visibility).toBeDisabled()
     expect(visibility).toHaveValue('SHARED')
-    fireEvent.click(screen.getAllByRole('button', { name: '区分を保存' })[0])
+    fireEvent.click(within(owner.closest('details')!).getByRole('button', { name: '保存' }))
     await waitFor(() => expect(desktop.updateAccountOwnership).toHaveBeenCalledWith({ householdId: 'family', accountId: 'family-bank', ownershipKind: 'HOUSEHOLD', ownerMemberId: null, visibility: 'SHARED' }))
 
     fireEvent.change(screen.getByLabelText('新しい口座名'), { target: { value: '太郎の財布' } })

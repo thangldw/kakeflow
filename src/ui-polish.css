@@ -340,8 +340,27 @@ html[data-density='compact'] .panel { padding-top: 10px; padding-bottom: 10px; }
   .workspace-content:has(> .preferences-panel) > :not(.page-header):not(.account-settings):not(.preferences-panel) { grid-column: 1; }
 }
 
-.account-settings,.account-list,.account-editor { min-width: 0; }
-.account-editor input,.account-editor select { min-width: 0; width: 100%; }
+.account-settings { display: grid; gap: 18px; min-width: 0; }
+.account-settings > section { display: grid; gap: 10px; min-width: 0; }
+.account-settings h3 { margin: 0; font-size: 14px; font-weight: 700; }
+.account-list { display: grid; grid-template-columns: repeat(auto-fill,minmax(210px,1fr)); gap: 8px; }
+.account-row { min-width: 0; border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface); }
+.account-row[open] { grid-column: 1 / -1; }
+.account-row > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px 6px 8px; cursor: pointer; list-style: none; }
+.account-row > summary::-webkit-details-marker { display: none; }
+.account-row > summary > span:not(.cat-icon) { display: grid; min-width: 0; }
+.account-row > summary strong { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.account-row > summary small { color: var(--text2); font-size: 11px; }
+.account-row > summary > svg { flex: none; margin-left: auto; color: var(--text2); }
+.account-row[open] > summary > svg { transform: rotate(180deg); }
+.account-row .cat-icon { width: 28px; height: 28px; border-radius: 8px; }
+.account-row .cat-icon svg { width: 16px; height: 16px; }
+.account-editor { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 4px 12px 12px; }
+.account-editor > span { flex-basis: 100%; color: var(--text2); font-size: 12px; }
+.account-editor > input { flex: 1 1 200px; }
+.account-editor label { display: grid; flex: 0 1 160px; gap: 4px; color: var(--text2); font-size: 12px; }
+.account-editor input,.account-editor select { min-width: 0; min-height: 36px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
+.account-editor-actions { display: flex; gap: 8px; }
 
 @media (max-width: 1060px) {
   .transaction-ledger,.table-panel { overflow-x: auto; }

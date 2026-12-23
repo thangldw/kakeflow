@@ -3620,5 +3620,14 @@
   "の目標期限": ": goal due",
   "のカード支払い分が不足": ": not enough for card payments",
   "Resolve failed imports": "Resolve failed imports",
-  "Review imported transactions": "Review imported transactions"
+  "Review imported transactions": "Review imported transactions",
+  "保存したファイルの内容に戻す": "Go back to a file you saved",
+  "点検": "Checks",
+  "バックアップと帳簿に問題がないか確かめる": "Make sure the backups and the books are sound",
+  "アプリの更新、外部サービス、書き出し": "App updates, external services, exports",
+  "書類と書き出し": "Documents and exports",
+  "収支のまとめ、緊急時シート、台帳の書き出し": "Income summary, emergency sheet, ledger export",
+  "外部サービスとファイル": "Services and files",
+  "Google Drive、Gmail、iCloud、CSVの読み取り設定": "Google Drive, Gmail, iCloud, reading CSV files",
+  "新しいバージョンを確認する": "Look for a newer version"
 }
