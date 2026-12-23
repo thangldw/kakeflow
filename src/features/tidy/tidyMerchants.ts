@@ -17,11 +17,17 @@ const SPENDING_TYPES = ['EXPENSE', 'CARD_PURCHASE', 'REFUND']
 const PAGE_SIZE = 100
 const MAX_PAGES = 200
 
-/** Every posted row of the household, read page by page. */
-export async function loadAllRows(query: (request: TransactionPageRequestDto) => Promise<TransactionPageDto>, householdId: string): Promise<readonly TransactionRowDto[]> {
+/** First and last day of a `YYYY-MM` month. */
+export function monthRange(month: string): { readonly fromDate: string; readonly toDate: string } {
+  const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
+  return { fromDate: `${month}-01`, toDate: `${month}-${String(last).padStart(2, '0')}` }
+}
+
+/** Every posted row of the household (optionally within some dates), read page by page. */
+export async function loadAllRows(query: (request: TransactionPageRequestDto) => Promise<TransactionPageDto>, householdId: string, range: { readonly fromDate?: string; readonly toDate?: string } = {}): Promise<readonly TransactionRowDto[]> {
   const rows: TransactionRowDto[] = []
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const result = await query({ householdId, attributionScope: { kind: 'ALL' }, accountingBasis: 'ACCRUAL', page, pageSize: PAGE_SIZE })
+    const result = await query({ householdId, attributionScope: { kind: 'ALL' }, accountingBasis: 'ACCRUAL', ...range, page, pageSize: PAGE_SIZE })
     rows.push(...result.items)
     if (page >= result.totalPages) break
   }

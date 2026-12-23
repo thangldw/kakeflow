@@ -1,0 +1,118 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ComponentProps } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import type { AccountDto, HouseholdMemberDto, SavingsGoalDto, TransactionRowDto } from '../../../platform/types'
+import { FamilyCard } from './FamilyCard'
+import { SimpleBudget } from './SimpleBudget'
+import { SimpleLedger } from './SimpleLedger'
+import { SimpleSavings } from './SimpleSavings'
+
+const account = (id: string, name: string) => ({ id, name, accountKind: 'EXPENSE', accountSubtype: 'OTHER' }) as unknown as AccountDto
+const accounts = [account('food', '食費'), account('daily', '日用品'), account('h-other-expense', 'その他')]
+const member = (id: string, displayName: string) => ({ id, displayName, status: 'ACTIVE' }) as unknown as HouseholdMemberDto
+const row = (id: string, occurredOn: string, payee: string, amountJpy: number, categoryAccountId = 'food', transactionType = 'EXPENSE') => ({
+  id, occurredOn, payee, description: null, amountJpy, transactionType, categoryAccountId, categoryName: accounts.find((item) => item.id === categoryAccountId)?.name ?? null, attributedMemberId: null, attributedMemberName: null,
+}) as unknown as TransactionRowDto
+
+describe('SimpleLedger', () => {
+  const ROWS = [row('1', '2026-12-02', '八百屋', 500), row('2', '2026-12-02', '八百屋', 700), row('3', '2026-12-01', '謎の店', 900, 'h-other-expense'), row('4', '2026-12-01', '返品の店', 300, 'daily', 'REFUND'), row('5', '2026-12-01', 'チャージ', 1000, 'food', 'TRANSFER')]
+  const setup = (over: Partial<ComponentProps<typeof SimpleLedger>> = {}) => {
+    const props = { month: '2026-12', revision: 0, accounts, members: [member('m', 'Primary member')], loadRows: vi.fn().mockResolvedValue(ROWS), setCategory: vi.fn().mockResolvedValue({ updated: 1, skipped: 0 }), setMember: vi.fn().mockResolvedValue({ updated: 1, skipped: 0 }), onChanged: vi.fn(), onAdd: vi.fn(), onImport: vi.fn(), onTidy: vi.fn(), onOpenFamily: vi.fn(), onOpenDetailed: vi.fn(), ...over }
+    render(<SimpleLedger {...props} />)
+    return props
+  }
+  it('groups by day, newest first, with a total only where it adds something', async () => {
+    setup()
+    const days = await screen.findAllByRole('region')
+    expect(days).toHaveLength(2)
+    expect(within(days[0]).getByText('¥1,200')).toBeInTheDocument()
+    expect(within(days[1]).getByText('+¥300')).toBeInTheDocument()
+    expect(within(days[1]).getByRole('button', { name: /チャージ/ })).toBeDisabled()
+  })
+  it('files every payment to the shop this month in two taps, or only one when asked', async () => {
+    const { setCategory, onChanged } = setup()
+    fireEvent.click((await screen.findAllByRole('button', { name: /八百屋/ }))[0])
+    fireEvent.click(screen.getByRole('button', { name: '日用品' }))
+    await waitFor(() => expect(setCategory).toHaveBeenCalledWith(['1', '2'], 'daily'))
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    fireEvent.click((await screen.findAllByRole('button', { name: /八百屋/ }))[0])
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: '日用品' }))
+    await waitFor(() => expect(setCategory).toHaveBeenLastCalledWith(['1'], 'daily'))
+  })
+  it('says whose payment it is, and reports a refused change', async () => {
+    const { setMember } = setup({ setMember: vi.fn().mockResolvedValue({ updated: 0, skipped: 1 }) })
+    fireEvent.click(await screen.findByRole('button', { name: /謎の店/ }))
+    fireEvent.click(screen.getByRole('button', { name: /わたし/ }))
+    expect(setMember).toHaveBeenCalledWith('3', 'm')
+    expect(await screen.findByRole('alert')).toHaveTextContent('変更できませんでした')
+  })
+  it('searches and narrows to payments without a category', async () => {
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: /未分類だけ/ }))
+    expect(screen.queryByText('八百屋')).not.toBeInTheDocument()
+    expect(screen.getByText('謎の店')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })
+    expect(screen.getByText('見つかりませんでした')).toBeInTheDocument()
+  })
+})
+
+describe('SimpleBudget', () => {
+  const client = (budgets: Record<string, { categoryAccountId: string; budgetJpy: number }[]>) => {
+    const store = { ...budgets }
+    return {
+      listBudgets: vi.fn(async (_household: string, month: string) => (store[month] ?? []).map((item) => ({ householdId: 'h', month, categoryName: item.categoryAccountId, actualJpy: 0, remainingJpy: 0, ...item }))),
+      queryDashboard: vi.fn(async ({ month }: { month: string }) => ({ expenseJpy: 9_000, incomeJpy: 0, expenseCategories: month === '2026-12' ? [{ accountId: 'food', name: '食費', amountJpy: 9_000 }] : [{ accountId: 'food', name: '食費', amountJpy: 29_500 }] })),
+      upsertBudget: vi.fn(async (input: { month: string; categoryAccountId: string; budgetJpy: number }) => { store[input.month] = [...(store[input.month] ?? []).filter((item) => item.categoryAccountId !== input.categoryAccountId), input]; return input }),
+      copyBudgets: vi.fn(async ({ fromMonth, toMonth }: { fromMonth: string; toMonth: string }) => { store[toMonth] = store[fromMonth]; return [] }),
+    }
+  }
+  const show = (fake: ReturnType<typeof client>) => render(<SimpleBudget householdId="h" month="2026-12" revision={0} accounts={accounts} client={fake as never} onChanged={vi.fn()} />)
+  it('starts from the last three months in one tap', async () => {
+    const fake = client({})
+    show(fake)
+    fireEvent.click(await screen.findByRole('button', { name: /この予算ではじめる/ }))
+    expect(await screen.findByText('¥9,000 / ¥30,000')).toBeInTheDocument()
+    expect(fake.upsertBudget).toHaveBeenCalledWith({ householdId: 'h', month: '2026-12', categoryAccountId: 'food', budgetJpy: 30_000 })
+    expect(fake.copyBudgets).not.toHaveBeenCalled()
+  })
+  it('keeps the carried-over budgets when one is changed', async () => {
+    const fake = client({ '2026-11': [{ categoryAccountId: 'food', budgetJpy: 10_000 }, { categoryAccountId: 'daily', budgetJpy: 5_000 }] })
+    show(fake)
+    fireEvent.click(await screen.findByRole('button', { name: /食費/ }))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '20000' } })
+    fireEvent.click(screen.getByRole('button', { name: '予算を保存する' }))
+    expect(await screen.findByText('¥9,000 / ¥20,000')).toBeInTheDocument()
+    expect(fake.copyBudgets).toHaveBeenCalledWith({ householdId: 'h', fromMonth: '2026-11', toMonth: '2026-12' })
+    expect(screen.getByText('¥0 / ¥5,000')).toBeInTheDocument()
+  })
+})
+
+describe('SimpleSavings', () => {
+  it('completes a goal when its target is reached and leaves a paused one paused', async () => {
+    const goal = (id: string, status: SavingsGoalDto['status']) => ({ id, householdId: 'h', name: id, targetJpy: 1000, savedJpy: 0, targetDate: '2027-12-31', status, createdAt: '', updatedAt: '' }) as SavingsGoalDto
+    const updateSavingsGoal = vi.fn().mockResolvedValue({})
+    render(<SimpleSavings householdId="h" revision={0} onChanged={vi.fn()} client={{ listSavingsGoals: vi.fn().mockResolvedValue([goal('trip', 'ACTIVE'), goal('car', 'PAUSED')]), createSavingsGoal: vi.fn(), updateSavingsGoal }} />)
+    for (const [name, status] of [['trip', 'COMPLETED'], ['car', 'PAUSED']]) {
+      const card = (await screen.findByRole('heading', { name })).closest('section')!
+      fireEvent.change(within(card).getByRole('textbox'), { target: { value: '1000' } })
+      fireEvent.click(within(card).getByRole('button'))
+      await waitFor(() => expect(updateSavingsGoal).toHaveBeenLastCalledWith(expect.objectContaining({ id: name, savedJpy: 1000, status })))
+    }
+  })
+})
+
+describe('FamilyCard', () => {
+  const client = { queryDashboard: vi.fn(async ({ attributionScope }: { attributionScope: { kind: string; memberId?: string } }) => ({ expenseJpy: attributionScope.kind === 'ALL' ? 10_000 : attributionScope.memberId === 'a' ? 3_000 : 0 })) }
+  it('splits the month between the people and the whole family', async () => {
+    render(<FamilyCard householdId="h" month="2026-12" revision={0} members={[member('a', 'はな'), member('b', 'けん')]} client={client as never} />)
+    const items = within(await screen.findByRole('region', { name: 'だれが使ったか' })).getAllByRole('listitem').map((item) => item.textContent)
+    expect(items).toEqual(['🙂はな¥3,000', '🙂けん¥0', '🏡家族みんな¥7,000'])
+  })
+  it('asks for nothing in a household of one', () => {
+    client.queryDashboard.mockClear()
+    const { container } = render(<FamilyCard householdId="h" month="2026-12" revision={0} members={[member('a', 'はな')]} client={client as never} />)
+    expect(container).toBeEmptyDOMElement()
+    expect(client.queryDashboard).not.toHaveBeenCalled()
+  })
+})

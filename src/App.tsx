@@ -177,8 +177,13 @@ import type { ReviewInboxRows } from './features/connectors/connectorBindingMode
 import type { ConnectorBindingDto, ConnectorRefreshBatchProgressDto, ConnectorSummaryDto, ConfigurationDestinationDto } from './platform/types'
 
 import { FOLD_REVIEWS_ABOVE, ImportBatchToolbar, REVIEW_ROWS_PER_STEP, type ImportReviewHandle } from './features/import/ImportBatchToolbar'
+import { changeTransactions } from './features/transactions/ledgerEdits'
+import { FamilyCard } from './features/simple/pages/FamilyCard'
+import { SimpleBudget } from './features/simple/pages/SimpleBudget'
+import { SimpleLedger } from './features/simple/pages/SimpleLedger'
+import { SimpleSavings } from './features/simple/pages/SimpleSavings'
 import { TidyPanel } from './features/tidy/TidyPanel'
-import { loadAllRows } from './features/tidy/tidyMerchants'
+import { loadAllRows, monthRange } from './features/tidy/tidyMerchants'
 import { BudgetSuggestionPanel } from './features/budgets/BudgetSuggestionPanel'
 import { suggestBudgets } from './features/budgets/budgetSuggestions'
 import { loadRememberedImportAccounts, rememberImportAccount } from './features/import/rememberedImportAccounts'
@@ -426,9 +431,9 @@ function DesktopTitleBar({ householdName }: { householdName: string }) {
   </div>
 }
 
-function Topbar({ page, openMenu, onGlobalSearch, onManualEntry, onImport, month, setMonth, accountGroups, accountGroupId, setAccountGroupId, attributionScope, setAttributionScope, members, showAccountScope, showBasis, basis, setBasis, simple = false }: { page: PageId; openMenu: () => void; onGlobalSearch: (query: string) => void; onManualEntry: () => void; onImport: () => void; month: string; setMonth: (month: string) => void; accountGroups: readonly AccountGroupDto[]; accountGroupId: string | null; setAccountGroupId: (groupId: string | null) => void; attributionScope: AttributionScopeDto; setAttributionScope: (scope: AttributionScopeDto) => void; members: readonly HouseholdMemberDto[]; showAccountScope: boolean; showBasis: boolean; basis: WorkspaceBasis; setBasis: (basis: WorkspaceBasis) => void; simple?: boolean }) {
+function Topbar({ page, openMenu, onGlobalSearch, onManualEntry, onImport, month, setMonth, accountGroups, accountGroupId, setAccountGroupId, attributionScope, setAttributionScope, members, showAccountScope, showBasis, basis, setBasis, simple = false, simpleTitle }: { simpleTitle?: string; page: PageId; openMenu: () => void; onGlobalSearch: (query: string) => void; onManualEntry: () => void; onImport: () => void; month: string; setMonth: (month: string) => void; accountGroups: readonly AccountGroupDto[]; accountGroupId: string | null; setAccountGroupId: (groupId: string | null) => void; attributionScope: AttributionScopeDto; setAttributionScope: (scope: AttributionScopeDto) => void; members: readonly HouseholdMemberDto[]; showAccountScope: boolean; showBasis: boolean; basis: WorkspaceBasis; setBasis: (basis: WorkspaceBasis) => void; simple?: boolean }) {
   const { locale, localeCode, text } = useI18n()
-  const meta = pageMeta[page]
+  const meta = simpleTitle ? { ...pageMeta[page], title: simpleTitle } : pageMeta[page]
   const [openPopover, setOpenPopover] = useState<'scope' | 'period' | null>(null)
   const [pickerYear, setPickerYear] = useState(() => Number(month.slice(0, 4)))
   const controlsRef = useRef<HTMLDivElement>(null)
@@ -957,30 +962,6 @@ function TransactionDetailPanel({ detail, accounts, members, returnFocus, onClos
   return <div className="detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose() }}><section ref={dialogRef} className="transaction-detail-panel" role="dialog" aria-modal="true" aria-labelledby="transaction-detail-title" onKeyDown={handleKeyDown}><div className="panel-head"><div><p>{localize("取引詳細")}</p><h2 ref={headingRef} tabIndex={-1} id="transaction-detail-title">{detail.payee ?? detail.description ?? detail.id}</h2><span className={calculationTarget ? 'calculation-badge included' : 'calculation-badge excluded'}>{calculationTarget ? localize("計算対象") : localize("集計対象外")}</span></div><button className="icon-btn" aria-label={localize("取引詳細を閉じる")} disabled={busy} onClick={onClose}><X size={18} /></button></div>{transactionType === 'CARD_PAYMENT' && <aside className="card-payment-info"><Repeat2 size={16} /><span><strong>{localize("カード支払・振替")}</strong><small>{localize("支出ではありません — 購入時に計上済み")}</small></span></aside>}<div className="detail-fields"><label>{localize("取引日")}<input type="date" value={occurredOn} onChange={(event) => setOccurredOn(event.target.value)} /></label><label>{localize("取引種別")}<select value={transactionType} onChange={(event) => { setTransactionType(event.target.value as ManualTransactionTypeDto); setSplitOpen(false) }}>{['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PURCHASE', 'CARD_PAYMENT', 'REFUND', 'FEE', 'INTEREST', 'ADJUSTMENT'].map((type) => <option key={type} value={type}>{transactionTypeLabel(type, text)}</option>)}</select></label><label>{localize("支払先")}<input value={payee} onChange={(event) => setPayee(event.target.value)} /></label><label>{localize("メモ")}<input value={description} onChange={(event) => setDescription(event.target.value)} /></label></div><div className="family-assignment-fields"><fieldset><legend>{localize("家族内の帰属")}</legend><p>{localize("誰の支出・収入として集計するかを設定します。支払口座の所有者とは別です。")}</p><select aria-label={localize("取引の家族内の帰属")} value={attribution} onChange={(event) => setAttribution(event.target.value)}><option value="HOUSEHOLD">{localize("世帯共通")}</option>{assignmentMembers(detail.attributedMemberId).map((member) => <option key={member.id} value={member.id}>{member.displayName}{member.status === 'ARCHIVED' ? localize("（アーカイブ済み）") : ''}</option>)}</select></fieldset><fieldset><legend>{localize("表示区分")}</legend><p>{localize("「個人」もこの端末内の整理用ラベルであり、閲覧制限ではありません。")}</p><select aria-label={localize("取引の表示区分")} value={audience} onChange={(event) => setAudience(event.target.value)}><option value="SHARED">{localize("共有")}</option>{assignmentMembers(detail.audienceMemberId).map((member) => <option key={member.id} value={member.id}>{localize("個人・")}{member.displayName}{member.status === 'ARCHIVED' ? localize("（アーカイブ済み）") : ''}</option>)}</select></fieldset></div><label className="calculation-target-control"><input type="checkbox" checked={calculationTarget} onChange={(event) => setCalculationTarget(event.target.checked)} /><span><strong>{localize("家計の集計に含める")}</strong><small>{localize("オフにするとダッシュボード、予算、レポート、予測の集計から外れます。台帳の仕訳は削除されず、口座・カード残高も変わりません。")}</small></span></label><div className="detail-section-head"><div><h3>{localize("仕訳")}</h3><span>{localize("借方")} {yen(debitTotal)} {localize("/ 貸方")} {yen(creditTotal)}</span></div><div><button className="secondary-btn" disabled={ruleBusy} onClick={() => void applyBestRule()}>{ruleBusy ? localize("照合中…") : localize("分類ルールを適用")}</button>{splitShape && splitEntries.length > 0 && <button className="secondary-btn" aria-expanded={splitOpen} onClick={() => setSplitOpen((value) => !value)}>{localize("取引を分割…")}</button>}<button className="secondary-btn" onClick={() => setEntries((current) => [...current, { id: crypto.randomUUID(), accountId: '', side: 'DEBIT' as const, amountJpy: '' }])}>{localize("仕訳行を追加")}</button></div></div>{splitOpen && splitShape && <TransactionSplitEditor total={splitTotal} side={splitShape.side} categoryAccounts={splitCategoryAccounts} initialRows={splitEntries} onApply={applySplit} onCancel={() => setSplitOpen(false)} />}<div className="journal-editor">{entries.map((entry, index) => <div className="journal-line" key={entry.id}><select aria-label={localize(`仕訳${index + 1}の借貸`)} value={entry.side} onChange={(event) => updateEntry(index, { side: event.target.value as 'DEBIT' | 'CREDIT' })}><option value="DEBIT">{localize("借方")}</option><option value="CREDIT">{localize("貸方")}</option></select><select aria-label={localize(`仕訳${index + 1}の口座`)} value={entry.accountId} onChange={(event) => updateEntry(index, { accountId: event.target.value })}><option value="">{localize("口座を選択")}</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select><input aria-label={localize(`仕訳${index + 1}の金額`)} inputMode="numeric" value={entry.amountJpy} onChange={(event) => updateEntry(index, { amountJpy: event.target.value })} /><button className="text-btn" aria-label={localize(`仕訳${index + 1}を削除`)} disabled={entries.length <= 2} onClick={() => setEntries((current) => current.filter((_, currentIndex) => currentIndex !== index))}>{localize("削除")}</button></div>)}</div><CardStatementSourceFields records={sourceRecords} /><div className="evidence-list"><h3>{localize("原本・証跡")}</h3><p className="source-audience-help">{localize("原本自体の整理ラベルです。リンク先取引の帰属・表示区分とは別に管理します。")}</p>{detail.sourceEvidence.length === 0 ? <p>{localize("手動入力のため原本はありません。")}</p> : detail.sourceEvidence.map((evidence) => { const sourceAudience = sourceAudiences[evidence.sourceDocumentId] ?? (evidence.audienceMemberId ?? 'SHARED'); return <div className="source-evidence-item" key={evidence.sourceDocumentId + '-' + evidence.sourceRecordId}><button type="button" className={'source-evidence-button ' + (selectedSourceRecordId === evidence.sourceRecordId ? 'active' : '')} onClick={() => void showSourceRecord(evidence.sourceRecordId)}><FileCheck2 size={16} /><span><strong>{evidence.originalFilename}</strong><small>{sourceTypeLabel(evidence.sourceType, text)} {localize("・ 行")} {evidence.rowNumber} ・ {evidenceRoleLabel(evidence.evidenceRole, text)}</small><small>{localize("原本:")} {sourceAudience === 'SHARED' ? localize("共有") : localize("個人・") + (members.find((member) => member.id === sourceAudience)?.displayName ?? evidence.audienceMemberName ?? localize("メンバー"))}</small></span><em>{sourceBusy && selectedSourceRecordId === evidence.sourceRecordId ? localize("読込中…") : localize("原本行を表示")}</em></button><div className="source-audience-editor"><label>{localize("原本の表示区分")}<select aria-label={evidence.originalFilename + localize("の原本表示区分")} value={sourceAudience} onChange={(event) => setSourceAudiences((current) => ({ ...current, [evidence.sourceDocumentId]: event.target.value }))}><option value="SHARED">{localize("共有")}</option>{assignmentMembers(evidence.audienceMemberId).map((member) => <option key={member.id} value={member.id}>{localize("個人・")}{member.displayName}{member.status === 'ARCHIVED' ? localize("（アーカイブ済み）") : ''}</option>)}</select></label><button className="secondary-btn" aria-label={evidence.originalFilename + localize("の原本区分を保存")} disabled={sourceBusy} onClick={() => void updateSourceAudience(evidence.sourceDocumentId)}>{localize("原本区分を保存")}</button></div></div> })}</div>{selectedSource && (documentEvidence ? <DocumentEvidenceViewer evidence={documentEvidence} filename={selectedSourceFilename} pageImages={pageImages} pdfSource={selectedSourceEvidence?.mediaType === 'application/pdf' ? { householdId: detail.householdId, sourceDocumentId: selectedSourceEvidence.sourceDocumentId } : undefined} /> : <section className="source-record-viewer" aria-label={localize("原本レコード")}><div><strong>{evidenceRoleLabel(selectedSource.evidenceRole ?? 'PRIMARY', text)} {localize("・ 行")} {selectedSource.rowNumber}</strong><small>{localize("改変されていない取込時の値")}</small></div><pre>{formattedSourcePayload}</pre></section>)}{notice && <p role="status">{notice}</p>}<div className="detail-actions"><span>{detail.sourceEvidence.length > 0 ? localize("原本とのリンクを保持したまま修正します。") : localize("手動取引")}</span>{platformClient.runtime === 'tauri' && <button className="secondary-btn" disabled={busy} onClick={() => void saveDossier()}>{localize("証拠書類PDF")}</button>}<button className="secondary-btn" disabled={busy} onClick={onClose}>{localize("キャンセル")}</button><button className="primary-btn" disabled={busy || debitTotal !== creditTotal} onClick={() => void save()}>{busy ? localize("保存中…") : localize("変更を保存")}</button></div></section></div>
 }
 
-function updateInputFromDetail(detail: TransactionDetailDto, change: { readonly calculationTarget?: boolean; readonly categoryAccount?: AccountDto; readonly attributedMemberId?: string | null }): UpdatePostedTransactionInputDto {
-  const categoryShape = detail.transactionType === 'INCOME' || detail.transactionType === 'INTEREST'
-    ? { side: 'CREDIT' as const, kind: 'INCOME' }
-    : detail.transactionType === 'REFUND'
-      ? { side: 'CREDIT' as const, kind: 'EXPENSE' }
-      : detail.transactionType === 'EXPENSE' || detail.transactionType === 'CARD_PURCHASE' || detail.transactionType === 'FEE'
-        ? { side: 'DEBIT' as const, kind: 'EXPENSE' }
-        : null
-  if (change.categoryAccount && (!categoryShape || change.categoryAccount.accountKind !== categoryShape.kind)) throw new Error('CATEGORY_NOT_SUPPORTED')
-  const entries = detail.entries.map((entry) => change.categoryAccount && entry.side === categoryShape?.side && entry.accountKind === categoryShape.kind
-    ? { id: entry.id, accountId: change.categoryAccount.id, side: entry.side, amountJpy: entry.amountJpy }
-    : { id: entry.id, accountId: entry.accountId, side: entry.side, amountJpy: entry.amountJpy })
-  if (change.categoryAccount && !entries.some((entry, index) => entry.accountId === change.categoryAccount?.id && detail.entries[index]?.accountId !== entry.accountId)) throw new Error('CATEGORY_ENTRY_NOT_FOUND')
-  return {
-    householdId: detail.householdId, transactionId: detail.id, occurredOn: detail.occurredOn, postedOn: detail.postedOn,
-    transactionType: detail.transactionType, payee: detail.payee, description: detail.description,
-    calculationTarget: change.calculationTarget ?? detail.calculationTarget,
-    attributionKind: change.attributedMemberId === undefined ? detail.attributionKind : change.attributedMemberId === null ? 'HOUSEHOLD' : 'MEMBER',
-    attributedMemberId: change.attributedMemberId === undefined ? detail.attributedMemberId : change.attributedMemberId,
-    audienceVisibility: detail.audienceVisibility, audienceMemberId: detail.audienceMemberId,
-    entries,
-  }
-}
-
 function TransactionsPage({ householdId, accountGroupId, accountGroups, onAccountGroupChange, attributionScope, revision, month, basis, onBasisChange, accounts, members, onChanged, tidyRequest = 0 }: { tidyRequest?: number; householdId: string | null; accountGroupId: string | null; accountGroups: readonly AccountGroupDto[]; onAccountGroupChange: (groupId: string | null) => void; attributionScope: AttributionScopeDto; revision: number; month: string; basis: 'ACCRUAL' | 'CASH'; onBasisChange: (basis: 'ACCRUAL' | 'CASH') => void; accounts: readonly AccountDto[]; members: readonly HouseholdMemberDto[]; onChanged: () => void }) {
   const { text } = useI18n()
   const [query, setQuery] = useState('')
@@ -1144,17 +1125,8 @@ function TransactionsPage({ householdId, accountGroupId, accountGroups, onAccoun
   }
   const assignCategory = async (transactionIds: readonly string[], categoryAccountId: string, onProgress: (done: number) => void) => {
     const categoryAccount = accounts.find((account) => account.id === categoryAccountId)
-    let updated = 0, skipped = 0
-    if (!householdId || !categoryAccount) return { updated, skipped: transactionIds.length }
-    for (const transactionId of transactionIds) {
-      try {
-        const detail = await platformClient.getTransactionDetail(householdId, transactionId)
-        await platformClient.updateTransaction(updateInputFromDetail(detail, { categoryAccount }))
-        updated += 1
-      } catch { skipped += 1 }
-      onProgress(updated + skipped)
-    }
-    return { updated, skipped }
+    if (!householdId || !categoryAccount) return { updated: 0, skipped: transactionIds.length }
+    return changeTransactions(platformClient, householdId, transactionIds, { categoryAccount }, onProgress)
   }
   const rememberMerchant = async (merchant: string, categoryAccountId: string) => {
     if (!householdId) return
@@ -1167,19 +1139,11 @@ function TransactionsPage({ householdId, accountGroupId, accountGroups, onAccoun
     if (kind === 'CALCULATION' && !bulkCalculationTarget) { setMetadataNotice(localize("計算対象の状態を選択してください。")); return }
     if (kind === 'ATTRIBUTION' && !bulkAttribution) { setMetadataNotice(localize("変更先の帰属を選択してください。")); return }
     setMetadataBusy(true); setMetadataNotice('')
-    let updated = 0
-    let skipped = 0
-    for (const transactionId of selectedTransactionIds) {
-      try {
-        const detail = await platformClient.getTransactionDetail(householdId, transactionId)
-        await platformClient.updateTransaction(updateInputFromDetail(detail, kind === 'CATEGORY'
-          ? { categoryAccount }
-          : kind === 'CALCULATION'
-            ? { calculationTarget: bulkCalculationTarget === 'INCLUDED' }
-            : { attributedMemberId: bulkAttribution === 'HOUSEHOLD' ? null : bulkAttribution }))
-        updated += 1
-      } catch { skipped += 1 }
-    }
+    const { updated, skipped } = await changeTransactions(platformClient, householdId, [...selectedTransactionIds], kind === 'CATEGORY'
+      ? { categoryAccount }
+      : kind === 'CALCULATION'
+        ? { calculationTarget: bulkCalculationTarget === 'INCLUDED' }
+        : { attributedMemberId: bulkAttribution === 'HOUSEHOLD' ? null : bulkAttribution })
     if (updated > 0) { onChanged(); setSelectedTransactionIds(new Set()) }
     const action = kind === 'CATEGORY' ? localize("カテゴリー") : kind === 'CALCULATION' ? localize("計算対象") : localize("家族内の帰属")
     setMetadataNotice(localize(`${updated}件の${action}を更新しました。${skipped ? `${skipped}件は取引種別または照合状態により変更できませんでした。` : ''}`))
@@ -4075,9 +4039,12 @@ function App() {
   }
   // Counts the requests to open the filing panel; leaving the page by any other way resets it.
   const [tidyRequest, setTidyRequest] = useState(0)
-  const openTidy = () => { setSavingsActive(false); setTidyRequest((value) => value + 1); setPage('transactions') }
+  // Simple mode shows its own short list; the detailed ledger opens only for what the short one cannot do.
+  const [detailedLedger, setDetailedLedger] = useState(false)
+  const openTidy = () => { setSavingsActive(false); setDetailedLedger(true); setTidyRequest((value) => value + 1); setPage('transactions') }
   const navigateToPage = (next: PageId) => {
     setTidyRequest(0)
+    setDetailedLedger(false)
     setSavingsActive(false)
     if (next === 'reports') setReportsInitialView('CALENDAR')
     if (next === 'import') { openImportPage(); return }
@@ -4106,6 +4073,7 @@ function App() {
   }
   const openTransaction = (transactionId: string) => {
     navigateToPage('transactions')
+    setDetailedLedger(true)
     globalThis.setTimeout(() => globalThis.dispatchEvent(new CustomEvent('kakeflow:open-transaction', { detail: { transactionId } })), 0)
   }
   const quickAddSaved = ({ transactionId, amountJpy, categoryName }: { transactionId: string; amountJpy: number; categoryName: string }) => {
@@ -4114,6 +4082,7 @@ function App() {
     showToast(`${localize("保存しました")} ${yen(amountJpy)} · ${categoryName}`, 'success', { label: localize("修正"), onAction: () => openTransaction(transactionId) })
   }
   const runGlobalSearch = (query: string) => {
+    setDetailedLedger(true)
     setSavingsActive(false)
     setPage('transactions')
     globalThis.setTimeout(() => globalThis.dispatchEvent(new CustomEvent('kakeflow:global-search', { detail: { query } })), 0)
@@ -4152,18 +4121,33 @@ function App() {
     return spendingBetween(rows, from, to)
   }, [activeHouseholdId])
 
+  const ledgerChanged = useCallback(() => setLedgerRevision((value) => value + 1), [])
+  const loadMonthRows = useCallback((month: string) => activeHouseholdId ? loadAllRows(platformClient.queryTransactions, activeHouseholdId, monthRange(month)) : Promise.resolve([]), [activeHouseholdId])
+  const editTransactions = async (ids: readonly string[], change: Parameters<typeof changeTransactions>[3]) => activeHouseholdId ? changeTransactions(platformClient, activeHouseholdId, ids, change) : { updated: 0, skipped: ids.length }
+  // The browser preview has no ledger, so it keeps showing the demo pages.
+  const simplePages = simple && platformClient.runtime === 'tauri' && activeHouseholdId !== null
   const displayedHouseholdName = activeHousehold?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))
   const pageContent = {
     overview: simple
-      ? <SimpleHome householdId={activeHouseholdId} householdName={displayedHouseholdName} month={selectedMonth} revision={ledgerRevision} onSetLimit={() => navigateToPage('budgets')} monthArrows={false} onOpenImport={() => openImportPage()} onTidy={openTidy} onOpenBudgets={() => navigateToPage('budgets')} onOpenSavings={openSavings} onGoToCurrentMonth={() => selectMonth(currentTokyoPeriod().month)} onShiftMonth={(delta) => selectMonth(shiftMonth(selectedMonth, delta))} weekExpenseTotal={weekExpenseTotal} client={platformClient} />
+      ? <SimpleHome householdId={activeHouseholdId} householdName={displayedHouseholdName} month={selectedMonth} revision={ledgerRevision} onSetLimit={() => navigateToPage('budgets')} monthArrows={false} onOpenImport={() => openImportPage()} onTidy={openTidy} onOpenBudgets={() => navigateToPage('budgets')} onOpenSavings={openSavings} onGoToCurrentMonth={() => selectMonth(currentTokyoPeriod().month)} onShiftMonth={(delta) => selectMonth(shiftMonth(selectedMonth, delta))} weekExpenseTotal={weekExpenseTotal} client={platformClient}
+        familyCard={activeHouseholdId && <FamilyCard householdId={activeHouseholdId} month={selectedMonth} revision={ledgerRevision} members={householdMembers} client={platformClient} />} />
       : <Overview setPage={navigateToPage} openAllActions={openAllActions} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} attributionScope={effectiveAttributionScope} revision={ledgerRevision} liveDashboard={liveDashboard} liveTransactions={liveTransactions} liveCards={scopedCards} importCounts={importCounts} dashboardLoading={dashboardLoading} desktop={platformClient.runtime === 'tauri'} householdName={activeHousehold?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))} month={selectedMonth} preferences={dashboardPreferences} preferencesBusy={dashboardPreferencesBusy} updatePreferences={updateDashboardPreferences} />,
-    transactions: <TransactionsPage key={`tidy-${tidyRequest}`} tidyRequest={tidyRequest} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} accountGroups={simple ? [] : accountGroups} onAccountGroupChange={selectAccountGroup} attributionScope={effectiveAttributionScope} revision={ledgerRevision} month={selectedMonth} basis={workspaceBasis === 'CASH' ? 'CASH' : 'ACCRUAL'} onBasisChange={setWorkspaceBasis} accounts={accounts} members={householdMembers} onChanged={() => setLedgerRevision((value) => value + 1)} />,
+    transactions: simplePages && !detailedLedger
+      ? <SimpleLedger month={selectedMonth} revision={ledgerRevision} accounts={accounts} members={householdMembers} loadRows={loadMonthRows}
+        setCategory={(ids, categoryAccountId) => editTransactions(ids, { categoryAccount: accounts.find((account) => account.id === categoryAccountId) })}
+        setMember={(id, attributedMemberId) => editTransactions([id], { attributedMemberId })}
+        onChanged={ledgerChanged} onAdd={() => setQuickAddOpen(true)} onImport={() => openImportPage()} onTidy={openTidy} onOpenFamily={() => navigateToPage('family')} onOpenDetailed={() => setDetailedLedger(true)} />
+      : <TransactionsPage key={`tidy-${tidyRequest}`} tidyRequest={tidyRequest} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} accountGroups={simple ? [] : accountGroups} onAccountGroupChange={selectAccountGroup} attributionScope={effectiveAttributionScope} revision={ledgerRevision} month={selectedMonth} basis={workspaceBasis === 'CASH' ? 'CASH' : 'ACCRUAL'} onBasisChange={setWorkspaceBasis} accounts={accounts} members={householdMembers} onChanged={() => setLedgerRevision((value) => value + 1)} />,
     import: <ImportPage previews={importPreviews} setPreviews={setImportPreviews} householdId={activeHouseholdId} accounts={accounts} members={householdMembers} summary={importCounts} onChanged={() => setLedgerRevision((value) => value + 1)} folderInbox={{ items: folderInboxItems, counts: folderInboxCounts, autoScan: folderAutoScan, busy: folderInboxBusy, setAutoScan: setFolderAutoScan, refresh: refreshFolderInbox, retry: retryFolderInboxItem, ignore: ignoreFolderInboxItem }} initialView={importInitialView} />,
     capture: <CaptureInboxWorkspace householdId={activeHouseholdId} accounts={accounts} onOpenImport={() => openImportPage()} onChanged={() => setLedgerRevision((value) => value + 1)} onInboxCountChanged={setCapturePendingCount} />,
     cards: <CardsPage cards={liveCards} householdId={activeHouseholdId} accounts={accounts} revision={ledgerRevision} onChanged={() => setLedgerRevision((value) => value + 1)} month={selectedMonth} />,
     investments: <InvestmentsPage householdId={activeHouseholdId} revision={ledgerRevision} openImport={() => openImportPage()} />,
     reports: <ReportsPage householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} attributionScope={effectiveAttributionScope} accountGroups={accountGroups} onGroupsChanged={replaceAccountGroups} accounts={accounts} month={selectedMonth} revision={ledgerRevision} initialView={reportsInitialView} openPage={navigateToPage} />,
-    budgets: <BudgetsPage householdId={activeHouseholdId} accounts={accounts} month={selectedMonth} revision={ledgerRevision} onChanged={() => setLedgerRevision((value) => value + 1)} focusGoalsRequest={savingsActive ? goalsFocusRequest : 0} />,
+    budgets: simplePages
+      ? savingsActive
+        ? <SimpleSavings householdId={activeHouseholdId} revision={ledgerRevision} client={platformClient} onChanged={ledgerChanged} />
+        : <SimpleBudget householdId={activeHouseholdId} month={selectedMonth} revision={ledgerRevision} accounts={accounts} client={platformClient} onChanged={ledgerChanged} />
+      : <BudgetsPage householdId={activeHouseholdId} accounts={accounts} month={selectedMonth} revision={ledgerRevision} onChanged={() => setLedgerRevision((value) => value + 1)} focusGoalsRequest={savingsActive ? goalsFocusRequest : 0} />,
     recurring: <RecurringPage householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} attributionScope={effectiveAttributionScope} month={selectedMonth} revision={ledgerRevision} openTransactions={() => setPage('transactions')} />,
     rules: <RulesPage householdId={activeHouseholdId} accounts={accounts} />,
     family: <FamilyPage householdId={activeHouseholdId} members={householdMembers} accounts={accounts} onMembersChanged={async () => { if (activeHouseholdId) { const next = await platformClient.listHouseholdMembers(activeHouseholdId); setHouseholdMembers(next); if (activeAttributionScope.kind === 'MEMBER' && !next.some((member) => member.id === activeAttributionScope.memberId)) selectAttributionScope(ALL_ATTRIBUTION_SCOPE) } }} />,
@@ -4188,7 +4172,7 @@ function App() {
     : undefined, [activeHouseholdId])
   const palettePages = useMemo(() => navigation.map((item) => ({ id: item.id, label: localize(item.label) })), [])
   const nativeWindow = platformClient.runtime === 'tauri'
-  return <div className={`app-shell${nativeWindow ? ' app-shell--native' : ''}${simple ? ' app-shell--simple' : ''}${simple && sidebarOpen ? ' app-shell--drawer-open' : ''}`}><CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={palettePages} onNavigate={navigateToPage} searchTransactions={paletteSearch} />{!nativeWindow && <DesktopTitleBar householdName={displayedHouseholdName} />}<Sidebar page={page} setPage={navigateToPage} open={sidebarOpen} close={() => setSidebarOpen(false)} collapsed={sidebarCollapsed} toggleCollapsed={toggleSidebar} bootstrap={bootstrap} households={households} activeHouseholdId={activeHouseholdId} selectHousehold={selectHousehold} createHousehold={() => setShowCreateHousehold(true)} importActionableCount={folderInboxCounts?.actionable ?? 0} capturePendingCount={capturePendingCount} simple={simple} savingsActive={savingsActive} onSelectTab={selectSimpleTab} /><div className="main-shell"><Topbar page={page} openMenu={() => setSidebarOpen(true)} onGlobalSearch={runGlobalSearch} onManualEntry={openManualEntry} onImport={() => openImportPage()} month={selectedMonth} setMonth={selectMonth} accountGroups={accountGroups} accountGroupId={activeAccountGroupId} setAccountGroupId={selectAccountGroup} attributionScope={activeAttributionScope} setAttributionScope={selectAttributionScope} members={householdMembers} showAccountScope={!simple && scopeAppliesToPage} showBasis={!simple && basisAppliesToPage} basis={workspaceBasis} setBasis={setWorkspaceBasis} simple={simple} /><main><div className="workspace-content">{effectiveAttributionScope.kind !== 'ALL' && scopeAppliesToPage && <p className="attribution-scope-disclosure">{localize("家族集計範囲:")} <strong>{activeAttributionLabel}</strong>{localize("。収支・取引・予測のみを絞り込みます。純資産・資産残高・貯蓄目標・インポート状況は世帯全体です。")}</p>}{simple && page !== 'more' && tabForPage(page, savingsActive) === 'more' && <MoreBackBar onBack={() => setPage('more')} />}{pageContent}{!simple && scopeAppliesToPage && <p className="scope-footnote">{localize("口座スコープ:")} <strong>{activeAccountGroup?.name ?? localize("すべての口座")}</strong>{activeAccountGroup ? localize(` ・ ${activeAccountGroup.accountIds.length}口座`) : ''}</p>}</div></main></div>{simple && <><button type="button" className="primary-btn simple-add-fab" onClick={() => setQuickAddOpen(true)}>{localize("＋ 支出を記録")}</button><SimpleTabBar active={tabForPage(page, savingsActive)} onSelect={selectSimpleTab} /><QuickAddSheet open={quickAddOpen} householdId={activeHouseholdId} accounts={accounts} onClose={() => setQuickAddOpen(false)} onSaved={quickAddSaved} onSetupAccounts={() => { setQuickAddOpen(false); navigateToPage('settings') }} client={platformClient} /></>}<ToastCenter />{(showFirstRun || showCreateHousehold) && <Onboarding onCancel={showFirstRun ? undefined : () => setShowCreateHousehold(false)} onCreated={completeHouseholdCreation} />}</div>
+  return <div className={`app-shell${nativeWindow ? ' app-shell--native' : ''}${simple ? ' app-shell--simple' : ''}${simple && sidebarOpen ? ' app-shell--drawer-open' : ''}`}><CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={palettePages} onNavigate={navigateToPage} searchTransactions={paletteSearch} />{!nativeWindow && <DesktopTitleBar householdName={displayedHouseholdName} />}<Sidebar page={page} setPage={navigateToPage} open={sidebarOpen} close={() => setSidebarOpen(false)} collapsed={sidebarCollapsed} toggleCollapsed={toggleSidebar} bootstrap={bootstrap} households={households} activeHouseholdId={activeHouseholdId} selectHousehold={selectHousehold} createHousehold={() => setShowCreateHousehold(true)} importActionableCount={folderInboxCounts?.actionable ?? 0} capturePendingCount={capturePendingCount} simple={simple} savingsActive={savingsActive} onSelectTab={selectSimpleTab} /><div className="main-shell"><Topbar page={page} openMenu={() => setSidebarOpen(true)} onGlobalSearch={runGlobalSearch} onManualEntry={openManualEntry} onImport={() => openImportPage()} month={selectedMonth} setMonth={selectMonth} accountGroups={accountGroups} accountGroupId={activeAccountGroupId} setAccountGroupId={selectAccountGroup} attributionScope={activeAttributionScope} setAttributionScope={selectAttributionScope} members={householdMembers} showAccountScope={!simple && scopeAppliesToPage} showBasis={!simple && basisAppliesToPage} basis={workspaceBasis} setBasis={setWorkspaceBasis} simple={simple} simpleTitle={simplePages && tabForPage(page, savingsActive) !== 'more' && page !== 'overview' ? SIMPLE_TABS.find((tab) => tab.id === tabForPage(page, savingsActive))?.label : undefined} /><main><div className="workspace-content">{effectiveAttributionScope.kind !== 'ALL' && scopeAppliesToPage && <p className="attribution-scope-disclosure">{localize("家族集計範囲:")} <strong>{activeAttributionLabel}</strong>{localize("。収支・取引・予測のみを絞り込みます。純資産・資産残高・貯蓄目標・インポート状況は世帯全体です。")}</p>}{simple && page !== 'more' && tabForPage(page, savingsActive) === 'more' && <MoreBackBar onBack={() => setPage('more')} />}{pageContent}{!simple && scopeAppliesToPage && <p className="scope-footnote">{localize("口座スコープ:")} <strong>{activeAccountGroup?.name ?? localize("すべての口座")}</strong>{activeAccountGroup ? localize(` ・ ${activeAccountGroup.accountIds.length}口座`) : ''}</p>}</div></main></div>{simple && <><button type="button" className="primary-btn simple-add-fab" onClick={() => setQuickAddOpen(true)}>{localize("＋ 支出を記録")}</button><SimpleTabBar active={tabForPage(page, savingsActive)} onSelect={selectSimpleTab} /><QuickAddSheet open={quickAddOpen} householdId={activeHouseholdId} accounts={accounts} onClose={() => setQuickAddOpen(false)} onSaved={quickAddSaved} onSetupAccounts={() => { setQuickAddOpen(false); navigateToPage('settings') }} client={platformClient} /></>}<ToastCenter />{(showFirstRun || showCreateHousehold) && <Onboarding onCancel={showFirstRun ? undefined : () => setShowCreateHousehold(false)} onCreated={completeHouseholdCreation} />}</div>
 }
 
 export default App
