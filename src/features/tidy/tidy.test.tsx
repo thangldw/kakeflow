@@ -16,6 +16,10 @@ describe('groupUncategorised', () => {
       ['ユニクロ', 3, 2200, 'wear'], ['マルエツ 鹿島田店', 2, 1200, 'food'], ['謎の店', 1, 1000, null],
     ])
   })
+  it('merges the branches of a chain but keeps different shops of one mall apart', () => {
+    const groups = groupUncategorised([row('マルエツ'), row('マルエツ - 鹿島田店'), row('麦乃 - 麦乃ありか'), row('麦乃'), row('武蔵小杉東急スクエア - 貢茶'), row('武蔵小杉東急スクエア - 謎の店')], accounts)
+    expect(groups.map((group) => [group.name, group.transactionIds.length])).toEqual([['マルエツ', 2], ['麦乃', 2], ['武蔵小杉東急スクエア - 貢茶', 1], ['武蔵小杉東急スクエア - 謎の店', 1]])
+  })
   it('never suggests the catch-all category itself', () => {
     const history = Array.from({ length: 5 }, () => row('謎の店'))
     expect(groupUncategorised(history, accounts)[0].suggestion).toBeNull()

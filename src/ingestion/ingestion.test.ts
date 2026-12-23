@@ -44,6 +44,13 @@ describe('PayPay adapter with the real 13-column export', () => {
     '2026/07/13 09:00:00,500,-,-,-,-,-,Payment,Sample Cafe,Credit VISA 0000,-,-,P-2',
   ].join('\n')
 
+  it('names a PayPay payment after the row that moved the money, not after its points row', () => {
+    const text = 'Date & Time,Amount Outgoing (Yen),Amount Incoming (Yen),Transaction Type,Business Name,Method,Transaction ID\n'
+      + '2026/07/01 10:00:00,-,5,"Points, Balance Earned",Store,PayPay Points,1\n2026/07/01 10:00:00,"1,000",-,Payment,八百屋 本店,PayPay Balance,1\n'
+      + '2026/07/02 10:00:00,3,-,"Points, Balance Removed",-,PayPay Points,2\n2026/07/02 10:00:00,-,300,Refund,八百屋 本店,PayPay Balance,2'
+    expect(payPayAdapter.parse({ text }).records.map((record) => record.counterparty)).toEqual(['八百屋 本店', '八百屋 本店'])
+  })
+
   it('is detected and keeps the business name', () => {
     expect(payPayAdapter.detect({ text }).score).toBe(1)
     const parsed = payPayAdapter.parse({ text })

@@ -134,7 +134,7 @@ function BreakdownCard({ breakdown, onTidy }: { readonly breakdown: SpendingBrea
   return <section className="simple-card simple-breakdown" aria-labelledby={`${id}-title`}>
     <h2 id={`${id}-title`} className="simple-card-label">{localize("何に使ったか")}</h2>
     <ul>{shown.map((row) => <li key={row.id}>
-      <span>{localize(row.name)}</span><strong>{yen(row.amountJpy)}</strong><small>{percent(row.ratio)}</small>
+      <span>{localize(row.name)}</span><strong>{yen(row.amountJpy)}</strong><small>{row.ratio < 0.01 ? '<1%' : percent(row.ratio)}</small>
       <i aria-hidden="true"><b style={{ width: percent(row.ratio) }} /></i>
     </li>)}</ul>
     {rest > 0 && <p className="simple-note"><span>{localize("そのほかのカテゴリー")}</span> <strong>{yen(rest)}</strong></p>}

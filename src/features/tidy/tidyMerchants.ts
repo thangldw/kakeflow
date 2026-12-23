@@ -28,16 +28,31 @@ export async function loadAllRows(query: (request: TransactionPageRequestDto) =>
   return rows
 }
 
+/**
+ * PayPay writes "Chain - Branch", but also "Mall - Shop". Only a chain may be merged across its branches:
+ * one the app knows by itself, or one whose branch repeats its name.
+ */
+export function shopName(name: string, accounts: readonly AccountDto[]): string {
+  const [brand, ...rest] = name.split(/\s+-\s+/)
+  const branch = rest.join(' - ')
+  if (!brand || !branch) return name
+  const repeats = normalizeMerchant(branch).includes(normalizeMerchant(brand))
+  const known = suggestLocalCategory({ merchant: brand, description: null, transactionType: 'EXPENSE' }, [], accounts) !== null
+  return repeats || known ? brand : name
+}
+
 /** Groups the payments left in the catch-all category by shop, most frequent first, each with a suggested category. */
 export function groupUncategorised(rows: readonly TransactionRowDto[], accounts: readonly AccountDto[]): readonly TidyMerchant[] {
   const otherIds = new Set(accounts.filter((account) => account.accountKind === 'EXPENSE' && isOtherExpenseId(account.id)).map((account) => account.id))
   const spending = rows.filter((row) => SPENDING_TYPES.includes(row.transactionType) && row.categoryAccountId !== null)
   const history = spending.filter((row) => !otherIds.has(row.categoryAccountId!))
   const targets = accounts.filter((account) => !otherIds.has(account.id))
+  const shortNames = new Map<string, string>()
+  const nameOf = (raw: string) => { const known = shortNames.get(raw); if (known !== undefined) return known; const short = shopName(raw, targets); shortNames.set(raw, short); return short }
   const groups = new Map<string, { names: Map<string, number>; rows: TransactionRowDto[] }>()
   for (const row of spending) {
     if (!otherIds.has(row.categoryAccountId!)) continue
-    const name = (row.payee?.trim() || row.description?.trim() || '')
+    const name = nameOf(row.payee?.trim() || row.description?.trim() || '')
     const key = normalizeMerchant(name)
     if (!key) continue
     const group = groups.get(key) ?? { names: new Map<string, number>(), rows: [] }
