@@ -1662,6 +1662,16 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previews, householdId, accounts])
 
+  /** A choice also fills the files of the same format that have none yet; a file someone already set is left alone. */
+  const chooseStandardAccount = (source: ImportPreview, accountId: string) => setStandardImportAccounts((current) => {
+    const next = { ...current, [source.id]: accountId }
+    if (!accountId) return next
+    for (const other of previews) {
+      if (other.id !== source.id && other.status === 'ready' && other.detectedAdapterId === source.detectedAdapterId && !next[other.id] && effectiveReviewAccountId(other, accountId)) next[other.id] = accountId
+    }
+    return next
+  })
+
   const processFiles = async (files: FileList | readonly File[], sourceType: 'MANUAL_UPLOAD' | 'LOCAL_FOLDER' | 'ICLOUD_PICKER' = 'MANUAL_UPLOAD') => {
     if (files.length === 0) return
     setBusy(true)
@@ -2468,7 +2478,7 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
       {previews.some((item) => item.detectedAdapterId != null && STANDARD_IMPORT_ACCOUNT_REQUIREMENTS[item.detectedAdapterId] != null && item.status === 'ready') && <div className="custom-parser-files"><div><strong>{localize("取込先口座を明示的に選択")}</strong><small>{localize("ファイル名、カード会社名、既定口座から推測せず、原本ごとに対応する口座を選択します。")}</small></div>{previews.filter((item) => item.detectedAdapterId != null && STANDARD_IMPORT_ACCOUNT_REQUIREMENTS[item.detectedAdapterId] != null && item.status === 'ready').map((item) => {
         const requirement = STANDARD_IMPORT_ACCOUNT_REQUIREMENTS[item.detectedAdapterId!]!
         const eligibleAccounts = reviewAccountOptionsFor(item).filter((account) => account.accountKind === requirement.kind && account.accountSubtype === requirement.subtype)
-        return <div className="custom-parser-file" key={item.id}><span><strong>{item.filename}</strong><small>{item.adapterId} ・ {requirement.kindLabel}{localize("のみ選択できます。")}</small>{eligibleAccounts.length === 0 && <small id={`standard-account-empty-${item.id}`} role="status">{localize("設定ページで先に")}{requirement.kindLabel}{localize("を追加してください。追加するまで取込は開始できません。")}</small>}</span><select aria-label={localize(`${item.filename}の取込先${requirement.kindLabel}`)} disabled={eligibleAccounts.length === 0} value={effectiveReviewAccountId(item, standardImportAccounts[item.id])} onChange={(event) => { if (householdId && item.detectedAdapterId) rememberImportAccount(householdId, item.detectedAdapterId, event.target.value); setStandardImportAccounts((current) => ({ ...current, [item.id]: event.target.value })) }}><option value="">{requirement.kindLabel}{localize("を選択")}</option>{eligibleAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></div>
+        return <div className="custom-parser-file" key={item.id}><span><strong>{item.filename}</strong><small>{item.adapterId} ・ {requirement.kindLabel}{localize("のみ選択できます。")}</small>{eligibleAccounts.length === 0 && <small id={`standard-account-empty-${item.id}`} role="status">{localize("設定ページで先に")}{requirement.kindLabel}{localize("を追加してください。追加するまで取込は開始できません。")}</small>}</span><select aria-label={localize(`${item.filename}の取込先${requirement.kindLabel}`)} disabled={eligibleAccounts.length === 0} value={effectiveReviewAccountId(item, standardImportAccounts[item.id])} onChange={(event) => { if (householdId && item.detectedAdapterId) rememberImportAccount(householdId, item.detectedAdapterId, event.target.value); chooseStandardAccount(item, event.target.value) }}><option value="">{requirement.kindLabel}{localize("を選択")}</option>{eligibleAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></div>
       })}</div>}
       {platformClient.runtime === 'tauri' && previews.filter(canStageAll).length > 1 && <div className="import-stage-all"><button className="primary-btn" disabled={activeRun !== null} onClick={() => void stageAllImports()}>{activeRun !== null ? localize("暗号化中…") : localize(`${previews.filter(canStageAll).length}件をまとめて取込開始`)}</button><small>{localize("口座を選択済みのファイルだけを順に取り込みます。台帳への反映はレビュー後です。")}</small></div>}
       <div className="import-list">
