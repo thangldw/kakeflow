@@ -80,4 +80,13 @@ describe('local category suggestions', () => {
     expect(suggest('ドンキホ-テ ミゾノクチエキ')).toMatchObject({ categoryAccountId: 'daily' })
     expect(suggest('カレンダー専門')).toBeNull()
   })
+
+  it('does not give a whole mall one category, but still knows the shops inside', () => {
+    const history = ['ラゾーナ川崎プラザ', 'ラゾーナ川崎プラザ', 'ラゾーナ川崎プラザ - 謎の服屋', '武蔵小杉東急スクエア - 謎の服屋', 'アトレ'].map((payee, index) => transaction(String(index), payee, 'daily', '日用品'))
+    const suggest = (merchant: string) => suggestLocalCategory({ merchant, description: null, transactionType: 'EXPENSE' }, history, accounts)
+    for (const mall of ['ラゾーナ川崎プラザ', 'アトレ', 'アトレカワサキ2', 'ムサシコスギトウキユウスクエア', 'グランツリー　専門店 - グランツリー武蔵小杉専門店', 'イオンモール幕張', '武蔵小杉東急スクエア - ポルケッタ']) expect(suggest(mall)).toBeNull()
+    expect(suggest('ラゾーナ川崎プラザ - 貢茶')).toMatchObject({ categoryAccountId: 'food' })
+    expect(suggest('スターバックス アトレ川崎店')).toMatchObject({ categoryAccountId: 'food', confidenceBps: 9_300 })
+    expect(suggest('川崎ルフロン - 謎の服屋')).toMatchObject({ categoryAccountId: 'daily', source: 'HISTORY' })
+  })
 })
