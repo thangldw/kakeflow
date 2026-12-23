@@ -378,11 +378,19 @@ const recurringPreferences = [
   { householdId: 'family', normalizedPayee: 'gym', decision: 'IGNORED', version: 5, createdAt: '2026-07-14T00:00:00Z', updatedAt: '2026-07-15T00:00:00Z' },
 ]
 
+/** Pages outside the short menu are listed under Settings. */
+function openFeature(name: string, t: (source: string) => string = (source) => source) {
+  fireEvent.click(screen.getByRole('button', { name: t('設定') }))
+  fireEvent.click(within(screen.getByRole('region', { name: t('ほかの機能') })).getByRole('button', { name }))
+}
+
 describe('KakeFlow desktop read models', () => {
   beforeEach(() => {
     vi.stubGlobal('confirm', vi.fn(() => true))
     localStorage.clear()
     localStorage.setItem('kakeflow.selectedMonth', '2026-07')
+    // These tests read the detailed dashboard; the one-page overview has its own.
+    localStorage.setItem('kakeflow.detailedHome', 'true')
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.themePreference
     delete document.documentElement.dataset.density
@@ -619,7 +627,7 @@ describe('KakeFlow desktop read models', () => {
   it('implements the report selector as a keyboard-operable ARIA tab set', async () => {
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: 'カレンダー・レポート' }))
+    openFeature('カレンダー・レポート')
     await screen.findByText('家計カレンダー')
 
     const calendar = screen.getByRole('tab', { name: 'カレンダー' })
@@ -855,7 +863,7 @@ describe('KakeFlow desktop read models', () => {
     expect(screen.getByText(/純資産・資産残高・貯蓄目標・インポート状況は世帯全体です/)).toHaveTextContent('家族集計範囲: 太郎')
     expect(JSON.parse(localStorage.getItem('kakeflow.attributionScopes') ?? '{}')).toEqual({ family: memberScope })
 
-    fireEvent.click(screen.getByRole('button', { name: 'カレンダー・レポート' }))
+    openFeature('カレンダー・レポート')
     await screen.findByText('家計カレンダー')
     await waitFor(() => expect(nativeInvoke).toHaveBeenCalledWith('financial_calendar_query', { request: expect.objectContaining({ attributionScope: memberScope }) }))
     expect(nativeInvoke).toHaveBeenCalledWith('financial_report_monthly_query', { request: expect.objectContaining({ attributionScope: memberScope }) })
@@ -956,7 +964,7 @@ describe('KakeFlow desktop read models', () => {
     expect(scope).toHaveValue('daily')
     expect(screen.getByLabelText('家族集計範囲')).toHaveValue('MEMBER:taro')
 
-    fireEvent.click(screen.getByRole('button', { name: 'カレンダー・レポート' }))
+    openFeature('カレンダー・レポート')
     await screen.findByText('家計カレンダー')
     await waitFor(() => expect(nativeInvoke).toHaveBeenCalledWith('financial_calendar_query', { request: expect.objectContaining({ accountGroupId: 'daily' }) }))
     fireEvent.click(screen.getByRole('tab', { name: /月次・年次レビュー/ }))
@@ -979,7 +987,7 @@ describe('KakeFlow desktop read models', () => {
   it('loads the financial calendar and monthly report from native read models', async () => {
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: 'カレンダー・レポート' }))
+    openFeature('カレンダー・レポート')
 
     expect(await screen.findByText('家計カレンダー')).toBeInTheDocument()
     expect(screen.getAllByText('無支出日')).toHaveLength(2)
@@ -1008,7 +1016,7 @@ describe('KakeFlow desktop read models', () => {
     })
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: 'カレンダー・レポート' }))
+    openFeature('カレンダー・レポート')
     fireEvent.click(await screen.findByRole('tab', { name: /分析・予測/ }))
     fireEvent.click(await screen.findByRole('tab', { name: /定期・異常/ }))
 
@@ -1047,7 +1055,7 @@ describe('KakeFlow desktop read models', () => {
     })
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: 'カレンダー・レポート' }))
+    openFeature('カレンダー・レポート')
     fireEvent.click(await screen.findByRole('tab', { name: /分析・予測/ }))
     fireEvent.click(await screen.findByRole('tab', { name: /定期・異常/ }))
 
@@ -1104,7 +1112,7 @@ describe('KakeFlow desktop read models', () => {
     nativeInvoke.mockImplementation(async (command: string, args?: Record<string, unknown>) => command === 'monthly_household_review_csv_save' ? null : fallback(command, args))
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: 'カレンダー・レポート' }))
+    openFeature('カレンダー・レポート')
     fireEvent.click(await screen.findByRole('tab', { name: /月次・年次レビュー/ }))
     fireEvent.click(await screen.findByRole('button', { name: '月次CSVを保存' }))
     expect(await screen.findByText('月次CSVエクスポートをキャンセルしました。')).toBeInTheDocument()
@@ -1147,7 +1155,7 @@ describe('KakeFlow desktop read models', () => {
     nativeInvoke.mockImplementation(async (command: string, args?: Record<string, unknown>) => command === 'annual_household_review_pdf_save' ? null : fallback(command, args))
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: 'カレンダー・レポート' }))
+    openFeature('カレンダー・レポート')
     fireEvent.click(await screen.findByRole('tab', { name: /月次・年次レビュー/ }))
     fireEvent.click(await screen.findByRole('tab', { name: /^年次レビュー$/ }))
     fireEvent.click(await screen.findByRole('button', { name: '年次PDFを保存' }))
@@ -1823,7 +1831,7 @@ describe('KakeFlow desktop read models', () => {
     ])
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: 'カード照合' }))
+    openFeature('カード照合')
 
     expect(await screen.findByText('◐ 一部支払済み')).toBeInTheDocument()
     const rakutenCard = screen.getByRole('heading', { name: 'Rakuten Card' }).closest('article')!
@@ -1861,7 +1869,7 @@ describe('KakeFlow desktop read models', () => {
     })
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: 'カード照合' }))
+    openFeature('カード照合')
 
     expect(await screen.findByRole('heading', { name: 'カード引落・支払余力' })).toBeInTheDocument()
     expect(screen.getByText(/明示した設定だけを使用し、取引名から推測しません/)).toBeInTheDocument()
@@ -1898,7 +1906,7 @@ describe('KakeFlow desktop read models', () => {
   it('shows Money Forward total-assets history without treating it as net worth', async () => {
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: '資産・投資' }))
+    openFeature('資産・投資')
     fireEvent.click(await screen.findByRole('tab', { name: '推移・評価' }))
 
     expect(await screen.findByRole('heading', { name: '総資産履歴（Money Forward）' })).toBeInTheDocument()
@@ -1938,7 +1946,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.change(screen.getByLabelText('家族集計範囲'), { target: { value: 'MEMBER:taro' } })
-    fireEvent.click(screen.getByRole('button', { name: '資産・投資' }))
+    openFeature('資産・投資')
     fireEvent.click(await screen.findByRole('tab', { name: '実現損益（FIFO）' }))
     expect(await screen.findByRole('heading', { name: '年間投資実績・税金' })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('投資実績の対象年'), { target: { value: '2025' } })
@@ -2006,7 +2014,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     fireEvent.change(screen.getByLabelText('家族集計範囲'), { target: { value: 'MEMBER:taro' } })
-    fireEvent.click(screen.getByRole('button', { name: '資産・投資' }))
+    openFeature('資産・投資')
     fireEvent.change(await screen.findByLabelText('資産スナップショット'), { target: { value: 'snapshot-jul' } })
     const exportButton = await screen.findByRole('button', { name: '選択中の残高Excelを保存' })
 
@@ -2984,7 +2992,7 @@ describe('KakeFlow desktop read models', () => {
   it('creates persisted monthly budgets and savings goals', async () => {
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: '予算・目標' }))
+    openFeature('予算・目標')
     await screen.findByText('カテゴリー予算')
 
     fireEvent.change(screen.getByLabelText('予算カテゴリー'), { target: { value: 'family-other-expense' } })
@@ -3007,7 +3015,7 @@ describe('KakeFlow desktop read models', () => {
     ])
     const { container } = render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: '予算・目標' }))
+    openFeature('予算・目標')
     await screen.findByText('カテゴリー予算')
     const rows = await waitFor(() => {
       const found = [...container.querySelectorAll('.budget-row')]
@@ -4047,7 +4055,7 @@ describe('KakeFlow desktop read models', () => {
     fireEvent.click(screen.getByRole('button', { name: '設定' }))
     const rows = [...document.querySelectorAll<HTMLDetailsElement>('.workspace-content > details')]
     expect(rows.map((row) => [row.querySelector('summary strong')?.textContent, row.open])).toEqual([['口座・カテゴリー', false], ['バックアップ', false], ['書類と書き出し', false], ['外部サービスとファイル', false], ['アプリの更新', false]])
-    expect(document.querySelectorAll('.workspace-content > section')).toHaveLength(1)
+    expect(document.querySelectorAll('.workspace-content > section')).toHaveLength(2)
     expect([...document.querySelectorAll<HTMLDetailsElement>('.account-row')].some((row) => row.open)).toBe(false)
 
     const bank = screen.getByLabelText('銀行の口座名')
@@ -4080,7 +4088,7 @@ describe('KakeFlow desktop read models', () => {
     expect(accountNames).toEqual(expect.arrayContaining(['Ngân hàng', 'Khác', 'Thu nhập', 'Thẻ']))
     expect(accountNames).not.toEqual(expect.arrayContaining(['銀行', 'その他']))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nhập dữ liệu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm dữ liệu' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Xem từng khoản trước khi thêm' }))
     fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, {
       target: { files: [new File([new Uint8Array([1, 2, 3])], 'receipt.png', { type: 'image/png' })] },
@@ -4103,7 +4111,7 @@ describe('KakeFlow desktop read models', () => {
   it('manages local household members and explains that personal is not access control', async () => {
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: '家族スペース' }))
+    openFeature('家族スペース')
 
     expect(screen.getByRole('heading', { name: '家族スペース' })).toBeInTheDocument()
     expect(screen.getByText(/ログイン、閲覧制限、アクセス制御ではありません/)).toBeInTheDocument()
@@ -4144,7 +4152,7 @@ describe('KakeFlow desktop read models', () => {
   it('creates a persisted merchant classification rule', async () => {
     render(<App />)
     await screen.findByText('生協')
-    fireEvent.click(screen.getByRole('button', { name: '分類ルール' }))
+    openFeature('分類ルール')
     await screen.findByRole('heading', { name: '新しいルール' })
     fireEvent.change(screen.getByLabelText('ルール名'), { target: { value: '生協を食費へ' } })
     fireEvent.change(screen.getByLabelText('店舗名の条件'), { target: { value: '生協' } })
@@ -4197,7 +4205,7 @@ describe('KakeFlow desktop read models', () => {
       const t = (source: string) => translateText(locale, source)
       const view = render(<I18nProvider><App /></I18nProvider>)
       await screen.findByText('生協')
-      fireEvent.click(screen.getByRole('button', { name: t('予算・目標') }))
+      openFeature(t('予算・目標'), t)
       await screen.findByText(t('カテゴリー予算'))
       return { ...view, t }
     }

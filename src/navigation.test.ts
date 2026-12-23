@@ -1,29 +1,16 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { navigation, navigationSections, readFoldedSections, writeFoldedSections } from './navigation'
+import { describe, expect, it } from 'vitest'
+import { FEATURE_PAGES, MAIN_PAGES, menuPageFor, navigation } from './navigation'
 
-describe('sidebar groups', () => {
-  afterEach(() => globalThis.localStorage?.clear())
-
-  it('lists every page exactly once, in sidebar order', () => {
-    const grouped = navigationSections.flatMap((section) => section.pages)
-    expect(grouped).toEqual(navigation.map((item) => item.id))
-    expect(new Set(grouped).size).toBe(grouped.length)
+describe('sidebar', () => {
+  it('offers three pages plus settings and lists every other page exactly once under Settings', () => {
+    expect(MAIN_PAGES).toEqual(['overview', 'import', 'transactions'])
+    expect([...MAIN_PAGES, ...FEATURE_PAGES].sort()).toEqual(navigation.map((item) => item.id).sort())
   })
 
-  it('keeps Home outside the foldable groups and at most four groups', () => {
-    expect(navigationSections[0]).toEqual({ label: null, pages: ['overview'] })
-    expect(navigationSections.filter((section) => section.label !== null)).toHaveLength(4)
-  })
-
-  it('remembers folded groups and ignores unknown or malformed values', () => {
-    expect(readFoldedSections()).toEqual([])
-    writeFoldedSections(['計画'])
-    expect(readFoldedSections()).toEqual(['計画'])
-    globalThis.localStorage.setItem('kakeflow.navFolded', JSON.stringify(['計画', 'unknown', 3]))
-    expect(readFoldedSections()).toEqual(['計画'])
-    globalThis.localStorage.setItem('kakeflow.navFolded', '{')
-    expect(readFoldedSections()).toEqual([])
-    writeFoldedSections([])
-    expect(globalThis.localStorage.getItem('kakeflow.navFolded')).toBeNull()
+  it('keeps the entry lit that leads to the open page', () => {
+    expect(menuPageFor('transactions')).toBe('transactions')
+    expect(menuPageFor('capture')).toBe('import')
+    expect(menuPageFor('cards')).toBe('settings')
+    expect(menuPageFor('settings')).toBe('settings')
   })
 })

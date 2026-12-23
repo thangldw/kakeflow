@@ -113,7 +113,7 @@ const en: Record<string, string> = {
 
 const vi: Record<string, string> = {
   ...viGenerated,
-  'ホーム': 'Trang chủ', '取引': 'Giao dịch', 'インポート': 'Nhập dữ liệu', '撮影 Inbox': 'Hộp thư ảnh',
+  'ホーム': 'Tổng quan', '取引': 'Giao dịch', 'インポート': 'Thêm dữ liệu', '撮影 Inbox': 'Hộp thư ảnh',
   'カード照合': 'Đối soát thẻ', '資産・投資': 'Tài sản & đầu tư',
   'カレンダー・レポート': 'Lịch & báo cáo', '予算・目標': 'Ngân sách & mục tiêu',
   '定期取引・固定費': 'Định kỳ & chi phí cố định', '監査・証跡': 'Kiểm toán & chứng từ',

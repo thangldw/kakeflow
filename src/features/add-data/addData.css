@@ -1,6 +1,5 @@
 .app-shell .add-data { max-width: 860px; margin: 0 auto; }
-.add-data-head h1 { margin: 0; color: var(--text); font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
-.add-data-head p, .add-data-note { margin: 4px 0 0; color: var(--text2); font-size: 14px; }
+.add-data-note { margin: 4px 0 0; color: var(--text2); font-size: 14px; }
 .add-data-drop { display: grid; place-items: center; gap: 8px; width: 100%; min-height: 200px; padding: 28px; border: 2px dashed var(--divider); border-radius: var(--r-card); background: var(--surface); color: var(--text); cursor: pointer; }
 .add-data-drop strong { font-size: 18px; }
 .add-data-drop small { color: var(--text2); font-size: 14px; }
