@@ -83,6 +83,7 @@ describe('card statement adapters', () => {
     const parsed = amazonMastercardAdapter.parse({ text })
     const statement = parsed.records[0]
     expect(statement.transactions.map((tx) => tx.billingAmount)).toEqual([3000, 2181, 2180, -1000])
+    expect(statement.transactions.map((tx) => tx.paymentMethod)).toEqual(['１', '分割 1/2', '分割 2/2', '１'])
     expect(statement.statementTotal).toBe(6361)
     expect(parsed.issues.map((issue) => issue.code)).not.toContain('AMAZON_TOTAL_MISMATCH')
   })

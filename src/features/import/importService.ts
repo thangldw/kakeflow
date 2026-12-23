@@ -172,7 +172,7 @@ export async function previewImportFile(file: File): Promise<ImportPreview> {
     const parsed = detected.adapter.parse({ text, filename: file.name })
     return {
       id, filename: file.name, adapterId: detected.adapter.id, encoding,
-      recordCount: parsed.records.length, issues: parsed.issues,
+      recordCount: countDetailRows(parsed.records), issues: parsed.issues,
       status: parsed.issues.some((issue) => issue.severity === 'error') ? 'error' : 'ready',
       parsedAt: new Date().toISOString(), fileBytes: bytes, parsed,
       detectedAdapterId: detected.adapter.id, mediaType: file.type || 'text/csv',
@@ -185,6 +185,14 @@ export async function previewImportFile(file: File): Promise<ImportPreview> {
       status: 'error', parsedAt: new Date().toISOString(),
     }
   }
+}
+
+/** A card statement is one record holding many payments; people expect the number of payments. */
+function countDetailRows(records: readonly unknown[]): number {
+  return records.reduce<number>((sum, record) => {
+    const transactions = (record as { transactions?: unknown } | null)?.transactions
+    return sum + (Array.isArray(transactions) ? transactions.length : 1)
+  }, 0)
 }
 
 export async function previewImportFiles(files: FileList | readonly File[]): Promise<ImportPreview[]> {

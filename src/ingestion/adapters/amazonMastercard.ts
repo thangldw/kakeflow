@@ -28,8 +28,11 @@ export const amazonMastercardAdapter: ImportAdapter<CardStatementCandidate> = {
       // The real export is 利用日,利用店名,利用金額,支払回数,今回回数,今回請求額,備考. For a payment in instalments 利用金額 is the whole
       // price and only 今回請求額 is billed this month, so it must win; layouts without the numeric 利用金額 keep the first amount.
       const billingAmount = amounts[2] != null && amounts[5] != null ? amounts[5] : amounts.slice(2).find((amount) => amount != null) ?? null
+      // Keeps "1/2" and "2/2" of one purchase apart: same date, shop and often amount, but both are really billed.
+      const [instalments, instalment] = amounts[2] != null && amounts[5] != null ? [amounts[3], amounts[4]] : [null, null]
+      const paymentMethod = instalments != null && instalment != null && instalments > 1 ? `分割 ${instalment}/${instalments}` : row.fields[3] ?? ''
       const note = normalizeJapaneseText(row.fields.join(' '))
-      transactions.push({ kind: 'card-transaction', lineage: row, usageDate: date, merchant: normalizeJapaneseText(row.fields[1] ?? ''), userName: '', paymentMethod: row.fields[3] ?? '', billingAmount, feeOrInterest: null, isRefund: (billingAmount ?? 0) < 0 || /返品|返金/.test(note), rawExtra: Object.fromEntries(row.fields.slice(2).map((value, index) => [`raw_col_${index + 3}`, value])) })
+      transactions.push({ kind: 'card-transaction', lineage: row, usageDate: date, merchant: normalizeJapaneseText(row.fields[1] ?? ''), userName: '', paymentMethod, billingAmount, feeOrInterest: null, isRefund: (billingAmount ?? 0) < 0 || /返品|返金/.test(note), rawExtra: Object.fromEntries(row.fields.slice(2).map((value, index) => [`raw_col_${index + 3}`, value])) })
     }
     const sum = transactions.reduce((total, tx) => total + (tx.billingAmount ?? 0), 0)
     if (statementTotal != null && sum !== statementTotal) issues.push({ code: 'AMAZON_TOTAL_MISMATCH', message: `Detail sum (${sum}) does not match statement total (${statementTotal}).`, severity: labelledTotal ? 'error' : 'warning' })

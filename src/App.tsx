@@ -176,6 +176,7 @@ import {
 import type { ReviewInboxRows } from './features/connectors/connectorBindingModel'
 import type { ConnectorBindingDto, ConnectorRefreshBatchProgressDto, ConnectorSummaryDto, ConfigurationDestinationDto } from './platform/types'
 
+import { FOLD_REVIEWS_ABOVE, ImportBatchToolbar, REVIEW_ROWS_PER_STEP, type ImportReviewHandle } from './features/import/ImportBatchToolbar'
 import { BudgetSuggestionPanel } from './features/budgets/BudgetSuggestionPanel'
 import { suggestBudgets } from './features/budgets/budgetSuggestions'
 import { loadRememberedImportAccounts, rememberImportAccount } from './features/import/rememberedImportAccounts'
@@ -1241,9 +1242,12 @@ export function DuplicateReviewGate({ preview, onResolution }: { preview: Import
   const affected = preview.candidates.filter((candidate) => candidate.duplicateMatch)
   const summary = preview.duplicateSummary
   if (!summary || (affected.length === 0 && summary.confirmedReplays === 0)) return null
+  const unresolved = affected.filter((candidate) => candidate.duplicateMatch!.decision === 'UNRESOLVED')
+  const resolveAll = async (resolution: 'KEEP_BOTH' | 'EXCLUDE') => { for (const candidate of unresolved) await onResolution(candidate.id, resolution) }
   const reasonLabel: Record<string, string> = { SAME_ACCOUNT: localize("同じ口座"), SAME_CURRENCY: localize("同じ通貨"), SAME_DIRECTION: localize("同じ入出金方向"), SAME_AMOUNT: localize("同じ金額"), SAME_EFFECTIVE_DATE: localize("同じ取引日"), SAME_NORMALIZED_TEXT: localize("支払先・摘要が一致"), OTHER_ACTIVE_REVIEW: localize("別の確認待ちにも存在") }
   return <section className="panel duplicate-review-gate" aria-label={localize(`${preview.source.originalFilename}の重複レビュー`)}>
     <div className="duplicate-file-summary"><strong>{localize("重複チェック")}</strong><span>{preview.candidates.length}{localize("候補:")} {summary.confirmedReplays}{localize("件は取込済み・")}{summary.likelyDuplicates}{localize("件は重複の可能性が高い・")}{summary.possibleDuplicates}{localize("件は要確認")}</span>{summary.overlapStart && <small>{localize("既存データとの重複期間:")} {summary.overlapStart} → {summary.overlapEnd}</small>}</div>
+    {unresolved.length > 1 && <div className="duplicate-bulk-actions"><button type="button" className="secondary-btn" onClick={() => void resolveAll('KEEP_BOTH')}>{localize("未判定をすべて両方残す")} ({unresolved.length})</button><button type="button" className="secondary-btn" onClick={() => void resolveAll('EXCLUDE')}>{localize("未判定をすべて除外")} ({unresolved.length})</button></div>}
     {affected.map((candidate) => { const match = candidate.duplicateMatch!; const selected = match.decision === 'UNRESOLVED' ? undefined : match.decision; return <article className="duplicate-comparison" key={candidate.id}>
       <header><strong>{match.confidence === 'LIKELY' ? localize("重複の可能性が高い") : localize("重複の可能性あり")}</strong><span>{match.reasons.map((reason) => reasonLabel[reason] ?? reason).join(' + ')}</span></header>
       <div><section><small>{localize("今回の候補")}</small><b>{candidate.occurredOn} ・ {yen(candidate.amountJpy)}</b><span>{candidate.merchantRaw ?? candidate.descriptionRaw ?? localize("支払先なし")}</span><em>{preview.source.originalFilename}</em></section><section><small>{localize("既存または確認待ち")}</small><b>{match.occurredOn} ・ {yen(match.amountJpy)}</b><span>{match.payee ?? match.description ?? localize("支払先なし")}</span><em>{match.sourceFilename ?? match.matchedTransactionId ?? match.matchedCandidateId ?? localize("確認待ち")}</em></section></div>
@@ -1252,9 +1256,12 @@ export function DuplicateReviewGate({ preview, onResolution }: { preview: Import
   </section>
 }
 
-function ImportReviewSection({ stagedImport, accounts, householdId, busy, isReceipt, recovered, sourceCompletionBlocked, bindingValid, onRollback, onCommit, onReceiptLinked }: { stagedImport: ImportPreviewDto; accounts: readonly AccountDto[]; householdId: string; busy: boolean; isReceipt: boolean; recovered: boolean; sourceCompletionBlocked: boolean; bindingValid: boolean; onRollback: () => void; onCommit: (decisions: readonly PostingDecisionDto[]) => void; onReceiptLinked: () => Promise<void> }) {
+function ImportReviewSection({ stagedImport, accounts, householdId, busy, isReceipt, recovered, sourceCompletionBlocked, bindingValid, foldable, onHandle, onRollback, onCommit, onReceiptLinked }: { stagedImport: ImportPreviewDto; accounts: readonly AccountDto[]; householdId: string; busy: boolean; isReceipt: boolean; recovered: boolean; sourceCompletionBlocked: boolean; bindingValid: boolean; foldable: boolean; onHandle: (runId: string, handle: ImportReviewHandle | null) => void; onRollback: () => void; onCommit: (decisions: readonly PostingDecisionDto[]) => void; onReceiptLinked: () => Promise<void> }) {
   const { text } = useI18n()
   const [drafts, setDrafts] = useState<Record<string, PostingDraft>>(() => Object.fromEntries(stagedImport.candidates.map((candidate) => [candidate.id, initialPostingDraft(candidate, accounts, householdId)])))
+  const [openChoice, setOpenChoice] = useState<boolean | null>(null)
+  const [rowLimit, setRowLimit] = useState(REVIEW_ROWS_PER_STEP)
+  const open = openChoice ?? !foldable
   const [receiptMatches, setReceiptMatches] = useState<Record<string, readonly ReceiptMatchSuggestionDto[]>>({})
   const [receiptSelections, setReceiptSelections] = useState<Record<string, string>>({})
   const [matchingCandidate, setMatchingCandidate] = useState<string | null>(null)
@@ -1381,11 +1388,11 @@ function ImportReviewSection({ stagedImport, accounts, householdId, busy, isRece
   const decisions = stagedImport.candidates.map((candidate) => drafts[candidate.id]?.decision).filter((decision): decision is PostingDecisionDto => Boolean(decision))
   const sourceOnly = stagedImport.candidates.length === 0
   const postingError = Object.values(drafts).find((draft) => draft.error)?.error
-  const untouchedSuggestionCount = Object.entries(drafts).filter(([candidateId, draft]) => {
+  const untouchedSuggestionCount = useMemo(() => Object.entries(drafts).filter(([candidateId, draft]) => {
     if (draft.touched || !eligibleClassificationDecision(draft.decision, accounts)) return false
     if (matchingClassificationRule(classificationRules, draft.decision.payee, draft.decision.description)) return true
     return (localSuggestionFor(candidateId, draft)?.confidenceBps ?? 0) >= HIGH_CONFIDENCE_CATEGORY_BPS
-  }).length
+  }).length, [drafts, classificationRules, classificationHistory, accounts, stagedImport]) // eslint-disable-line react-hooks/exhaustive-deps
   const bulkApprovalEligibleIds = new Set(stagedImport.candidates.filter((candidate) => {
     const draft = drafts[candidate.id]
     const duplicateResolved = !candidate.duplicateMatch || Boolean(draft?.decision.duplicateResolution)
@@ -1393,13 +1400,26 @@ function ImportReviewSection({ stagedImport, accounts, householdId, busy, isRece
   }).map((candidate) => candidate.id))
   const bulkApprovedCount = [...bulkApprovalEligibleIds].filter((candidateId) => drafts[candidateId]?.approved).length
   const allEligibleApproved = bulkApprovalEligibleIds.size > 0 && bulkApprovedCount === bulkApprovalEligibleIds.size
-  if (!bindingValid) return <section className="panel review-panel"><div className="panel-head"><div><h2>{stagedImport.source.originalFilename}</h2><p>{stagedImport.candidates.length}{localize("件の候補・原本は暗号化済み")}</p></div><b>{localize("対応付けが必要")}</b></div><p role="status">{localize("対応付けを再確認してください。口座または読み取りプロファイルが変更されています。")}</p><div className="review-actions"><button className="secondary-btn" disabled={busy} onClick={onRollback}>{localize("取り消す")}</button><button className="primary-btn" disabled>{sourceOnly ? localize("原本処理を完了") : localize("承認済みを台帳へ反映")}</button></div></section>
   const setAllEligibleApprovals = (checked: boolean) => setDrafts((current) => Object.fromEntries(Object.entries(current).map(([candidateId, draft]) => [candidateId, bulkApprovalEligibleIds.has(candidateId) ? { ...draft, approved: checked } : draft])))
+  const runId = stagedImport.summary.runId
+  const actionable = bindingValid && !postingError && !sourceOnly
+  // Re-registered whenever the drafts behind it change, so the toolbar always acts on what is on screen.
+  useEffect(() => {
+    onHandle(runId, actionable ? {
+      total: stagedImport.candidates.length, eligible: bulkApprovalEligibleIds.size, approved: bulkApprovedCount, suggestions: untouchedSuggestionCount,
+      ready: approved && decisions.length === stagedImport.candidates.length, decisions,
+      applySuggestions: applyAllClassificationSuggestions, approveAll: () => setAllEligibleApprovals(true),
+    } : null)
+  }, [runId, actionable, drafts, stagedImport, accounts, classificationRules, classificationHistory, onHandle]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onHandle(runId, null), [runId, onHandle])
+  if (!bindingValid) return <section className="panel review-panel"><div className="panel-head"><div><h2>{stagedImport.source.originalFilename}</h2><p>{stagedImport.candidates.length}{localize("件の候補・原本は暗号化済み")}</p></div><b>{localize("対応付けが必要")}</b></div><p role="status">{localize("対応付けを再確認してください。口座または読み取りプロファイルが変更されています。")}</p><div className="review-actions"><button className="secondary-btn" disabled={busy} onClick={onRollback}>{localize("取り消す")}</button><button className="primary-btn" disabled>{sourceOnly ? localize("原本処理を完了") : localize("承認済みを台帳へ反映")}</button></div></section>
 
   if (postingError) return <section className="panel review-panel"><div className="panel-head"><div><h2>{stagedImport.source.originalFilename}</h2><p>{stagedImport.candidates.length}{localize("件の候補")}{recovered ? localize("・再起動後に復元") : ''}</p></div><b>{recovered ? localize("復元済み") : localize("確認")}</b></div><p className="empty-state" role="alert">{postingError}</p><div className="review-actions"><span>{localize("口座設定の修正後に再度開くか、取り消してください。")}</span><button className="secondary-btn" disabled={busy} onClick={onRollback}>{busy ? localize("処理中…") : localize("取り消す")}</button></div></section>
   if (sourceOnly && sourceCompletionBlocked) return <section className="panel review-panel"><div className="panel-head"><div><h2>{stagedImport.source.originalFilename}</h2><p>{localize("投資・資産データ")}{recovered ? localize("・再起動後に復元") : ''}</p></div><b>{recovered ? localize("復元済み") : localize("確認")}</b></div><p className="empty-state" role="alert">{localize("専用データの保存が完了する前に中断されました。この取込を取り消し、原本ファイルを再度取り込んでください。")}</p><div className="review-actions"><span>{localize("未保存の投資データを完了済みとして扱いません。")}</span><button className="secondary-btn" disabled={busy} onClick={onRollback}>{busy ? localize("処理中…") : localize("取り消して再取込")}</button></div></section>
 
-  return <section className="panel review-panel"><div className="panel-head"><div><h2>{stagedImport.source.originalFilename}</h2><p>{stagedImport.candidates.length}{localize("件の候補・原本は暗号化済み")}{recovered ? localize("・再起動後に復元") : ''}</p></div><b>{recovered ? localize("復元済み") : localize("確認")}</b></div>{hasEligibleClassificationCandidates && <div className="classification-review-toolbar"><span><strong>{localize("分類ルール候補")}</strong><small>{localize("保存済みルール、確定済み履歴、端末内キーワードの順で提案します。承認や台帳反映は自動で行いません。")}</small></span><button type="button" className="secondary-btn" disabled={untouchedSuggestionCount === 0} onClick={applyAllClassificationSuggestions}>{localize("未編集の候補に一括適用（")}{untouchedSuggestionCount}{localize("件）")}</button>{classificationLoadFailed && <small role="status">{localize("保存済みルールを読み込めませんでした。履歴とキーワードによる候補は引き続き利用できます。")}</small>}{classificationHistoryLoadFailed && <small role="status">{localize("取引履歴を読み込めませんでした。保存済みルールとキーワードで提案します。")}</small>}{classificationNotices.all && <small role="status">{classificationNotices.all}</small>}</div>}{!sourceOnly && <div className="candidate-approval-toolbar"><label><input aria-label={localize("すべての承認可能な候補を承認")} type="checkbox" checked={allEligibleApproved} disabled={bulkApprovalEligibleIds.size === 0 || busy} onChange={(event) => setAllEligibleApprovals(event.target.checked)} /><span>{localize("すべて承認")}</span></label><small>{bulkApprovedCount}/{bulkApprovalEligibleIds.size}{localize("件承認済み")}{bulkApprovalEligibleIds.size < stagedImport.candidates.length ? localize(`・未解決の${stagedImport.candidates.length - bulkApprovalEligibleIds.size}件は対象外`) : ''}</small></div>}<div className="candidate-review-list">{stagedImport.candidates.map((candidate) => { const draft = drafts[candidate.id]; const draftValid = validatePostingDecision(draft.decision, { candidateAmountJpy: candidate.amountJpy, accountIds, expectedCandidateId: candidate.id }).valid; return <div className="candidate-review-row candidate-review-edit" key={candidate.id}><ReceiptReviewPanel candidate={candidate} decision={draft.decision} accounts={accounts} onDecisionChange={(decision) => updateDecision(candidate.id, () => decision)} /><label><input aria-label={localize(`${candidate.merchantRaw ?? candidate.descriptionRaw ?? candidate.id}を承認`)} type="checkbox" checked={draft.approved} disabled={!draftValid} onChange={(event) => setDrafts((current) => ({ ...current, [candidate.id]: { ...current[candidate.id], approved: event.target.checked } }))} /><span>{localize("承認")}</span></label><div><input aria-label={localize(`${candidate.id}の支払先`)} value={draft.decision.payee ?? ''} onChange={(event) => updateDecision(candidate.id, (decision) => ({ ...decision, payee: event.target.value || null }))} /><span>{candidate.occurredOn} ・ {directionLabel(candidate.direction, text)} ・ {yen(candidate.amountJpy)}</span>{candidate.institutionRaw && <small>{candidate.institutionRaw} ・ {[candidate.categoryMajorRaw, candidate.categoryMinorRaw].filter(Boolean).join(' / ')}{candidate.externalTransactionId ? ` ・ ID ${candidate.externalTransactionId}` : ''}</small>}</div><select aria-label={localize(`${candidate.id}の取引種別`)} value={draft.decision.transactionType} onChange={(event) => updateDecision(candidate.id, (decision) => ({ ...decision, transactionType: event.target.value }))}>{['EXPENSE', 'CARD_PURCHASE', 'CARD_PAYMENT', 'INCOME', 'REFUND', 'ADJUSTMENT', 'TRANSFER'].map((type) => <option key={type} value={type}>{transactionTypeLabel(type, text)}</option>)}</select><PostingEntryEditor candidateId={candidate.id} candidateAmountJpy={candidate.amountJpy} decision={draft.decision} accounts={accounts} onChange={(decision) => updateDecision(candidate.id, () => decision)} /><label><input type="checkbox" checked={draft.decision.calculationTarget} disabled={candidate.suggestedTransactionType === 'TRANSFER'} onChange={(event) => updateDecision(candidate.id, (decision) => ({ ...decision, calculationTarget: event.target.checked }))} /><span>{localize("家計集計に含める")}</span></label>{eligibleClassificationDecision(draft.decision, accounts) && (() => { const rule = matchingClassificationRule(classificationRules, draft.decision.payee, draft.decision.description); const localSuggestion = rule ? null : localSuggestionFor(candidate.id, draft); const ruleNotice = classificationNotices[candidate.id]; return rule ? <div className="classification-rule-suggestion"><span><strong>{rule.name}</strong><small>{rule.categoryName}{rule.labels.length > 0 ? ` ・ ${rule.labels.join(' / ')}` : ''}{rule.tags.length > 0 ? ` ・ #${rule.tags.join(' #')}` : ''}</small></span><button type="button" className="mini-btn" aria-label={localize(`${candidate.merchantRaw ?? candidate.descriptionRaw ?? candidate.id}の分類ルール候補を適用`)} disabled={applyingClassification === candidate.id} onClick={() => void applyRuleSuggestion(candidate.id)}>{applyingClassification === candidate.id ? localize("再確認中…") : draft.decision.classificationRuleId === rule.id ? localize("適用済み・再確認") : localize("提案を適用")}</button>{ruleNotice && <small role="status">{ruleNotice}</small>}</div> : localSuggestion ? <><LocalCategorySuggestionView suggestion={localSuggestion} merchantLabel={candidate.merchantRaw ?? candidate.descriptionRaw ?? candidate.id} selected={decisionUsesCategory(draft.decision, localSuggestion.categoryAccountId, accounts) && draft.touched} onApply={() => applyLocalSuggestion(candidate.id, localSuggestion)} />{ruleNotice && <small className="classification-rule-notice" role="status">{ruleNotice}</small>}</> : ruleNotice ? <small className="classification-rule-notice" role="status">{ruleNotice}</small> : null })()}{isReceipt && (receiptMatches[candidate.id]?.length ?? 0) > 0 && <div className="receipt-match-review"><strong>{localize("既存取引の候補")}</strong><select aria-label={localize(`${candidate.id}のレシート紐付け候補`)} value={receiptSelections[candidate.id] ?? ''} onChange={(event) => setReceiptSelections((current) => ({ ...current, [candidate.id]: event.target.value }))}>{receiptMatches[candidate.id].map((match) => <option key={match.transactionId} value={match.transactionId}>{match.occurredOn} ・ {match.payee ?? match.description ?? match.transactionId} ・ {yen(match.amountJpy)} ・ {Math.round(match.scoreBps / 100)}%</option>)}</select><button className="mini-btn" disabled={matchingCandidate === candidate.id} onClick={() => void linkReceipt(candidate.id)}>{matchingCandidate === candidate.id ? localize("紐付け中…") : localize("新規支出を作らず証憑として紐付け")}</button><small>{localize("金額一致・日付差3日以内の確定済み支出だけを表示します。自動紐付けはしません。")}</small></div>}{candidate.issues.length > 0 && <small>{candidate.issues.map((issue) => localize(issue)).join(', ')}</small>}</div> })}{sourceOnly && <p className="empty-state">{localize("台帳候補のない原本処理です。内容を確認して完了するか、取り消してください。")}</p>}</div><div className="review-actions"><span>{sourceOnly ? localize("台帳へ取引は追加されません") : approved ? localize("全候補を承認済み") : localize("各候補の口座と種別を確認して承認してください")}</span><button className="secondary-btn" disabled={busy} onClick={onRollback}>{localize("取り消す")}</button><button className="primary-btn" disabled={busy || !approved || decisions.length !== stagedImport.candidates.length} onClick={() => onCommit(decisions)}>{busy ? localize("処理中…") : sourceOnly ? localize("原本処理を完了") : localize("承認済みを台帳へ反映")}</button></div></section>
+  if (!open) return <section className="panel review-panel review-panel-folded"><div><h2>{stagedImport.source.originalFilename}</h2><p>{bulkApprovedCount}/{stagedImport.candidates.length}{localize("件承認済み")}</p></div><button type="button" className="secondary-btn" aria-expanded={false} aria-label={`${stagedImport.source.originalFilename} — ${localize("明細を開く")}`} onClick={() => setOpenChoice(true)}>{localize("明細を開く")}</button></section>
+
+  return <section className="panel review-panel"><div className="panel-head"><div><h2>{stagedImport.source.originalFilename}</h2><p>{stagedImport.candidates.length}{localize("件の候補・原本は暗号化済み")}{recovered ? localize("・再起動後に復元") : ''}</p></div>{foldable && <button type="button" className="secondary-btn" aria-expanded onClick={() => setOpenChoice(false)}>{localize("明細を閉じる")}</button>}<b>{recovered ? localize("復元済み") : localize("確認")}</b></div>{hasEligibleClassificationCandidates && <div className="classification-review-toolbar"><span><strong>{localize("分類ルール候補")}</strong><small>{localize("保存済みルール、確定済み履歴、端末内キーワードの順で提案します。承認や台帳反映は自動で行いません。")}</small></span><button type="button" className="secondary-btn" disabled={untouchedSuggestionCount === 0} onClick={applyAllClassificationSuggestions}>{localize("未編集の候補に一括適用（")}{untouchedSuggestionCount}{localize("件）")}</button>{classificationLoadFailed && <small role="status">{localize("保存済みルールを読み込めませんでした。履歴とキーワードによる候補は引き続き利用できます。")}</small>}{classificationHistoryLoadFailed && <small role="status">{localize("取引履歴を読み込めませんでした。保存済みルールとキーワードで提案します。")}</small>}{classificationNotices.all && <small role="status">{classificationNotices.all}</small>}</div>}{!sourceOnly && <div className="candidate-approval-toolbar"><label><input aria-label={localize("すべての承認可能な候補を承認")} type="checkbox" checked={allEligibleApproved} disabled={bulkApprovalEligibleIds.size === 0 || busy} onChange={(event) => setAllEligibleApprovals(event.target.checked)} /><span>{localize("すべて承認")}</span></label><small>{bulkApprovedCount}/{bulkApprovalEligibleIds.size}{localize("件承認済み")}{bulkApprovalEligibleIds.size < stagedImport.candidates.length ? localize(`・未解決の${stagedImport.candidates.length - bulkApprovalEligibleIds.size}件は対象外`) : ''}</small></div>}<div className="candidate-review-list">{stagedImport.candidates.slice(0, rowLimit).map((candidate) => { const draft = drafts[candidate.id]; const draftValid = validatePostingDecision(draft.decision, { candidateAmountJpy: candidate.amountJpy, accountIds, expectedCandidateId: candidate.id }).valid; return <div className="candidate-review-row candidate-review-edit" key={candidate.id}><ReceiptReviewPanel candidate={candidate} decision={draft.decision} accounts={accounts} onDecisionChange={(decision) => updateDecision(candidate.id, () => decision)} /><label><input aria-label={localize(`${candidate.merchantRaw ?? candidate.descriptionRaw ?? candidate.id}を承認`)} type="checkbox" checked={draft.approved} disabled={!draftValid} onChange={(event) => setDrafts((current) => ({ ...current, [candidate.id]: { ...current[candidate.id], approved: event.target.checked } }))} /><span>{localize("承認")}</span></label><div><input aria-label={localize(`${candidate.id}の支払先`)} value={draft.decision.payee ?? ''} onChange={(event) => updateDecision(candidate.id, (decision) => ({ ...decision, payee: event.target.value || null }))} /><span>{candidate.occurredOn} ・ {directionLabel(candidate.direction, text)} ・ {yen(candidate.amountJpy)}</span>{candidate.institutionRaw && <small>{candidate.institutionRaw} ・ {[candidate.categoryMajorRaw, candidate.categoryMinorRaw].filter(Boolean).join(' / ')}{candidate.externalTransactionId ? ` ・ ID ${candidate.externalTransactionId}` : ''}</small>}</div><select aria-label={localize(`${candidate.id}の取引種別`)} value={draft.decision.transactionType} onChange={(event) => updateDecision(candidate.id, (decision) => ({ ...decision, transactionType: event.target.value }))}>{['EXPENSE', 'CARD_PURCHASE', 'CARD_PAYMENT', 'INCOME', 'REFUND', 'ADJUSTMENT', 'TRANSFER'].map((type) => <option key={type} value={type}>{transactionTypeLabel(type, text)}</option>)}</select><PostingEntryEditor candidateId={candidate.id} candidateAmountJpy={candidate.amountJpy} decision={draft.decision} accounts={accounts} onChange={(decision) => updateDecision(candidate.id, () => decision)} /><label><input type="checkbox" checked={draft.decision.calculationTarget} disabled={candidate.suggestedTransactionType === 'TRANSFER'} onChange={(event) => updateDecision(candidate.id, (decision) => ({ ...decision, calculationTarget: event.target.checked }))} /><span>{localize("家計集計に含める")}</span></label>{eligibleClassificationDecision(draft.decision, accounts) && (() => { const rule = matchingClassificationRule(classificationRules, draft.decision.payee, draft.decision.description); const localSuggestion = rule ? null : localSuggestionFor(candidate.id, draft); const ruleNotice = classificationNotices[candidate.id]; return rule ? <div className="classification-rule-suggestion"><span><strong>{rule.name}</strong><small>{rule.categoryName}{rule.labels.length > 0 ? ` ・ ${rule.labels.join(' / ')}` : ''}{rule.tags.length > 0 ? ` ・ #${rule.tags.join(' #')}` : ''}</small></span><button type="button" className="mini-btn" aria-label={localize(`${candidate.merchantRaw ?? candidate.descriptionRaw ?? candidate.id}の分類ルール候補を適用`)} disabled={applyingClassification === candidate.id} onClick={() => void applyRuleSuggestion(candidate.id)}>{applyingClassification === candidate.id ? localize("再確認中…") : draft.decision.classificationRuleId === rule.id ? localize("適用済み・再確認") : localize("提案を適用")}</button>{ruleNotice && <small role="status">{ruleNotice}</small>}</div> : localSuggestion ? <><LocalCategorySuggestionView suggestion={localSuggestion} merchantLabel={candidate.merchantRaw ?? candidate.descriptionRaw ?? candidate.id} selected={decisionUsesCategory(draft.decision, localSuggestion.categoryAccountId, accounts) && draft.touched} onApply={() => applyLocalSuggestion(candidate.id, localSuggestion)} />{ruleNotice && <small className="classification-rule-notice" role="status">{ruleNotice}</small>}</> : ruleNotice ? <small className="classification-rule-notice" role="status">{ruleNotice}</small> : null })()}{isReceipt && (receiptMatches[candidate.id]?.length ?? 0) > 0 && <div className="receipt-match-review"><strong>{localize("既存取引の候補")}</strong><select aria-label={localize(`${candidate.id}のレシート紐付け候補`)} value={receiptSelections[candidate.id] ?? ''} onChange={(event) => setReceiptSelections((current) => ({ ...current, [candidate.id]: event.target.value }))}>{receiptMatches[candidate.id].map((match) => <option key={match.transactionId} value={match.transactionId}>{match.occurredOn} ・ {match.payee ?? match.description ?? match.transactionId} ・ {yen(match.amountJpy)} ・ {Math.round(match.scoreBps / 100)}%</option>)}</select><button className="mini-btn" disabled={matchingCandidate === candidate.id} onClick={() => void linkReceipt(candidate.id)}>{matchingCandidate === candidate.id ? localize("紐付け中…") : localize("新規支出を作らず証憑として紐付け")}</button><small>{localize("金額一致・日付差3日以内の確定済み支出だけを表示します。自動紐付けはしません。")}</small></div>}{candidate.issues.length > 0 && <small>{candidate.issues.map((issue) => localize(issue)).join(', ')}</small>}</div> })}{stagedImport.candidates.length > rowLimit && <button type="button" className="secondary-btn candidate-review-more" onClick={() => setRowLimit((value) => value + REVIEW_ROWS_PER_STEP)}>{localize("続きを表示")} ({rowLimit}/{stagedImport.candidates.length})</button>}{sourceOnly && <p className="empty-state">{localize("台帳候補のない原本処理です。内容を確認して完了するか、取り消してください。")}</p>}</div><div className="review-actions"><span>{sourceOnly ? localize("台帳へ取引は追加されません") : approved ? localize("全候補を承認済み") : localize("各候補の口座と種別を確認して承認してください")}</span><button className="secondary-btn" disabled={busy} onClick={onRollback}>{localize("取り消す")}</button><button className="primary-btn" disabled={busy || !approved || decisions.length !== stagedImport.candidates.length} onClick={() => onCommit(decisions)}>{busy ? localize("処理中…") : sourceOnly ? localize("原本処理を完了") : localize("承認済みを台帳へ反映")}</button></div></section>
 }
 
 interface DurableFolderInboxView {
@@ -1927,7 +1947,8 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
       await stageImport(item)
       if (stageSucceededRef.current) done += 1
     }
-    setNotice(localize(`${done}/${targets.length}件を取り込み、レビュー待ちにしました。`))
+    const summary = localize(`${done}/${targets.length}件を取り込み、レビュー待ちにしました。`)
+    setNotice(done === targets.length ? summary : `${summary} ${localize("残りは開始できませんでした。ファイルごとの「取込開始」で理由を確認してください。")}`)
   }
 
   const stageImport = async (item: ImportPreview) => {
@@ -1984,7 +2005,8 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
       }
       const summary = await startTrackedImport(item, mapping.request, item.fileBytes)
       const backendPreview = await platformClient.previewImport(summary.runId)
-      setStaged((current) => ({ ...current, [item.id]: backendPreview }))
+      // Reopening a file that was recovered after a restart replaces that entry instead of showing the run twice.
+      setStaged((current) => ({ ...Object.fromEntries(Object.entries(current).filter(([, preview]) => preview.summary.runId !== summary.runId)), [item.id]: backendPreview }))
       onChanged()
       stageSucceededRef.current = true
       setNotice(summary.reusedExisting ? localize("同じファイルの既存インポートを開きました。") : localize("原本を暗号化し、取引候補をステージングしました。"))
@@ -2221,8 +2243,35 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
     })
   }
 
-  const commitRun = async (previewId: string, stagedImport: ImportPreviewDto, decisions: readonly PostingDecisionDto[]) => {
-    if (inFlightRunsRef.current.has(stagedImport.summary.runId)) return
+  const [reviewHandles, setReviewHandles] = useState<Readonly<Record<string, ImportReviewHandle>>>({})
+  const registerReviewHandle = useCallback((runId: string, handle: ImportReviewHandle | null) => setReviewHandles((current) => {
+    if (handle) return { ...current, [runId]: handle }
+    if (!(runId in current)) return current
+    const next = { ...current }; delete next[runId]; return next
+  }), [])
+  const [batchPosting, setBatchPosting] = useState(false)
+  /** Posts every fully approved file, one atomic commit per file, and stops at the first failure. */
+  const commitReadyRuns = async () => {
+    const targets = [...new Map(Object.entries(staged).map((entry) => [entry[1].summary.runId, entry] as const)).values()]
+      .filter(([, stagedImport]) => reviewHandles[stagedImport.summary.runId]?.ready)
+    if (batchPosting || targets.length === 0) return
+    setBatchPosting(true)
+    let posted = 0
+    try {
+      for (const [previewId, stagedImport] of targets) {
+        const count = await commitRun(previewId, stagedImport, reviewHandles[stagedImport.summary.runId].decisions, true)
+        if (count === null) { setNotice(localize("一部のファイルを反映できませんでした。残りは確認待ちのままです。")); return }
+        posted += count
+      }
+      setNotice(localize(`${posted}件の取引を台帳へ反映しました。`))
+    } finally {
+      // Refreshed once at the end: reloading pending reviews between commits could bring a posted file back.
+      onChanged(); setRecoveryRevision((value) => value + 1); setBatchPosting(false)
+    }
+  }
+
+  const commitRun = async (previewId: string, stagedImport: ImportPreviewDto, decisions: readonly PostingDecisionDto[], batch = false): Promise<number | null> => {
+    if (inFlightRunsRef.current.has(stagedImport.summary.runId)) return null
     inFlightRunsRef.current.add(stagedImport.summary.runId)
     setActiveRun(stagedImport.summary.runId)
     setNotice('')
@@ -2232,18 +2281,21 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
         decisions,
         stagedImport.expectedConnectorBinding,
       )
-      setStaged((current) => { const next = { ...current }; delete next[previewId]; return next })
+      setStaged((current) => { const next = { ...current }; delete next[previewId]; for (const [key, preview] of Object.entries(next)) if (preview.summary.runId === stagedImport.summary.runId) delete next[key]; return next })
       setReceiptStagedIds((current) => { const next = new Set(current); next.delete(previewId); return next })
       setBindingInvalidRunIds((current) => { const next = new Set(current); next.delete(stagedImport.summary.runId); return next })
+      if (batch) return result.postedCount
       onChanged()
       setRecoveryRevision((value) => value + 1)
       setNotice(result.postedCount === 0 ? localize("取引を追加せず原本処理を完了しました。") : localize(`${result.postedCount}件の取引を台帳へ反映しました。`))
       showToast(result.postedCount === 0 ? localize("原本処理を完了しました。") : localize(`${result.postedCount}件を台帳へ反映しました。`))
+      return result.postedCount
     } catch {
       setBindingInvalidRunIds((current) => new Set([...current, stagedImport.summary.runId]))
       await reloadReviewOptions({ previews, inbox: reviewInboxRows })
       setNotice('')
       showToast(localize("台帳へ反映できませんでした。"), 'error')
+      return null
     } finally {
       inFlightRunsRef.current.delete(stagedImport.summary.runId)
       setActiveRun(null)
@@ -2311,6 +2363,9 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
       setNotice(localize("重複判定を保存できませんでした。既存取引と候補の状態を再確認してください。"))
     }
   }
+
+  const stagedReviews = Object.values(staged)
+  const foldReviews = stagedReviews.length > 1 && stagedReviews.reduce((sum, item) => sum + item.candidates.length, 0) > FOLD_REVIEWS_ABOVE
 
   if (String(platformClient.runtime) === 'web') return <ImportInboxDemo inputRef={inputRef} onPick={() => inputRef.current?.click()} busy={busy} processFiles={processFiles} />
 
@@ -2403,8 +2458,9 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
     <div className="import-production-review-column">
     {notice && <div className="import-notice" role="status">{notice}</div>}
     {Object.keys(staged).map((previewId) => { const source = previews.find((item) => item.id === previewId); return source && hasRakutenStatementMismatch(source) ? <div className="import-notice" role="status" key={`statement-mismatch:${previewId}`}>{localize("請求額と明細合計に差があります。原本PDFは保持したまま、返金行は「返金」、調整行は「調整」に変更し、仕訳を確認してから承認してください。")}</div> : null })}
+    {Object.keys(reviewHandles).length > 1 && <ImportBatchToolbar handles={Object.values(reviewHandles)} busy={batchPosting || activeRun !== null} onPostReady={() => void commitReadyRuns()} />}
     {householdId && Object.entries(staged).map(([previewId, stagedImport]) => <DuplicateReviewGate key={`duplicate:${stagedImport.summary.runId}`} preview={stagedImport} onResolution={(candidateId, resolution) => setDuplicateResolution(previewId, candidateId, resolution)} />)}
-    {householdId && Object.entries(staged).map(([previewId, stagedImport]) => <ImportReviewSection key={stagedImport.summary.runId} stagedImport={stagedImport} accounts={accounts} householdId={householdId} busy={activeRun === stagedImport.summary.runId} isReceipt={receiptStagedIds.has(previewId) || recoveredReceiptRunIds.has(stagedImport.summary.runId)} recovered={previewId.startsWith('recovered:')} sourceCompletionBlocked={sourceResumeRequiredRunIds.has(stagedImport.summary.runId)} bindingValid={stagedReviewBindingValid(previewId, stagedImport)} onRollback={() => void rollbackRun(previewId, stagedImport.summary.runId)} onCommit={(decisions) => void commitRun(previewId, stagedImport, decisions)} onReceiptLinked={() => refreshAfterReceiptLink(previewId, stagedImport.summary.runId)} />)}
+    {householdId && Object.entries(staged).map(([previewId, stagedImport]) => <ImportReviewSection key={stagedImport.summary.runId} stagedImport={stagedImport} accounts={accounts} householdId={householdId} busy={batchPosting || activeRun === stagedImport.summary.runId} foldable={foldReviews} onHandle={registerReviewHandle} isReceipt={receiptStagedIds.has(previewId) || recoveredReceiptRunIds.has(stagedImport.summary.runId)} recovered={previewId.startsWith('recovered:')} sourceCompletionBlocked={sourceResumeRequiredRunIds.has(stagedImport.summary.runId)} bindingValid={stagedReviewBindingValid(previewId, stagedImport)} onRollback={() => void rollbackRun(previewId, stagedImport.summary.runId)} onCommit={(decisions) => void commitRun(previewId, stagedImport, decisions)} onReceiptLinked={() => refreshAfterReceiptLink(previewId, stagedImport.summary.runId)} />)}
     {Object.keys(staged).length === 0 && <section className="panel import-review-placeholder"><FileCheck2 size={24} /><strong>{localize("レビューするファイルを選択")}</strong><span>{localize("左のファイルで「取込開始」を選ぶと、候補・重複・原本をここで確認できます。")}</span></section>}
     </div>
     </div>

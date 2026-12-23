@@ -1523,6 +1523,51 @@ describe('KakeFlow desktop read models', () => {
     expect(await screen.findByText('1件の取引を台帳へ反映しました。')).toBeInTheDocument()
   })
 
+  function manyReviews(perFile: number) {
+    const runs = ['one', 'two'].map((suffix) => ({ runId: `run-${suffix}`, documentId: `document-${suffix}`, status: 'REVIEW_REQUIRED', adapterId: 'japanese-bank-ledger-v1', adapterVersion: '1', startedAt: '2026-07-13T00:00:00Z', sourceType: 'MANUAL_UPLOAD', originalFilename: `${suffix}.csv`, mediaType: 'text/csv', byteSize: 42, sourceModifiedAt: null, recordCount: perFile, candidateCount: perFile }))
+    desktop.listPendingReviews.mockResolvedValueOnce({ householdId: 'family', runs }).mockResolvedValue({ householdId: 'family', runs: [] })
+    const base = desktop.previewImport.getMockImplementation()!
+    desktop.previewImport.mockImplementation(async (runId: string) => {
+      const loaded = await base(runId) as ImportPreviewDto
+      return { ...loaded, summary: { ...loaded.summary, runId }, source: { ...loaded.source, originalFilename: `${runId.slice(4)}.csv` },
+        candidates: Array.from({ length: perFile }, (_, index) => ({ ...loaded.candidates[0], id: `${runId}-${index}`, merchantRaw: `${runId} ${index}` })) }
+    })
+  }
+
+  it('folds large reviews, and approves and posts every file from one toolbar', async () => {
+    manyReviews(60)
+    desktop.commitImport.mockImplementation(async (runId: string, decisions: readonly unknown[]) => ({ runId, postedCount: decisions.length }))
+    render(<App />)
+    await screen.findByText('生協')
+    fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    const toolbar = await screen.findByRole('region', { name: 'まとめて確認' })
+    expect(screen.queryByRole('checkbox', { name: 'run-one 0を承認' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'one.csv — 明細を開く' }))
+    expect(screen.getByRole('checkbox', { name: 'run-one 49を承認' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'run-one 50を承認' })).not.toBeInTheDocument()
+
+    expect(within(toolbar).getByRole('button', { name: /承認済みファイルを台帳へ反映/ })).toBeDisabled()
+    fireEvent.click(within(toolbar).getByRole('button', { name: 'すべてのファイルを承認' }))
+    expect(desktop.commitImport).not.toHaveBeenCalled()
+    fireEvent.click(within(toolbar).getByRole('button', { name: '承認済みファイルを台帳へ反映 (2)' }))
+    expect(await screen.findByText('120件の取引を台帳へ反映しました。')).toBeInTheDocument()
+    expect(desktop.commitImport.mock.calls.map(([runId, decisions]) => [runId, decisions.length])).toEqual([['run-one', 60], ['run-two', 60]])
+  })
+
+  it('stops posting at the first file that fails', async () => {
+    manyReviews(60)
+    desktop.commitImport.mockRejectedValue(new Error('stale'))
+    render(<App />)
+    await screen.findByText('生協')
+    fireEvent.click(screen.getByRole('button', { name: 'インポート' }))
+    const toolbar = await screen.findByRole('region', { name: 'まとめて確認' })
+    fireEvent.click(within(toolbar).getByRole('button', { name: 'すべてのファイルを承認' }))
+    fireEvent.click(within(toolbar).getByRole('button', { name: '承認済みファイルを台帳へ反映 (2)' }))
+    expect(await screen.findByText('一部のファイルを反映できませんでした。残りは確認待ちのままです。')).toBeInTheDocument()
+    expect(desktop.commitImport).toHaveBeenCalledTimes(1)
+  })
+
   it('recovers receipt item evidence and commits an exact three-entry split', async () => {
     const receiptReview = {
       merchant: '生協', occurredOn: '2026-07-12', totalAmountJpy: 1200,

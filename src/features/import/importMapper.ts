@@ -351,7 +351,10 @@ export async function mapParsedImportToStartImport(input: ImportMapperInput, ids
         const dates = statementCandidates.map(({ candidate: item }) => item.occurredOn).sort()
         const statementAmount = record.statementTotal != null && Number.isSafeInteger(record.statementTotal) && record.statementTotal > 0
           ? record.statementTotal : null
-        if (input.file.accountId && dates[0] && dates.at(-1) && statementAmount != null && (sourcePaymentDueOn == null || paymentDueOn != null)) {
+        // Storage keeps a bill only when its lines add up to it. Points or a prepayment lower the bill but not the spending,
+        // so such a statement brings in its payments without a bill instead of being refused as a whole.
+        const linesMatchBill = statementCandidates.reduce((sum, { billedAmountJpy }) => sum + billedAmountJpy, 0) === statementAmount
+        if (linesMatchBill && input.file.accountId && dates[0] && dates.at(-1) && statementAmount != null && (sourcePaymentDueOn == null || paymentDueOn != null)) {
           cardStatements.push({
             id: ids.next('statement'), cardAccountId: input.file.accountId, issuer: record.issuer,
             periodStart: dates[0], periodEnd: dates.at(-1)!, paymentDueOn,

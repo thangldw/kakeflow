@@ -747,6 +747,29 @@ fn normalized_duplicate_text(merchant: Option<&str>, description: Option<&str>) 
         .collect()
 }
 
+/// Reads which instalment a card line is: `分割 1/2` (Amazon Mastercard adapter) or `分割2回払い(1回目)` (Rakuten).
+fn instalment_position(description: Option<&str>) -> Option<(u32, u32)> {
+    let text: String = description?.nfkc().collect();
+    let rest = text.split_once("分割")?.1;
+    if let Some((position, total)) = rest.split_once('/') {
+        let total: String = total.chars().take_while(char::is_ascii_digit).collect();
+        return Some((position.trim().parse().ok()?, total.parse().ok()?));
+    }
+    let (total, rest) = rest.split_once("回払い(")?;
+    let (position, _) = rest.split_once("回目)")?;
+    Some((position.trim().parse().ok()?, total.trim().parse().ok()?))
+}
+
+/// Two different instalments of one purchase share date, shop and often amount, yet both are billed.
+fn is_other_instalment(left: Option<&str>, right: Option<&str>) -> bool {
+    match (instalment_position(left), instalment_position(right)) {
+        (Some((left, left_total)), Some((right, right_total))) => {
+            left_total == right_total && left != right
+        }
+        _ => false,
+    }
+}
+
 fn duplicate_fingerprint(candidate: &NormalizedCandidate) -> String {
     duplicate_fingerprint_parts(
         candidate.account_id.as_deref(),
@@ -874,6 +897,9 @@ fn stage_duplicate_review(
             if excepted {
                 continue;
             }
+            if is_other_instalment(candidate.description_raw.as_deref(), description.as_deref()) {
+                continue;
+            }
             let target_text = normalized_duplicate_text(payee.as_deref(), description.as_deref());
             let strong_text = !candidate_text.is_empty() && candidate_text == target_text;
             let mut reasons = vec![
@@ -929,6 +955,9 @@ fn stage_duplicate_review(
         )?;
         for row in rows {
             let (matched_candidate_id, _occurred_on, payee, description, _source_filename) = row?;
+            if is_other_instalment(candidate.description_raw.as_deref(), description.as_deref()) {
+                continue;
+            }
             let target_text = normalized_duplicate_text(payee.as_deref(), description.as_deref());
             let strong_text = !candidate_text.is_empty() && candidate_text == target_text;
             let mut reasons = vec![
@@ -5302,6 +5331,32 @@ mod tests {
             1
         );
         assert_eq!(connection.query_row("SELECT count(*) FROM transaction_sources WHERE transaction_id='original-transaction'",[],|row|row.get::<_,i64>(0)).unwrap(),4);
+    }
+
+    #[test]
+    fn different_instalments_of_one_purchase_are_not_duplicates() {
+        let connection = database();
+        let staged = |run: &str, sha: char, description: &str| {
+            let mut input = dedup_request(run, &format!("{run}-doc"), sha);
+            input.candidates[0].description_raw = Some(description.into());
+            start_import(&connection, &input, &format!("vault://{run}")).unwrap();
+            preview_import(&connection, run)
+                .unwrap()
+                .duplicate_summary
+                .likely_duplicates
+        };
+        assert_eq!(staged("one", '1', "分割 1/2"), 0);
+        assert_eq!(staged("two", '2', "分割 2/2"), 0);
+        assert_eq!(staged("again", '3', "分割 2/2"), 1);
+        assert_eq!(
+            instalment_position(Some("分割2回払い(1回目)")),
+            Some((1, 2))
+        );
+        assert_eq!(
+            instalment_position(Some("REFUND / 分割2回払い(2回目)")),
+            Some((2, 2))
+        );
+        assert_eq!(instalment_position(Some("1回払い")), None);
     }
 
     #[test]

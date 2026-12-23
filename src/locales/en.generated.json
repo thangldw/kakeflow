@@ -3495,5 +3495,17 @@
   "この内容で予算を設定": "Set budgets as suggested",
   "取り込みと記録": "Import and capture",
   "お金の管理": "Managing money",
-  "家族と設定": "Family and settings"
+  "家族と設定": "Family and settings",
+  "まとめて確認": "Review all files",
+  "判定・確認が必要な取引": "Need a decision",
+  "カテゴリー候補をまとめて適用": "Apply suggested categories",
+  "すべてのファイルを承認": "Approve all files",
+  "承認済みファイルを台帳へ反映": "Post approved files",
+  "明細を開く": "Show details",
+  "明細を閉じる": "Hide details",
+  "続きを表示": "Show more",
+  "未判定をすべて両方残す": "Keep all undecided",
+  "未判定をすべて除外": "Exclude all undecided",
+  "一部のファイルを反映できませんでした。残りは確認待ちのままです。": "Some files could not be posted. The rest are still waiting for review.",
+  "残りは開始できませんでした。ファイルごとの「取込開始」で理由を確認してください。": "The rest could not be started. Use “Start import” on each file to see why."
 }

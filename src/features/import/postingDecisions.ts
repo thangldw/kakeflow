@@ -16,12 +16,16 @@ export function suggestedPosting(candidate: PreviewCandidateDto, accounts: reado
       : cardAccounts.find((account) => account.id.endsWith('-card')) ?? cardAccounts[0]
   const looksLikeCardPayment = source.accountSubtype === 'BANK' && /(カード|CARD|JCB|AMEX|アメックス)/i.test(text)
   const looksLikeRefund = /(返金|返品|REFUND|REVERSAL)/i.test(text)
+  // Charging a wallet, or moving its balance back to a bank, is the household's own money: neither income nor spending.
+  const isWalletTransfer = source.accountSubtype === 'WALLET' && /^(?:top-up|bank transfer|チャージ)$/i.test((candidate.descriptionRaw ?? '').normalize('NFKC').trim())
+  const isTransfer = candidate.suggestedTransactionType === 'TRANSFER' || isWalletTransfer
   let transactionType: string
   let debitAccount: AccountDto | undefined
   let creditAccount: AccountDto | undefined
-  if (candidate.suggestedTransactionType === 'TRANSFER') {
+  if (isTransfer) {
     transactionType = 'TRANSFER'
-    const counterpart = accounts.find((account) => account.id !== source.id && (account.accountKind === 'ASSET' || account.accountKind === 'LIABILITY'))
+    const counterpart = (isWalletTransfer ? accounts.find((account) => account.accountKind === 'ASSET' && account.accountSubtype === 'BANK') : undefined)
+      ?? accounts.find((account) => account.id !== source.id && (account.accountKind === 'ASSET' || account.accountKind === 'LIABILITY'))
     if (candidate.direction === 'OUT') { debitAccount = counterpart; creditAccount = source }
     else { debitAccount = source; creditAccount = counterpart }
   } else if (looksLikeCardPayment && candidate.direction === 'OUT') {
@@ -41,7 +45,7 @@ export function suggestedPosting(candidate: PreviewCandidateDto, accounts: reado
     transactionType,
     payee: candidate.merchantRaw,
     description: candidate.descriptionRaw,
-    calculationTarget: candidate.suggestedTransactionType === 'TRANSFER' ? false : candidate.calculationTarget,
+    calculationTarget: isTransfer ? false : candidate.calculationTarget,
     attributionKind: candidate.attributionKind,
     attributedMemberId: candidate.attributedMemberId,
     audienceVisibility: candidate.audienceVisibility,
