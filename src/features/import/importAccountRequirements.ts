@@ -14,6 +14,7 @@ export const STANDARD_IMPORT_ACCOUNT_REQUIREMENTS: Partial<Record<AdapterId, Sta
   'resona-web-meisai-plus-v1': { kind: 'ASSET', subtype: 'BANK', kindLabel: '銀行口座', message: 'りそな銀行 Web入出金明細PLUS CSVの取込先銀行口座を選択してください。' },
   'personal-japanese-bank-ledger-v2': { kind: 'ASSET', subtype: 'BANK', kindLabel: '銀行口座', message: '銀行CSVの取込先銀行口座を選択してください。' },
   'japanese-bank-ledger-v1': { kind: 'ASSET', subtype: 'BANK', kindLabel: '銀行口座', message: '銀行CSVの取込先銀行口座を選択してください。' },
+  'common-bank-statement-v1': { kind: 'ASSET', subtype: 'BANK', kindLabel: '銀行口座', message: '銀行CSVの取込先銀行口座を選択してください。' },
   'ofx-bank-statement-v1': { kind: 'ASSET', subtype: 'BANK', kindLabel: '銀行口座', message: 'OFX/QFX明細の取込先銀行口座を選択してください。' },
   'qif-bank-v1': { kind: 'ASSET', subtype: 'BANK', kindLabel: '銀行口座', message: 'QIF明細の取込先銀行口座を選択してください。' },
   'mufg-bizstation-all-details-v1': { kind: 'ASSET', subtype: 'BANK', kindLabel: '銀行口座', message: '三菱UFJ銀行 BizSTATION CSVの取込先銀行口座を選択してください。' },
@@ -29,7 +30,7 @@ export const STANDARD_IMPORT_ACCOUNT_REQUIREMENTS: Partial<Record<AdapterId, Sta
 }
 
 export function builtInAdapterVersion(adapterId: AdapterId): string {
-  return adapterId === 'personal-japanese-bank-ledger-v2' || adapterId === 'paypay-history-v2' ? '2' : '1'
+  return adapterId === 'personal-japanese-bank-ledger-v2' || adapterId === 'rakuten-securities-trade-history-v2' || adapterId === 'paypay-history-v2' ? '2' : '1'
 }
 
 export type DedicatedBrokerageImportConfig = {
@@ -49,6 +50,12 @@ export const DEDICATED_BROKERAGE_IMPORTS: Readonly<Record<string, DedicatedBroke
   'rakuten-securities-domestic-trade-history-v1': {
     title: '楽天証券 国内株式 取引履歴CSV',
     description: '国内株式の取引履歴を保存する証券口座を原本ごとに明示します。家計簿の取引台帳へは自動反映しません。',
+    accountHint: '楽天証券の口座を推測または自動作成しません。',
+    missingAccountMessage: '楽天証券取引履歴の取込先証券口座を選択してください。',
+  },
+  'rakuten-securities-trade-history-v2': {
+    title: '楽天証券 取引履歴CSV',
+    description: '取引履歴を保存する証券口座を原本ごとに明示します。家計簿の取引台帳へは自動反映しません。',
     accountHint: '楽天証券の口座を推測または自動作成しません。',
     missingAccountMessage: '楽天証券取引履歴の取込先証券口座を選択してください。',
   },

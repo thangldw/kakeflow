@@ -60,6 +60,21 @@ function groupBy(rows: readonly TransactionRowDto[], keyOf: (row: TransactionRow
   return groups
 }
 
+/** Cards and wallets used in at least two of the last three known months and not at all in this one. */
+export function missingSources(rows: readonly TransactionRowDto[], month: string): ReadonlyMap<string, string> {
+  const spent = rows.filter((row) => row.calculationTarget && spending(row) !== 0)
+  const byMonth = groupBy(spent, monthOf)
+  const present = new Set((byMonth.get(month) ?? []).map((row) => sourceOf(row).id))
+  const recentMonths = previousMonths(month, HISTORY_MONTHS).filter((item) => byMonth.has(item)).slice(0, 3)
+  const missing = new Map<string, string>()
+  for (const row of recentMonths.flatMap((item) => byMonth.get(item)!)) {
+    const source = sourceOf(row)
+    if (source.id === null || source.name === null || present.has(source.id) || missing.has(source.id)) continue
+    if (recentMonths.filter((item) => byMonth.get(item)!.some((other) => sourceOf(other).id === source.id)).length >= 2) missing.set(source.id, source.name)
+  }
+  return missing
+}
+
 /** Reads one month against the household's own past. `rows` covers the month and the ones before it. */
 export function reviewMonth(rows: readonly TransactionRowDto[], month: string, today: string, accounts: readonly AccountDto[]): MonthReview {
   const counted = rows.filter((row) => row.calculationTarget)
@@ -71,14 +86,7 @@ export function reviewMonth(rows: readonly TransactionRowDto[], month: string, t
   const throughDay = complete ? lastDayOf(month) : Math.max(0, ...current.map(dayOf))
   const byMonth = groupBy(spent, monthOf)
   const knownMonths = months.filter((item) => (byMonth.get(item)?.length ?? 0) > 0)
-  const present = new Set(current.map((row) => sourceOf(row).id))
-  const missing = new Map<string, string>()
-  const recentMonths = knownMonths.slice(0, 3)
-  for (const row of recentMonths.flatMap((item) => byMonth.get(item)!)) {
-    const source = sourceOf(row)
-    if (source.id === null || source.name === null || present.has(source.id) || missing.has(source.id)) continue
-    if (recentMonths.filter((item) => byMonth.get(item)!.some((other) => sourceOf(other).id === source.id)).length >= 2) missing.set(source.id, source.name)
-  }
+  const missing = missingSources(rows, month)
   // Days beyond a shorter month's end simply do not exist there; the whole month counts then.
   const sameDays = new Map(knownMonths.map((item) => [item, byMonth.get(item)!.filter((row) => (complete || dayOf(row) <= throughDay) && !missing.has(sourceOf(row).id ?? ''))]))
   const comparable = knownMonths.length >= 2 && current.length > 0

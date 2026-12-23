@@ -1,0 +1,41 @@
+import type { AccountDto } from '../../platform/types'
+
+/** Bank statements write names in half-width kana, full-width Latin or kanji. */
+const PAYPAY = /PAYPAY|ペイペイ/i
+const isAsset = (account: AccountDto, subtype: AccountDto['accountSubtype']) => account.accountKind === 'ASSET' && account.accountSubtype === subtype
+const only = (accounts: readonly AccountDto[], name?: RegExp) => (name && accounts.find((account) => name.test(account.name))) ?? (accounts.length === 1 ? accounts[0] : undefined)
+const plain = (text: string) => text.normalize('NFKC').replace(/[‐‑–—－-]/g, 'ー')
+
+export const mentionsSecurities = (text: string) => /証券|シヨウケン|ショウケン/.test(plain(text))
+export const mentionsWallet = (text: string) => PAYPAY.test(plain(text)) && !/カード|銀行|ギンコウ/.test(plain(text))
+
+/** Where money went when it only changed pockets: the wallet, the securities account or the purse. Null when it really came in or left. */
+export function ownAccountFor(text: string, accounts: readonly AccountDto[]): AccountDto | null {
+  const words = plain(text)
+  if (/手数料|テスウリヨウ|テスウリョウ/.test(words)) return null
+  if (mentionsWallet(words)) return only(accounts.filter((account) => isAsset(account, 'WALLET')), /paypay/i) ?? null
+  if (mentionsSecurities(words)) {
+    const own = accounts.filter((account) => isAsset(account, 'SECURITIES'))
+    return only(own, /楽天|ラクテン/.test(words) ? /楽天|rakuten/i : /SBI/i.test(words) ? /SBI/i : undefined) ?? null
+  }
+  if (/ATM|^カード$|^現金$|現金引出|現金預入/i.test(words.trim())) return accounts.find((account) => isAsset(account, 'CASH')) ?? null
+  return null
+}
+
+const CARD_ISSUERS: readonly { readonly text: RegExp; readonly name: RegExp }[] = [
+  { text: /楽天|ラクテン|RAKUTEN/i, name: /楽天|rakuten/i },
+  { text: PAYPAY, name: /paypay/i },
+  // The Amazon card is billed by Sumitomo Mitsui Card.
+  { text: /AMAZON|アマゾン|SMBC|三井住友|ミツイスミトモ/i, name: /amazon|アマゾン|smbc|三井住友/i },
+  { text: /AEON|イオン/i, name: /aeon|イオン/i },
+]
+
+export const looksLikeCardBill = (text: string) => /カード|CARD|JCB|AMEX|アメックス/i.test(plain(text)) && !/デビット|DEBIT|^カード$/i.test(plain(text).trim())
+
+/** The card a bank debit pays off. Null when it names an issuer whose card is not in the books: then the debit is all there is to see of that spending. */
+export function cardFor(text: string, accounts: readonly AccountDto[]): AccountDto | null {
+  const cards = accounts.filter((account) => account.accountKind === 'LIABILITY' && account.accountSubtype === 'CREDIT_CARD')
+  const issuer = CARD_ISSUERS.find((item) => item.text.test(plain(text)))
+  if (issuer) return cards.find((card) => issuer.name.test(card.name)) ?? cards.find((card) => card.id.endsWith('-card') && !CARD_ISSUERS.some((item) => item.name.test(card.name))) ?? null
+  return cards.find((card) => card.id.endsWith('-card')) ?? cards[0] ?? null
+}

@@ -5,6 +5,7 @@ import { loadRememberedImportAccounts, rememberImportAccount } from '../import/r
 import { loadAllRows } from '../tidy/tidyMerchants'
 import { addFile, type AddDataClient, type AddFileContext, type DocumentReader, type FileOutcome } from './addData'
 import { EMPTY_ADD_DATA, outcomeOf, type AddDataState, type FileRow } from './addDataState'
+import { securitiesPlatform } from './securities'
 import { readablePhoto } from './photo'
 
 export type UseAddDataClient = AddDataClient & Pick<PlatformClient, 'queryTransactions' | 'undoImport' | 'listRecentImports' | 'listWatchedFolders' | 'scanWatchedFolder' | 'readWatchedFile' | 'listWatchedFileInbox' | 'ignoreWatchedFileInboxItem' | 'selectIcloudFolder' | 'selectWatchedFolder'>
@@ -60,13 +61,13 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
       for (const { id, source, ...answer } of jobs) {
         patch(id, 'WORKING')
         const outcome = await addFile(source, {
-          householdId, client, pdf, history, ...answer,
+          householdId, client, pdf, securities: securitiesPlatform, history, ...answer,
           remembered: loadRememberedImportAccounts(householdId),
           remember: (adapterId, accountId) => rememberImportAccount(householdId, adapterId, accountId),
         })
         patch(id, outcome)
         outcomes.push(outcome)
-        changed ||= outcome.kind === 'ADDED' || outcome.kind === 'RECEIPT'
+        changed ||= ['ADDED', 'RECEIPT', 'INVESTMENT'].includes(outcome.kind)
       }
       if (changed) onChanged()
       await refreshRecent()
@@ -128,7 +129,7 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
         if (!job) continue
         const [outcome] = await book([job])
         // Done with it for good, unless it still needs an answer: then it comes back after a restart.
-        if (outcome && ['ADDED', 'RECEIPT', 'KNOWN'].includes(outcome.kind)) await client.ignoreWatchedFileInboxItem(householdId, item.id).catch(() => undefined)
+        if (outcome && ['ADDED', 'RECEIPT', 'KNOWN', 'INVESTMENT'].includes(outcome.kind)) await client.ignoreWatchedFileInboxItem(householdId, item.id).catch(() => undefined)
       }
     } catch { /* folder missing or offline: the next round tries again */ }
     finally { collecting.current = false }

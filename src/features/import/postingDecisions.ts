@@ -1,3 +1,4 @@
+import { cardFor, looksLikeCardBill, ownAccountFor } from './bankMovements'
 import { localize } from '../../i18n'
 import type { LocalCategorySuggestion } from '../classification/localCategorySuggestion'
 import type { AccountDto, ClassificationRuleDto, PostingDecisionDto, PreviewCandidateDto } from '../../platform/types'
@@ -8,27 +9,23 @@ export function suggestedPosting(candidate: PreviewCandidateDto, accounts: reado
   const expenseAccount = accounts.find((account) => account.id === `${householdId}-other-expense` && account.accountKind === 'EXPENSE')
   const incomeAccount = accounts.find((account) => account.id === `${householdId}-income` && account.accountKind === 'INCOME')
   const text = `${candidate.merchantRaw ?? ''} ${candidate.descriptionRaw ?? ''}`
-  const cardAccounts = accounts.filter((account) => account.accountKind === 'LIABILITY' && account.accountSubtype === 'CREDIT_CARD')
-  const cardAccount = /(?:楽天|RAKUTEN)/i.test(text)
-    ? cardAccounts.find((account) => /Rakuten/i.test(account.name))
-    : /(?:AMAZON|SMBC|三井住友)/i.test(text)
-      ? cardAccounts.find((account) => /Amazon/i.test(account.name))
-      : cardAccounts.find((account) => account.id.endsWith('-card')) ?? cardAccounts[0]
-  const looksLikeCardPayment = source.accountSubtype === 'BANK' && /(カード|CARD|JCB|AMEX|アメックス)/i.test(text)
+  const fromBank = source.accountSubtype === 'BANK'
+  const ownAccount = fromBank ? ownAccountFor(text, accounts) : null
+  const cardAccount = fromBank && candidate.direction === 'OUT' && looksLikeCardBill(text) ? cardFor(text, accounts) : null
   const looksLikeRefund = /(返金|返品|REFUND|REVERSAL)/i.test(text)
   // Charging a wallet, or moving its balance back to a bank, is the household's own money: neither income nor spending.
   const isWalletTransfer = source.accountSubtype === 'WALLET' && /^(?:top-up|bank transfer|チャージ)$/i.test((candidate.descriptionRaw ?? '').normalize('NFKC').trim())
-  const isTransfer = candidate.suggestedTransactionType === 'TRANSFER' || isWalletTransfer
+  const isTransfer = candidate.suggestedTransactionType === 'TRANSFER' || isWalletTransfer || (ownAccount !== null && !cardAccount)
   let transactionType: string
   let debitAccount: AccountDto | undefined
   let creditAccount: AccountDto | undefined
   if (isTransfer) {
     transactionType = 'TRANSFER'
-    const counterpart = (isWalletTransfer ? accounts.find((account) => account.accountKind === 'ASSET' && account.accountSubtype === 'BANK') : undefined)
+    const counterpart = ownAccount ?? (isWalletTransfer ? accounts.find((account) => account.accountKind === 'ASSET' && account.accountSubtype === 'BANK') : undefined)
       ?? accounts.find((account) => account.id !== source.id && (account.accountKind === 'ASSET' || account.accountKind === 'LIABILITY'))
     if (candidate.direction === 'OUT') { debitAccount = counterpart; creditAccount = source }
     else { debitAccount = source; creditAccount = counterpart }
-  } else if (looksLikeCardPayment && candidate.direction === 'OUT') {
+  } else if (cardAccount) {
     transactionType = 'CARD_PAYMENT'; debitAccount = cardAccount; creditAccount = source
   } else if (candidate.direction === 'OUT') {
     transactionType = source.accountSubtype === 'CREDIT_CARD' ? 'CARD_PURCHASE' : 'EXPENSE'

@@ -37,3 +37,18 @@
 .overview-foot { margin: 0; text-align: center; }
 @media (max-width: 1100px) { .overview-columns { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .overview-spent { grid-template-columns: minmax(0, 1fr); } }
+.overview-notes { display: grid; gap: 16px; max-width: 1080px; margin: 0 auto 16px; }
+.overview-notes h2 { margin: 0; }
+.overview-wrap { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 24px; }
+.overview-wrap .kake-chan-face { width: 96px; height: auto; }
+.overview-wrap ol { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--text); font-size: 15px; }
+.overview-wrap small, .overview-notes-list small { color: var(--text2); font-size: 13px; }
+.overview-wrap p { display: flex; align-items: center; gap: 14px; margin: 14px 0 0; }
+.overview-notes-list { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.overview-notes-list li { display: flex; align-items: center; gap: 12px; }
+.overview-notes-list li > span:not(.cat-icon) { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.overview-notes-list strong { color: var(--text); font-size: 14px; }
+.overview-notes-list b { color: var(--expense, var(--text)); }
+.app-shell .overview-notes :is(.text-btn, .secondary-btn, .primary-btn) { min-height: 36px; font-size: 14px; }
+.app-shell .overview-notes .overview-notes-name { min-height: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .overview-wrap { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; } .overview-wrap .kake-chan-face { width: 64px; } .overview-notes-list li { flex-wrap: wrap; } }

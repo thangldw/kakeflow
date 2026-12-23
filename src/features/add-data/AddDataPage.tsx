@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleHelp, Clock3, FileText, FileWarning, Receipt, Smartphone, Undo2, Upload } from 'lucide-react'
+import { CheckCircle2, CircleHelp, Clock3, FileText, FileWarning, Receipt, Smartphone, TrendingUp, Undo2, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { localize, localizeName } from '../../i18n'
 import type { AccountDto, PlatformClient } from '../../platform/types'
@@ -149,6 +149,11 @@ function FileLine({ row, accounts, onUndo, onAnswer, onOpenDetailed }: { readonl
       const account = accounts.find((item) => item.id === outcome.accountId)
       const parts = [account && localizeName(account.name), `+${outcome.added.toLocaleString('ja-JP')}${localize("件")}`, outcome.alreadyThere > 0 && `${localize("すでにある支払い")} ${outcome.alreadyThere.toLocaleString('ja-JP')}`]
       return line(CheckCircle2, 'green', parts.filter(Boolean).join(' · '), <UndoButton count={outcome.added} name={row.source.filename} onUndo={() => onUndo(outcome.runId)} />)
+    }
+    case 'INVESTMENT': {
+      const account = accounts.find((item) => item.id === outcome.accountId)
+      const parts = [account && localizeName(account.name), outcome.trades > 0 ? `+${outcome.trades.toLocaleString('ja-JP')} ${localize("件の売買")}` : `${outcome.holdings.toLocaleString('ja-JP')} ${localize("銘柄")}`, outcome.valueJpy !== null && yen(outcome.valueJpy), outcome.skipped > 0 && `${localize("読み取れなかった行")} ${outcome.skipped.toLocaleString('ja-JP')}`]
+      return line(TrendingUp, 'green', parts.filter(Boolean).join(' · '))
     }
     case 'KNOWN': return line(CheckCircle2, 'slate', localize("このファイルはもう取り込んであります"))
     case 'ASK_ACCOUNT': return line(CircleHelp, 'mustard', localize("どの口座のファイルですか？"), <span className="add-data-choices">{outcome.options.map((account) => <button key={account.id} type="button" className="secondary-btn" onClick={() => onAnswer({ accountId: account.id })}>{localizeName(account.name)}</button>)}</span>)

@@ -7,6 +7,9 @@ import { sha256Text, type ImportPreview } from '../import/importService'
 import { applyClassificationRuleToDecision, applyLocalCategorySuggestionToDecision, eligibleClassificationDecision, matchingClassificationRule, suggestedPosting } from '../import/postingDecisions'
 import { parseRakutenStatementPdf } from '../import/rakutenStatementPdf'
 import { addReceipt, type ReceiptFacts } from './receipts'
+import { addSecurities, isSecuritiesFile, type SecuritiesClient } from './securities'
+import { withoutKnownTransfers } from './knownTransfers'
+import { mentionsSecurities } from '../import/bankMovements'
 import { isOtherExpenseId } from '../simple/quickAdd'
 
 export type AddDataClient = Pick<PlatformClient, 'listAccounts' | 'createAccount' | 'listClassificationRules' | 'startImport' | 'previewImport' | 'commitImport' | 'rollbackImport' | 'suggestReceiptMatches' | 'confirmReceiptMatch'>
@@ -23,11 +26,26 @@ const ISSUERS: readonly { readonly adapter: RegExp; readonly name: RegExp; reado
   { adapter: /^mizuho/, name: /mizuho|みずほ/i, newAccount: () => localize("みずほ銀行") },
   { adapter: /^resona/, name: /resona|りそな/i, newAccount: () => localize("りそな銀行") },
   { adapter: /^mufg/, name: /mufg|三菱/i, newAccount: () => localize("三菱UFJ銀行") },
+  { adapter: /RAKUTEN_BANK$/, name: /rakuten|楽天/i, newAccount: () => localize("楽天銀行") },
+  { adapter: /SMBC_BANK$/, name: /smbc|三井住友/i, newAccount: () => localize("三井住友銀行") },
+  { adapter: /PAYPAY_BANK$/, name: /paypay/i, newAccount: () => localize("PayPay銀行") },
+  // The holdings overview is a Rakuten Securities file too.
+  { adapter: /^(?:rakuten-securities|securities-asset)/, name: /rakuten|楽天/i, newAccount: () => localize("楽天証券") },
+  { adapter: /^sbi-securities/, name: /sbi/i, newAccount: () => localize("SBI証券") },
+  { adapter: /^monex/, name: /monex|マネックス/i, newAccount: () => localize("マネックス証券") },
   { adapter: /^yucho/, name: /yucho|ゆうちょ/i, newAccount: () => localize("ゆうちょ銀行") },
 ]
 
-function requirementOf(adapterId: string): { readonly kind: AccountDto['accountKind']; readonly subtype: AccountDto['accountSubtype'] } | null {
+/** One reader serves several banks, so what is remembered names the bank as well. */
+export function sourceKey(item: Pick<ImportPreview, 'detectedAdapterId' | 'parsed'>): string {
+  const institution = item.parsed?.metadata?.institution
+  return item.detectedAdapterId === 'common-bank-statement-v1' && typeof institution === 'string' ? `${item.detectedAdapterId}:${institution}` : item.detectedAdapterId ?? ''
+}
+
+function requirementOf(source: string): { readonly kind: AccountDto['accountKind']; readonly subtype: AccountDto['accountSubtype'] } | null {
+  const adapterId = source.split(':')[0]
   if (adapterId === 'yucho-direct-ledger-v1') return { kind: 'ASSET', subtype: 'BANK' }
+  if (isSecuritiesFile(adapterId)) return { kind: 'ASSET', subtype: 'SECURITIES' }
   return STANDARD_IMPORT_ACCOUNT_REQUIREMENTS[adapterId as keyof typeof STANDARD_IMPORT_ACCOUNT_REQUIREMENTS] ?? null
 }
 
@@ -38,7 +56,7 @@ export type AccountPick =
   | { readonly kind: 'UNSUPPORTED' }
 
 /** Finds the account a file belongs to, and only asks when the answer really is open. */
-export function pickAccount(adapterId: string, accounts: readonly AccountDto[], rememberedId: string | undefined): AccountPick {
+export function pickAccount(adapterId: string, accounts: readonly AccountDto[], rememberedId: string | undefined, taken: ReadonlySet<string> = new Set()): AccountPick {
   const requirement = requirementOf(adapterId)
   if (!requirement) return { kind: 'UNSUPPORTED' }
   const options = accounts.filter((account) => account.accountKind === requirement.kind && account.accountSubtype === requirement.subtype)
@@ -48,10 +66,11 @@ export function pickAccount(adapterId: string, accounts: readonly AccountDto[], 
   if (named.length === 1) return { kind: 'ACCOUNT', accountId: named[0].id }
   if (named.length > 1) return { kind: 'ASK', options: named }
   // An account that carries another company's name cannot be meant.
-  const open = issuer ? options.filter((account) => !ISSUERS.some((item) => item.name.test(account.name))) : options
+  // Nor one that already receives another source's files.
+  const open = issuer ? options.filter((account) => !taken.has(account.id) && !ISSUERS.some((item) => item.name.test(account.name))) : options
   if (open.length === 1) return { kind: 'ACCOUNT', accountId: open[0].id }
   if (open.length > 1) return { kind: 'ASK', options: open }
-  return { kind: 'CREATE', name: issuer?.newAccount() ?? localize("銀行口座"), accountKind: requirement.kind, accountSubtype: requirement.subtype }
+  return { kind: 'CREATE', name: issuer?.newAccount() ?? (requirement.subtype === 'SECURITIES' ? localize("証券口座") : localize("銀行口座")), accountKind: requirement.kind, accountSubtype: requirement.subtype }
 }
 
 /** A payment filed under a guess, grouped by shop so one answer settles all of them. */
@@ -66,6 +85,8 @@ export interface UnsureShop {
 export type FileOutcome =
   | { readonly kind: 'ADDED'; readonly runId: string; readonly accountId: string; readonly added: number; readonly alreadyThere: number; readonly unsure: readonly UnsureShop[] }
   | { readonly kind: 'KNOWN' }
+  /** A securities file: holdings on a day, or trades. `skipped` rows were read but cannot be kept. */
+  | { readonly kind: 'INVESTMENT'; readonly accountId: string; readonly holdings: number; readonly valueJpy: number | null; readonly trades: number; readonly skipped: number }
   | { readonly kind: 'ASK_ACCOUNT'; readonly options: readonly AccountDto[] }
   | { readonly kind: 'ASK_PASSWORD'; readonly wrong: boolean }
   /** `linked`: the payment was already there, the photo is now its proof. */
@@ -86,6 +107,7 @@ export interface AddFileContext {
   readonly householdId: string
   readonly client: AddDataClient
   readonly pdf: DocumentReader
+  readonly securities?: SecuritiesClient
   /** Past payments, the best evidence of where a shop belongs. */
   readonly history: readonly TransactionRowDto[]
   readonly remembered: Readonly<Record<string, string>>
@@ -185,17 +207,28 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
     }
     if (item.status !== 'ready' || !item.parsed || !item.detectedAdapterId) return { kind: 'UNREADABLE' }
     const adapterId = item.detectedAdapterId
+    const key = sourceKey(item)
     let accounts = await client.listAccounts(householdId)
+    const create = async (pick: Extract<AccountPick, { kind: 'CREATE' }>) => {
+      const id = `${householdId}-${globalThis.crypto.randomUUID()}`
+      await client.createAccount({ id, householdId, name: pick.name, accountKind: pick.accountKind, accountSubtype: pick.accountSubtype, currency: 'JPY', ownershipKind: 'HOUSEHOLD', ownerMemberId: null, visibility: 'SHARED' })
+      accounts = await client.listAccounts(householdId)
+      return id
+    }
     let accountId = context.accountId
     if (!accountId) {
-      const pick = pickAccount(adapterId, accounts, context.remembered[adapterId])
+      const pick = pickAccount(key, accounts, context.remembered[key], new Set(Object.values(context.remembered)))
       if (pick.kind === 'UNSUPPORTED') return { kind: 'UNREADABLE' }
       if (pick.kind === 'ASK') return { kind: 'ASK_ACCOUNT', options: pick.options }
       if (pick.kind === 'CREATE') {
-        accountId = `${householdId}-${globalThis.crypto.randomUUID()}`
-        await client.createAccount({ id: accountId, householdId, name: pick.name, accountKind: pick.accountKind, accountSubtype: pick.accountSubtype, currency: 'JPY', ownershipKind: 'HOUSEHOLD', ownerMemberId: null, visibility: 'SHARED' })
-        accounts = await client.listAccounts(householdId)
+        accountId = await create(pick)
       } else accountId = pick.accountId
+    }
+    if (isSecuritiesFile(adapterId)) {
+      if (!context.securities) return { kind: 'UNREADABLE' }
+      const outcome = await addSecurities(item, source.fileBytes, accountId, householdId, client, context.securities)
+      if (outcome.kind === 'INVESTMENT') context.remember(key, accountId)
+      return outcome
     }
     const mapping = await mapParsedImportToStartImport({
       file: {
@@ -205,8 +238,15 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
       detectedAdapterId: adapterId, parsed: item.parsed,
     }, { next: () => globalThis.crypto.randomUUID() }, sha256Text)
     if (mapping.issues.some((issue) => issue.severity === 'error') || mapping.request.candidates.length === 0) return { kind: 'UNREADABLE' }
+    // Money moved to the securities account is no spending; the statement itself proves that there is one.
+    if (adapterId.includes('bank') && !accounts.some((account) => account.accountSubtype === 'SECURITIES') && mapping.request.candidates.some((candidate) => mentionsSecurities(candidate.merchantRaw ?? ''))) {
+      const pick = pickAccount(mapping.request.candidates.some((candidate) => mentionsSecurities(candidate.merchantRaw ?? '') && /楽天|ラクテン/.test((candidate.merchantRaw ?? '').normalize('NFKC'))) ? 'rakuten-securities-trade-history-v2' : 'japanese-brokerage-transactions-v1', accounts, undefined)
+      if (pick.kind === 'CREATE') await create(pick)
+    }
+    const candidates = withoutKnownTransfers(mapping.request.candidates, accounts, householdId, context.history)
+    if (candidates.length === 0) return { kind: 'KNOWN' }
 
-    const started = await client.startImport(mapping.request, source.fileBytes)
+    const started = await client.startImport({ ...mapping.request, candidates }, source.fileBytes)
     if (started.status === 'POSTED') return { kind: 'KNOWN' }
     // A file left waiting by the old review screen stays there if this attempt fails.
     if (!started.reusedExisting) openRun = started.runId
@@ -215,7 +255,7 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
     const decided = decideCandidates(open, accounts, householdId, rules, context.history)
     const result = await client.commitImport(started.runId, decided.map((item) => item.decision), preview.expectedConnectorBinding)
     openRun = null
-    context.remember(adapterId, accountId)
+    context.remember(key, accountId)
     return {
       kind: 'ADDED', runId: started.runId, accountId, added: result.postedCount,
       alreadyThere: Math.max(0, mapping.request.candidates.length - result.postedCount),
