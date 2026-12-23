@@ -108,7 +108,8 @@ import { budgetByCategory, budgetUsage, currentMonthMetrics, savings, savingsRat
 import { platformClient, PlatformIpcError } from './platform'
 import type { AccountDto, AccountVisibilityDto, AppBootstrapDto, AttributionScopeDto, CardSettlementBalanceCoverageDto, CardSettlementBankMappingDto, CardSettlementDto, ClassificationRuleDto, DashboardMonthlyTotalsDto, DashboardPreferencesDto, DashboardWidgetIdDto, ExtractedDocumentDto, GmailInboxItemDto, GoogleDriveInboxItemDto, HouseholdDto, HouseholdMemberDto, ImportPreviewDto, ImportRunCountsDto, LastClassificationApplicationDto, ManualTransactionTypeDto, MonthlyCategoryBudgetDto, PendingReviewRunDto, PostingDecisionDto, ReceiptMatchSuggestionDto, SavingsGoalDto, SourceRecordViewDto, TransactionDetailDto, TransactionLabelDto, TransactionRowDto, UpdatePostedTransactionInputDto, WatchedFileInboxCountsDto, WatchedFileInboxItemDto, WatchedFolderDto } from './platform'
 import type { PageId, Transaction } from './types'
-import { navigation, navigationSections, readFoldedSections, writeFoldedSections } from './navigation'
+import { FEATURE_PAGES, MAIN_PAGES, menuPageFor, navigation } from './navigation'
+import { MonthOverview } from './features/overview/MonthOverview'
 import { CommandPalette } from './features/command-palette/CommandPalette'
 import { SIMPLE_TAB_ICONS, SIMPLE_TABS, tabForPage, type SimpleTab } from './features/simple/simpleNavigation'
 import { CategoryIcon } from './features/simple/categoryLook'
@@ -281,12 +282,6 @@ function householdInitials(name: string): string { return name.trim().slice(0, 2
 function Sidebar({ page, setPage, open, close, collapsed, toggleCollapsed, bootstrap, households, activeHouseholdId, selectHousehold, createHousehold, importActionableCount, capturePendingCount, simple = false, savingsActive = false, onSelectTab }: { page: PageId; setPage: (page: PageId) => void; open: boolean; close: () => void; collapsed: boolean; toggleCollapsed: () => void; bootstrap: AppBootstrapDto | null; households: readonly HouseholdDto[]; activeHouseholdId: string | null; selectHousehold: (id: string) => void; createHousehold: () => void; importActionableCount: number; capturePendingCount: number; simple?: boolean; savingsActive?: boolean; onSelectTab?: (tab: SimpleTab) => void }) {
   const { locale, text } = useI18n()
   const [householdOpen, setHouseholdOpen] = useState(false)
-  const [foldedSections, setFoldedSections] = useState<readonly string[]>(readFoldedSections)
-  const toggleSection = (label: string) => setFoldedSections((current) => {
-    const next = current.includes(label) ? current.filter((value) => value !== label) : [...current, label]
-    writeFoldedSections(next)
-    return next
-  })
   const householdRef = useRef<HTMLDivElement>(null)
   const activeHouseholdName = households.find((household) => household.id === activeHouseholdId)?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))
   useEffect(() => {
@@ -300,7 +295,7 @@ function Sidebar({ page, setPage, open, close, collapsed, toggleCollapsed, boots
             <button
               key={item.id}
               {...extra}
-              className={`nav-item ${page === item.id ? 'active' : ''}`}
+              className={`nav-item ${menuPageFor(page) === item.id ? 'active' : ''}`}
               aria-label={item.id === 'import' && importActionableCount > 0 ? locale === 'ja' ? localize(`${item.label}（${importActionableCount}件の確認対象）`) : `${text(item.label)} (${importActionableCount})` : item.id === 'capture' && capturePendingCount > 0 ? locale === 'ja' ? localize(`${item.label}（${capturePendingCount}件の確認対象）`) : `${text(item.label)} (${capturePendingCount})` : text(item.label)}
               onClick={() => { setPage(item.id); close() }}
             >
@@ -333,18 +328,12 @@ function Sidebar({ page, setPage, open, close, collapsed, toggleCollapsed, boots
             const TabIcon = SIMPLE_TAB_ICONS[tab.id]
             const current = page !== 'settings' && tabForPage(page, savingsActive) === tab.id
             return <button key={tab.id} type="button" className={`nav-item ${current ? 'active' : ''}`} aria-label={text(tab.label)} title={text(tab.label)} aria-current={current ? 'page' : undefined} onClick={() => { if (onSelectTab) onSelectTab(tab.id); else setPage(tab.page); close() }}><TabIcon size={19} /><span className="simple-tab-label">{text(tab.label)}</span></button>
-          })}</div> : navigationSections.map((section) => {
-          const label = section.label
-          const folded = label !== null && foldedSections.includes(label) && !section.pages.includes(page)
-          return <div className="nav-section" key={label ?? 'home'}>
-          {label !== null && <button type="button" className="nav-caption nav-caption-toggle" aria-expanded={!folded} onClick={() => { if (!section.pages.includes(page)) toggleSection(label) }}><span>{text(label)}</span>{folded ? <ChevronRight size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}</button>}
-          {!folded && navigation.filter((item) => section.pages.includes(item.id)).map((item) => renderNavItem(item))}</div>
-        })}
+          })}</div> : <div className="nav-section simple-nav-section">{navigation.filter((item) => MAIN_PAGES.includes(item.id)).map((item) => renderNavItem(item))}</div>}
         </nav>
 
         <div className="sidebar-foot">
           <div className={`sync-status ${bootstrap?.database.healthy ? '' : 'sync-status--offline'}`}><span /><div><strong>{text('ローカル · デスクトップ版')}</strong><small>{bootstrap?.database.healthy ? `Schema v${bootstrap.database.schemaVersion}` : text(platformClient.runtime === 'web' ? localize("ブラウザプレビュー") : localize("データベース確認中"))}</small></div></div>
-          <button className={`nav-item ${page === 'settings' ? 'active' : ''}`} onClick={() => { setPage('settings'); close() }}><Settings size={19} /><span>{text('設定')}</span></button>
+          <button className={`nav-item ${simple ? page === 'settings' ? 'active' : '' : menuPageFor(page) === 'settings' ? 'active' : ''}`} onClick={() => { setPage('settings'); close() }}><Settings size={19} /><span>{text('設定')}</span></button>
         </div>
       </aside>
     </>
@@ -3269,7 +3258,13 @@ function AccountEditor({ householdId, account, members, onChanged, setNotice }: 
   </details>
 }
 
-function SettingsPage({ householdId, accounts, members, preferences, onPreferencesChanged, onAccountsChanged, uiMode, onUiModeChange, simple = false, openAccounts = false, integrationControl, updates, connectors, groupsExport, parsers }: { simple?: boolean; openAccounts?: boolean; integrationControl: React.ReactNode; updates: React.ReactNode; connectors: React.ReactNode; groupsExport: React.ReactNode; parsers: React.ReactNode; householdId: string | null; accounts: readonly AccountDto[]; members: readonly HouseholdMemberDto[]; preferences: DashboardPreferencesDto; onPreferencesChanged: (change: DashboardPreferenceChange) => void; onAccountsChanged: () => Promise<void>; uiMode?: UiMode; onUiModeChange?: (mode: UiMode) => void }) {
+function FeatureLinks({ pendingReceipts, onOpen }: { readonly pendingReceipts: number; readonly onOpen: (page: PageId) => void }) {
+  return <section className="panel" aria-label={localize("ほかの機能")}><div className="panel-head"><div><h2>{localize("ほかの機能")}</h2></div></div>
+    <ul className="feature-grid">{navigation.filter((item) => FEATURE_PAGES.includes(item.id)).map((item) => <li key={item.id}><button type="button" onClick={() => onOpen(item.id)}><item.icon size={19} aria-hidden="true" /><span>{localize(item.label)}</span>{item.id === 'capture' && pendingReceipts > 0 && <b>{pendingReceipts}</b>}</button></li>)}</ul>
+  </section>
+}
+
+function SettingsPage({ features, householdId, accounts, members, preferences, onPreferencesChanged, onAccountsChanged, uiMode, onUiModeChange, simple = false, openAccounts = false, integrationControl, updates, connectors, groupsExport, parsers }: { features?: React.ReactNode; simple?: boolean; openAccounts?: boolean; integrationControl: React.ReactNode; updates: React.ReactNode; connectors: React.ReactNode; groupsExport: React.ReactNode; parsers: React.ReactNode; householdId: string | null; accounts: readonly AccountDto[]; members: readonly HouseholdMemberDto[]; preferences: DashboardPreferencesDto; onPreferencesChanged: (change: DashboardPreferenceChange) => void; onAccountsChanged: () => Promise<void>; uiMode?: UiMode; onUiModeChange?: (mode: UiMode) => void }) {
   const { locale, setLocale, text } = useI18n()
   const [passphrase, setPassphrase] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -3350,7 +3345,7 @@ function SettingsPage({ householdId, accounts, members, preferences, onPreferenc
     { title: localize("カテゴリー"), kinds: ['EXPENSE', 'INCOME'] },
     { title: localize("その他"), kinds: ['EQUITY'] },
   ].map((group) => ({ title: group.title, items: accounts.filter((account) => group.kinds.includes(account.accountKind)) })).filter((group) => group.items.length > 0)
-  return <>{header}{preferencesPanel}
+  return <>{header}{features}{preferencesPanel}
     <SettingsDisclosure icon={Landmark} tone="sky" title={localize("口座・カテゴリー")} description={localize("名前を変える、増やす")}><div className="account-settings">{platformClient.runtime === 'tauri' && householdId ? <>
       {accountGroups.map((group) => <section key={group.title}><h3>{group.title}</h3><div className="account-list">{group.items.map((account) => <AccountEditor key={account.id} householdId={householdId} account={account} members={members} onChanged={onAccountsChanged} setNotice={setAccountNotice} />)}</div></section>)}
       <section><h3>{localize("追加する")}</h3><div className="planning-form account-create-form"><input aria-label={localize("新しい口座名")} value={accountName} onChange={(event) => setAccountName(event.target.value)} placeholder={localize("ゆうちょ銀行")} /><select aria-label={localize("口座種別")} value={accountKind} onChange={(event) => { const kind = event.target.value as AccountDto['accountKind']; setAccountKind(kind); setAccountSubtype(subtypes[kind][0]) }}>{Object.keys(subtypes).map((kind) => <option key={kind} value={kind}>{accountKindLabel(kind as AccountDto['accountKind'], text)}</option>)}</select><select aria-label={localize("口座サブタイプ")} value={accountSubtype} onChange={(event) => setAccountSubtype(event.target.value as AccountDto['accountSubtype'])}>{subtypes[accountKind].map((subtype) => <option key={subtype} value={subtype}>{accountSubtypeLabel(subtype, text)}</option>)}</select>{members.some((member) => member.status === 'ACTIVE') && <><select aria-label={localize("新しい口座の所有者")} value={accountOwner} onChange={(event) => { const next = event.target.value; setAccountOwner(next); if (next === 'HOUSEHOLD') setAccountVisibility('SHARED') }}><option value="HOUSEHOLD">{localize("世帯共有")}</option>{members.filter((member) => member.status === 'ACTIVE').map((member) => <option key={member.id} value={member.id}>{member.displayName}</option>)}</select><select aria-label={localize("新しい口座の共有区分")} disabled={accountOwner === 'HOUSEHOLD'} value={accountVisibility} onChange={(event) => setAccountVisibility(event.target.value as AccountVisibilityDto)}><option value="SHARED">{localize("共有")}</option>{accountOwner !== 'HOUSEHOLD' && <option value="PERSONAL">{localize("個人")}</option>}</select></>}<button className="primary-btn" disabled={accountBusy} onClick={() => void createAccount()}>{localize("口座を追加")}</button></div></section>
@@ -3677,6 +3672,8 @@ function App() {
   const [requestedPage, setPage] = useState<PageId>('overview')
   const [reportsInitialView, setReportsInitialView] = useState<ReportView>('CALENDAR')
   // The detailed import screen opens only for what the automatic one cannot do.
+  const [detailedHome, setDetailedHome] = useState(() => globalThis.localStorage?.getItem('kakeflow.detailedHome') === 'true')
+  const chooseDetailedHome = (detailed: boolean) => { globalThis.localStorage?.setItem('kakeflow.detailedHome', String(detailed)); setDetailedHome(detailed) }
   const [detailedImport, setDetailedImport] = useState(false)
   const [addData, setAddData] = useState<AddDataState>(EMPTY_ADD_DATA)
   const [importInitialView, setImportInitialView] = useState<'LOCAL' | 'CONNECTORS'>('LOCAL')
@@ -4026,7 +4023,9 @@ function App() {
     : effectiveAttributionScope.kind === 'MEMBER'
       ? householdMembers.find((member) => member.id === effectiveAttributionScope.memberId)?.displayName ?? localize("不明なメンバー")
       : localize("世帯全体")
-  const scopeAppliesToPage = page === 'overview' || page === 'transactions' || page === 'cards' || page === 'investments' || page === 'reports' || page === 'recurring'
+  // The one-page overview reads the whole household; the detailed dashboard keeps its own filters.
+  const monthOverview = !simple && !detailedHome && platformClient.runtime === 'tauri' && activeHouseholdId !== null
+  const scopeAppliesToPage = (page === 'overview' && !monthOverview) || page === 'transactions' || page === 'cards' || page === 'investments' || page === 'reports' || page === 'recurring'
   const basisAppliesToPage = page === 'transactions' || page === 'reports'
   const scopedCards = activeAccountGroup
     ? liveCards.filter((card) => activeAccountGroup.accountIds.includes(card.cardAccountId))
@@ -4188,6 +4187,7 @@ function App() {
   ]
   const ledgerChanged = useCallback(() => setLedgerRevision((value) => value + 1), [])
   const loadMonthRows = useCallback((month: string) => activeHouseholdId ? loadAllRows(platformClient.queryTransactions, activeHouseholdId, monthRange(month)) : Promise.resolve([]), [activeHouseholdId])
+  const loadRowsBetween = useCallback((fromDate: string, toDate: string) => activeHouseholdId ? loadAllRows(platformClient.queryTransactions, activeHouseholdId, { fromDate, toDate }) : Promise.resolve([]), [activeHouseholdId])
   const editTransactions = async (ids: readonly string[], change: Parameters<typeof changeTransactions>[3]) => activeHouseholdId ? changeTransactions(platformClient, activeHouseholdId, ids, change) : { updated: 0, skipped: ids.length }
   // The browser preview has no ledger, so it keeps showing the demo pages.
   const simplePages = simple && platformClient.runtime === 'tauri' && activeHouseholdId !== null
@@ -4198,7 +4198,9 @@ function App() {
     overview: simple
       ? <SimpleHome householdId={activeHouseholdId} householdName={displayedHouseholdName} month={selectedMonth} revision={ledgerRevision} onSetLimit={() => navigateToPage('budgets')} monthArrows={false} onOpenImport={() => openImportPage()} onTidy={openTidy} actions={simplePages ? homeActions : undefined} onOpenBudgets={() => navigateToPage('budgets')} onOpenSavings={openSavings} onGoToCurrentMonth={() => selectMonth(currentTokyoPeriod().month)} onShiftMonth={(delta) => selectMonth(shiftMonth(selectedMonth, delta))} weekExpenseTotal={weekExpenseTotal} client={platformClient}
         familyCard={activeHouseholdId && <FamilyCard householdId={activeHouseholdId} month={selectedMonth} revision={ledgerRevision} members={householdMembers} client={platformClient} />} />
-      : <Overview setPage={navigateToPage} openAllActions={openAllActions} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} attributionScope={effectiveAttributionScope} revision={ledgerRevision} liveDashboard={liveDashboard} liveTransactions={liveTransactions} liveCards={scopedCards} importCounts={importCounts} dashboardLoading={dashboardLoading} desktop={platformClient.runtime === 'tauri'} householdName={activeHousehold?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))} month={selectedMonth} preferences={dashboardPreferences} preferencesBusy={dashboardPreferencesBusy} updatePreferences={updateDashboardPreferences} />,
+      : monthOverview ? <MonthOverview month={selectedMonth} revision={ledgerRevision} accounts={accounts} loadRows={loadRowsBetween} onAddData={() => openImportPage()} onTidy={openTidy} onSearch={runGlobalSearch}
+        onOpenFixed={() => navigateToPage('recurring')} onPreviousMonth={() => selectMonth(shiftMonth(selectedMonth, -1))} onOpenDetailed={() => chooseDetailedHome(true)} />
+      : <>{platformClient.runtime === 'tauri' && <button type="button" className="text-btn" onClick={() => chooseDetailedHome(false)}>{localize("かんたんな概要に戻る")}</button>}<Overview setPage={navigateToPage} openAllActions={openAllActions} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} attributionScope={effectiveAttributionScope} revision={ledgerRevision} liveDashboard={liveDashboard} liveTransactions={liveTransactions} liveCards={scopedCards} importCounts={importCounts} dashboardLoading={dashboardLoading} desktop={platformClient.runtime === 'tauri'} householdName={activeHousehold?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))} month={selectedMonth} preferences={dashboardPreferences} preferencesBusy={dashboardPreferencesBusy} updatePreferences={updateDashboardPreferences} /></>,
     transactions: simplePages && !detailedLedger
       ? <SimpleLedger month={selectedMonth} revision={ledgerRevision} accounts={accounts} members={householdMembers} loadRows={loadMonthRows}
         setCategory={(ids, categoryAccountId) => editTransactions(ids, { categoryAccount: accounts.find((account) => account.id === categoryAccountId) })}
@@ -4227,7 +4229,7 @@ function App() {
       ? <SimpleFamily householdId={activeHouseholdId} members={householdMembers} client={platformClient} onChanged={reloadMembers} onOpenDetailed={() => setDetailedLedger(true)} />
       : <FamilyPage householdId={activeHouseholdId} members={householdMembers} accounts={accounts} onMembersChanged={async () => { if (activeHouseholdId) { const next = await platformClient.listHouseholdMembers(activeHouseholdId); setHouseholdMembers(next); if (activeAttributionScope.kind === 'MEMBER' && !next.some((member) => member.id === activeAttributionScope.memberId)) selectAttributionScope(ALL_ATTRIBUTION_SCOPE) } }} />,
     audit: <AuditReadinessPage counts={importCounts} onOpenImport={() => openDetailedImport()} onOpenTransactions={() => setPage('transactions')} />,
-    settings: <SettingsPage householdId={activeHouseholdId} accounts={accounts} members={householdMembers} preferences={dashboardPreferences} onPreferencesChanged={updateDashboardPreferences} onAccountsChanged={async () => { if (activeHouseholdId) setAccounts(await platformClient.listAccounts(activeHouseholdId)) }} uiMode={uiMode} onUiModeChange={changeUiMode} simple={simplePages} openAccounts={accountsRequested}
+    settings: <SettingsPage features={<FeatureLinks pendingReceipts={capturePendingCount} onOpen={navigateToPage} />} householdId={activeHouseholdId} accounts={accounts} members={householdMembers} preferences={dashboardPreferences} onPreferencesChanged={updateDashboardPreferences} onAccountsChanged={async () => { if (activeHouseholdId) setAccounts(await platformClient.listAccounts(activeHouseholdId)) }} uiMode={uiMode} onUiModeChange={changeUiMode} simple={simplePages} openAccounts={accountsRequested}
       integrationControl={<SettingsConnectorControl householdId={activeHouseholdId} onConfigure={openConnectorConfiguration} />}
       updates={<AppUpdatePanel enabled={platformClient.runtime === 'tauri'} />}
       connectors={<SettingsDisclosure title={localize("コネクタ")} description={localize("Drive、Gmail、iCloud、モバイル・デスクトップリレー")}><IcloudDriveInboxSettingsPanel householdId={activeHouseholdId} /><GoogleDriveSettingsPanel householdId={activeHouseholdId} /><GmailSettingsPanel householdId={activeHouseholdId} /><SyncSettingsPanels householdId={activeHouseholdId} members={householdMembers} /></SettingsDisclosure>}

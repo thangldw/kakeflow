@@ -110,6 +110,7 @@ async function renderSimpleDesktop() {
 
 beforeEach(() => {
   localStorage.clear()
+  localStorage.setItem('kakeflow.detailedHome', 'true')
   runtime.tauri = false
   accountGroups.groups = []
   nativeInvoke.mockReset().mockImplementation(async (command: string) => {
@@ -402,7 +403,7 @@ describe('Simple mode in the app shell', () => {
     render(<App />)
     await screen.findByRole('heading', { name: '今月あと使える金額' })
     fireEvent.click(within(document.querySelector<HTMLElement>('.topbar')!).getByRole('button', { name: 'ファイル取り込み' }))
-    expect(await screen.findByRole('heading', { name: 'データを追加' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('明細ファイルを選ぶ')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '一件ずつ確認して取り込む' }))
     const card = await screen.findByRole('region', { name: '明細を取り込む' })
     expect(screen.queryByRole('tab', { name: 'コネクタ' })).not.toBeInTheDocument()

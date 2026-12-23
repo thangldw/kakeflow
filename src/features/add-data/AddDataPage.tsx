@@ -129,7 +129,7 @@ export function AddDataPage(props: AddDataPageProps) {
   const earlier = recent.filter((run) => !shown.has(run.runId))
 
   return <div className="simple-page add-data">
-    <header className="add-data-head"><h1>{localize("データを追加")}</h1><p>{localize("ファイルを置くだけ。口座も分類も重複の確認も、アプリが済ませます。")}</p></header>
+    <p className="add-data-note">{localize("ファイルを置くだけ。口座も分類も重複の確認も、アプリが済ませます。")}</p>
     <input ref={input} className="visually-hidden" type="file" multiple accept={ACCEPT} aria-label={localize("明細ファイルを選ぶ")} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void take(files) }} />
     <button type="button" className={`add-data-drop${over ? ' is-over' : ''}`} disabled={reading} onClick={() => input.current?.click()}
       onDragOver={(event) => { event.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}

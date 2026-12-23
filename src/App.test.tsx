@@ -11,6 +11,12 @@ async function renderApp() {
   return result
 }
 
+/** Pages outside the short menu are listed under Settings. */
+function openFeature(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: '設定' }))
+  fireEvent.click(within(screen.getByRole('region', { name: 'ほかの機能' })).getByRole('button', { name }))
+}
+
 describe('KakeFlow application shell', () => {
   afterEach(() => vi.restoreAllMocks())
 
@@ -61,28 +67,12 @@ describe('KakeFlow application shell', () => {
     expect(screen.getByText(/プレビュー可/)).toBeInTheDocument()
   })
 
-  it('lists every page in the sidebar', async () => {
+  it('keeps the sidebar to four entries and lists the other pages under Settings', async () => {
     await renderApp()
-    const nav = screen.getByRole('navigation')
-    for (const name of ['取引', '予算・目標', '分類ルール', '家族スペース']) expect(within(nav).getByRole('button', { name })).toBeInTheDocument()
-  })
-
-  it('folds a sidebar group but keeps the group of the open page open', async () => {
-    await renderApp()
-    const nav = screen.getByRole('navigation')
-    const plan = within(nav).getByRole('button', { name: '計画' })
-    expect(plan).toHaveAttribute('aria-expanded', 'true')
-    fireEvent.click(plan)
-    expect(plan).toHaveAttribute('aria-expanded', 'false')
-    expect(within(nav).queryByRole('button', { name: '予算・目標' })).not.toBeInTheDocument()
-    fireEvent.click(within(nav).getByRole('button', { name: '台帳' }))
-    expect(within(nav).queryByRole('button', { name: '取引' })).not.toBeInTheDocument()
-    fireEvent.click(within(nav).getByRole('button', { name: '台帳' }))
-    fireEvent.click(within(nav).getByRole('button', { name: '取引' }))
-    fireEvent.click(within(nav).getByRole('button', { name: '台帳' }))
-    // The open page's group cannot be folded away.
-    expect(within(nav).getByRole('button', { name: '取引' })).toBeInTheDocument()
-    globalThis.localStorage.removeItem('kakeflow.navFolded')
+    const sidebar = screen.getByRole('complementary', { name: 'メインナビゲーション' })
+    expect([...sidebar.querySelectorAll('.nav-item > span')].map((item) => item.textContent)).toEqual(['ホーム', 'インポート', '取引', '設定'])
+    openFeature('分類ルール')
+    expect(within(sidebar).getByRole('button', { name: '設定' })).toHaveClass('active')
   })
 
   it('filters transactions without changing accounting totals', async () => {
@@ -113,7 +103,7 @@ describe('KakeFlow application shell', () => {
 
   it('explains reconciled card payments separately from expenses', async () => {
     await renderApp()
-    fireEvent.click(screen.getByRole('button', { name: 'カード照合' }))
+    openFeature('カード照合')
 
     expect(screen.getByRole('heading', { name: 'カード引落・支払余力' })).toBeInTheDocument()
     expect(screen.getByText(/明示した銀行口座で今後のカード引落を支払えるか確認/)).toBeInTheDocument()
@@ -126,7 +116,7 @@ describe('KakeFlow application shell', () => {
 
   it('shows the complete 20 million yen investment allocation in browser preview', async () => {
     await renderApp()
-    fireEvent.click(screen.getByRole('button', { name: '資産・投資' }))
+    openFeature('資産・投資')
 
     expect(screen.getAllByText('¥20,000,000').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('楽天証券・株式／投資信託（60%）')).toBeInTheDocument()
@@ -173,7 +163,7 @@ describe('KakeFlow application shell', () => {
 
   it('presents Family Space as local organization rather than access control', async () => {
     await renderApp()
-    fireEvent.click(screen.getByRole('button', { name: '家族スペース' }))
+    openFeature('家族スペース')
 
     expect(screen.getByRole('heading', { name: '家族スペース' })).toBeInTheDocument()
     expect(screen.getByText(/ログイン、閲覧制限、アクセス制御ではありません/)).toBeInTheDocument()

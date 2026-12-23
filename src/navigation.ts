@@ -17,31 +17,13 @@ export const navigation: readonly NavigationItem[] = [
   { id: 'family', label: '家族スペース', icon: Users },
 ]
 
-/**
- * Sidebar groups by what the user is doing: bring data in, keep the ledger, plan, check.
- * Home has no caption. A group with a caption can be folded; the group holding the open page always stays open.
- */
-export const navigationSections: readonly { label: string | null; pages: readonly PageId[] }[] = [
-  { label: null, pages: ['overview'] },
-  { label: '取り込み', pages: ['import', 'capture', 'cards'] },
-  { label: '台帳', pages: ['transactions', 'rules', 'recurring'] },
-  { label: '計画', pages: ['budgets', 'investments', 'reports'] },
-  { label: '確認・世帯', pages: ['audit', 'family'] },
-]
+/** What the sidebar offers in Full mode, next to Settings at its foot. */
+export const MAIN_PAGES: readonly PageId[] = ['overview', 'import', 'transactions']
 
-const FOLDED_STORAGE_KEY = 'kakeflow.navFolded'
+/** Everything else runs in the background; Settings lists it for the rare visit. */
+export const FEATURE_PAGES: readonly PageId[] = navigation.map((item) => item.id).filter((id) => !MAIN_PAGES.includes(id))
 
-export function readFoldedSections(): readonly string[] {
-  try {
-    const parsed = JSON.parse(globalThis.localStorage?.getItem(FOLDED_STORAGE_KEY) ?? '[]') as unknown
-    const labels = new Set(navigationSections.flatMap((section) => section.label ? [section.label] : []))
-    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string' && labels.has(value)) : []
-  } catch { return [] }
-}
-
-export function writeFoldedSections(labels: readonly string[]): void {
-  try {
-    if (labels.length === 0) globalThis.localStorage?.removeItem(FOLDED_STORAGE_KEY)
-    else globalThis.localStorage?.setItem(FOLDED_STORAGE_KEY, JSON.stringify(labels))
-  } catch { /* storage unavailable: folding simply is not remembered */ }
+/** The sidebar entry that stays lit while a page is open. */
+export function menuPageFor(page: PageId): PageId {
+  return MAIN_PAGES.includes(page) ? page : page === 'capture' ? 'import' : 'settings'
 }
