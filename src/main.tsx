@@ -6,6 +6,7 @@ import './features/import/importReview.css'
 import './ui-polish.css'
 import './features/simple/simpleMode.css'
 import './refresh.css'
+import './look.css'
 import './features/simple/friendly.css'
 
 const runtimeRoot = lazy(() => import('@runtime-root'))

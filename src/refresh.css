@@ -73,88 +73,13 @@ input, select, textarea { border-radius: var(--r-ctl); }
 .kpi-grid > .kpi-card,
 html body .kpi-grid > .kpi-card:nth-child(n) {
   position: relative; overflow: hidden;
-  background: linear-gradient(180deg, var(--tint), color-mix(in oklch, var(--tint), var(--surface) 55%));
+  background: var(--tint);
   border-color: color-mix(in oklch, var(--accent), transparent 82%);
 }
 .kpi-grid > .kpi-card .kpi-head { color: var(--accent); font-weight: 700; }
 .kpi-grid > .kpi-card .kpi-icon { color: var(--accent); background: color-mix(in oklch, var(--accent), transparent 85%); }
 .kpi-grid > .kpi-card > strong { color: var(--text); }
 
-/* Horizontal top navigation (desktop). Below 981px the existing slide-in drawer stays. */
-@media (min-width: 981px) {
-  .app-shell { --top-offset: 32px; --nav-h: 66px; }
-  .app-shell--native { --top-offset: 0px; }
-  .sidebar, .sidebar--collapsed {
-    inset: var(--top-offset) 0 auto 0; width: auto; height: var(--nav-h); padding: 0 22px; gap: 18px;
-    flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--hairline);
-    box-shadow: 0 8px 24px -20px rgb(41 51 44 / 40%);
-  }
-  .app-shell--native > .sidebar, .desktop-titlebar--windows ~ .sidebar { top: var(--top-offset); }
-  .app-shell .main-shell, .app-shell:has(.sidebar--collapsed) .main-shell,
-  .desktop-titlebar--windows ~ .sidebar + .main-shell {
-    margin: calc(var(--top-offset) + var(--nav-h)) 0 0 0;
-    height: calc(100vh - var(--top-offset) - var(--nav-h)); min-height: 0;
-  }
-  .sidebar .brand, .sidebar--collapsed .brand { flex: 0 0 auto; min-height: 0; padding: 0; justify-content: flex-start; }
-  .sidebar--collapsed .brand > span { display: inline; }
-  .sidebar-collapse, .sidebar--collapsed .sidebar-collapse, .brand-version { display: none; }
-  .sidebar > nav {
-    flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 5px; overflow: auto hidden;
-    background: var(--surface2); border-radius: 999px; scrollbar-width: none;
-  }
-  .sidebar > nav::-webkit-scrollbar { display: none; }
-  .nav-section { display: flex; align-items: center; gap: 2px; margin: 0; flex: 0 0 auto; }
-  .nav-section + .nav-section { margin-left: 4px; padding-left: 6px; border-left: 1px solid var(--hairline); }
-  .nav-caption, html .nav-section .nav-caption { display: none; }
-  .nav-item, .sidebar--collapsed .nav-item { width: auto; flex: 0 0 auto; height: 40px; margin: 0; padding: 0 14px; justify-content: flex-start; white-space: nowrap; }
-  .sidebar--collapsed .nav-item > span { display: inline; }
-  .sidebar--collapsed .nav-item > b { display: inline-grid; }
-  .nav-item.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-soft); font-weight: 700; }
-  /* Beats the theme.css filled-pill rule (html:not([data-theme='dark']) .nav-item.active) so the active page sits on white. */
-  html body .sidebar > nav .nav-item.active { color: var(--primary); background: var(--nav-active); box-shadow: var(--shadow-soft); }
-  html body .sidebar > nav .nav-item.active svg { color: var(--primary); }
-  html body .sidebar > nav .nav-more-menu .nav-item.active { background: var(--navsel); box-shadow: none; }
-  .household-picker, .sidebar--collapsed .household-picker { order: 3; flex: 0 0 168px; width: 168px; box-sizing: border-box; display: flex; align-items: center; min-height: 0; padding: 5px 12px 5px 6px; gap: 8px; border-radius: 999px; }
-  .sidebar--collapsed .household-trigger { display: flex; }
-  .household-trigger strong { max-width: 110px; }
-  .household-menu { top: calc(100% + 10px); left: auto; right: 0; }
-  .sidebar-foot { order: 4; flex: 0 0 auto; display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; }
-  .sidebar-foot .sync-status { margin: 0; padding: 0 4px; background: transparent; }
-  .sidebar-foot .sync-status div { display: none; }
-  .sidebar-foot .nav-item { margin: 0; padding: 0; width: 40px; justify-content: center; background: var(--surface2); }
-  .sidebar-foot .nav-item > span { display: none; }
-  .sidebar-foot .nav-item.active { background: var(--navsel); }
-  .app-shell--simple .sidebar > nav { flex: 0 1 auto; margin-inline: auto; }
-}
-/* Full mode lists ~11 pages: drop icons and tighten up until there is room for them. */
-@media (min-width: 981px) and (max-width: 1700px) {
-  .app-shell:not(.app-shell--simple) .sidebar > nav .nav-item > svg { display: none; }
-  .app-shell:not(.app-shell--simple) .sidebar > nav .nav-item { padding: 0 8px; font-size: 12px; }
-  .household-picker, .sidebar--collapsed .household-picker { flex-basis: 112px; width: 112px; }
-  .household-trigger strong { max-width: 44px; }
-  .sidebar { gap: 12px; padding-inline: 16px; }
-}
-@media (min-width: 981px) and (max-width: 1280px) {
-  .nav-item > svg { display: none; }
-  .sidebar-foot .nav-item > svg { display: block; }
-}
-
-/* "そのほか" menu in the top bar */
-@media (min-width: 981px) {
-  .nav-section--top { gap: 2px; }
-  .nav-more { position: relative; flex: 0 0 auto; }
-  .nav-more-trigger > svg:last-child { display: block !important; }
-  .nav-more-menu {
-    position: fixed; z-index: 60; margin-top: 10px; min-width: 220px; padding: 8px; display: grid; gap: 2px;
-    background: var(--surface); border: 1px solid var(--hairline); border-radius: 20px; box-shadow: var(--shadow-soft), 0 18px 40px -18px rgb(0 0 0 / 30%);
-  }
-  .nav-more-menu .nav-item { width: 100%; height: 40px; border-radius: 14px; justify-content: flex-start; }
-  .app-shell:not(.app-shell--simple) .sidebar > nav .nav-more-menu .nav-item > svg { display: block; }
-  .nav-more-menu .nav-item > b { margin-left: auto; }
-}
-
-/* Page title in the second bar must not wrap ("カレンダー・レポート"); stat boxes follow the card radius. */
-@media (min-width: 1181px) { .topbar-context { flex: 0 0 auto; min-width: 170px; } .topbar-context strong { white-space: nowrap; } }
 .audit-stat { border-radius: 20px; }
 
 /* Share-of-income bar on KPI cards (drawn only when the card passes real figures). */

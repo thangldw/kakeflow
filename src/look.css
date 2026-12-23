@@ -1,0 +1,98 @@
+/* Desktop look, for both Simple and Full mode. It follows the Macinity app (apps/macinity/DESIGN.md): warm cream canvas,
+   a sidebar with deep icon tiles, large bold page titles, opaque white cards with a thin warm border, system font.
+   The colours themselves are the tokens in theme.css. */
+.app-shell {
+  --top-offset: 32px; --r-card: 20px; --r-ctl: 12px; --shadow-soft: 0 1px 1px rgb(0 0 0 / 4%); --nav-active: var(--navsel);
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Segoe UI', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+  color: var(--text); font-family: var(--font-ui);
+}
+.app-shell--native { --top-offset: 0px; }
+.app-shell :is(button, input, select, textarea) { font-family: inherit; }
+
+/* Shell: a sidebar on the left and one wide page */
+.app-shell .main-shell > main { background: var(--canvas); }
+@media (min-width: 981px) {
+  html body .app-shell .sidebar {
+    inset: var(--top-offset) auto 0 0; flex-direction: column; align-items: stretch; gap: 0; width: 240px; height: auto; padding: 22px 16px 16px;
+    border-right: 1px solid var(--hairline); border-bottom: 0; background: var(--surface2); box-shadow: none;
+  }
+  html body .app-shell .main-shell { margin: var(--top-offset) 0 0 240px; height: calc(100vh - var(--top-offset)); }
+  .app-shell .sidebar .brand { padding: 0 8px 16px; font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
+  html body .app-shell .household-picker { order: 0; flex: none; width: 100%; min-height: 44px; margin: 0 0 14px; padding: 4px 12px 4px 6px; border: 1px solid var(--hairline); border-radius: 14px; background: var(--surface); }
+  .app-shell .household-trigger strong { max-width: 120px; font-size: 14px; }
+  .app-shell .household-menu { left: 0; right: 0; }
+  html body .app-shell .sidebar > nav { flex: 1 1 auto; display: block; margin: 0; padding: 14px 0 0; overflow: visible; border-top: 1px solid var(--hairline); border-radius: 0; background: none; }
+  .app-shell .nav-section { display: grid; gap: 4px; }
+  .app-shell .nav-section + .nav-section { margin-top: 12px; }
+  html body .app-shell .sidebar .nav-item { width: 100%; height: 46px; padding: 0 8px; gap: 12px; justify-content: flex-start; border-radius: 12px; background: none; color: var(--text); font-size: 14px; font-weight: 600; box-shadow: none; }
+  html body .app-shell .sidebar .nav-item:hover { background: color-mix(in srgb, var(--navsel) 55%, transparent); }
+  html body .app-shell .sidebar .nav-item.active { background: var(--navsel); color: var(--text); font-weight: 700; }
+  html body .app-shell .sidebar .nav-item > svg, html body .app-shell .sidebar > nav .nav-item.active > svg { display: block; flex: none; box-sizing: border-box; width: 30px; height: 30px; padding: 6.5px; border-radius: 9px; background: var(--tile, #5a6072); color: #fff; }
+  .app-shell .simple-nav-section .nav-item:nth-child(1) { --tile: #3f57d1; }
+  .app-shell .simple-nav-section .nav-item:nth-child(2) { --tile: #2f6aa3; }
+  .app-shell .simple-nav-section .nav-item:nth-child(3) { --tile: #8f6512; }
+  .app-shell .simple-nav-section .nav-item:nth-child(4) { --tile: #0f766e; }
+  .app-shell .simple-nav-section .nav-item:nth-child(5) { --tile: #6a5a8c; }
+  html body .app-shell .sidebar-foot { order: 4; display: block; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--hairline); }
+  .app-shell .sidebar-foot .sync-status { display: none; }
+  .app-shell .sidebar-foot .nav-item > span { display: inline; }
+  html body .app-shell .sidebar-foot .nav-item > svg { background: none; color: var(--text2); }
+  html body .app-shell .topbar { flex-basis: 84px; height: 84px; min-height: 84px; padding: 14px 32px 0; gap: 12px; border: 0; background: var(--canvas); box-shadow: none; }
+  html body .app-shell .topbar-context { flex: 1 1 auto; min-width: 0; }
+  html body .app-shell .topbar-context strong { font-size: 32px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+  .app-shell .top-actions { order: 1; }
+  .app-shell .gemini-quick-actions { order: 2; }
+  html body .app-shell .main-shell > main { padding: 0; }
+  html body .app-shell .workspace-content { width: auto; max-width: none; margin: 0; padding: 14px 32px 40px; }
+  .app-shell .simple-add-fab { display: none; }
+}
+.app-shell .topbar-context span, .app-shell--simple .topbar .global-search { display: none; }
+.app-shell .topbar :is(.primary-btn, .secondary-btn) { height: 38px; padding: 0 16px; font-size: 13px; }
+html body .app-shell .sidebar .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 10px; background: #3f57d1; color: #fff; }
+html body .app-shell .sidebar .brand-mark svg { position: static; width: 19px; height: 19px; margin: 0; }
+
+/* Buttons and cards */
+html body .app-shell :is(.primary-btn, .secondary-btn) { border-radius: 999px; box-shadow: none; font-weight: 600; }
+html body .app-shell .primary-btn { border-color: #3f57d1; background: #3f57d1; color: #fff; }
+.app-shell :is(.panel, .simple-card, .status-card, .table-panel) { border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-soft); }
+.app-shell .kpi-card { border-radius: var(--r-card); box-shadow: var(--shadow-soft); }
+
+/* The title is in the bar above; the page header keeps its explanation and its buttons. The heading stays for screen readers and focus. */
+.app-shell .page-header { align-items: center; margin-bottom: 16px; padding: 0; border: 0; }
+.app-shell .page-header > div:first-child > :is(p, h1) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-shell .page-header > div > span { color: var(--text2); font-size: 14px; }
+
+@media (min-width: 981px) {
+  /* Full mode lists twelve pages in four groups */
+  .app-shell .nav-caption { width: auto; margin: 0; padding: 0 8px; color: var(--text2); font-size: 12px; font-weight: 600; }
+  html body .app-shell:not(.app-shell--simple) .sidebar > nav { overflow: hidden auto; scrollbar-width: none; }
+  html body .app-shell:not(.app-shell--simple) .sidebar .nav-item { height: 38px; }
+  html body .app-shell:not(.app-shell--simple) .sidebar > nav .nav-item > svg { width: 26px; height: 26px; padding: 5.5px; border-radius: 8px; }
+  .app-shell .nav-section:nth-of-type(1) { --tile: #3f57d1; } .app-shell .nav-section:nth-of-type(2) { --tile: #0f766e; }
+  .app-shell .nav-section:nth-of-type(3) { --tile: #2f6aa3; } .app-shell .nav-section:nth-of-type(4) { --tile: #8f6512; } .app-shell .nav-section:nth-of-type(5) { --tile: #6a5a8c; }
+  .app-shell .sidebar .nav-item > b { margin-left: auto; }
+  /* A folded sidebar from an earlier version opens again: the button that folded it is gone. */
+  .app-shell .sidebar :is(.sidebar-collapse, .brand-version) { display: none; }
+  .app-shell .sidebar--collapsed .brand { justify-content: flex-start; }
+  .app-shell .sidebar--collapsed :is(.brand > span, .nav-item > span) { display: inline; }
+  .app-shell .sidebar--collapsed .household-trigger { display: grid; }
+  /* Full mode has more controls: title and actions first, search and scope below */
+  html body .app-shell:not(.app-shell--simple) .topbar { flex-basis: auto; flex-wrap: wrap; height: auto; padding: 20px 32px 6px; gap: 12px; }
+  html body .app-shell:not(.app-shell--simple) .topbar-context { flex: 1 1 50%; }
+  .app-shell:not(.app-shell--simple) .gemini-quick-actions { order: 1; }
+  .app-shell:not(.app-shell--simple) .global-search { order: 2; flex: 1 1 280px; max-width: none; }
+  .app-shell:not(.app-shell--simple) .top-actions { order: 3; }
+}
+
+/* Sections stacked directly on a page always keep the same distance. */
+.app-shell :is(.workspace-content, .overview) > section + :is(section, div) { margin-top: 16px; }
+.app-shell .page-actions { flex: none; }
+.app-shell .report-tabs button { white-space: nowrap; }
+/* A field no rule styled falls back to this instead of the browser's inset border (zero specificity). */
+:where(.app-shell) :where(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']), select, textarea) { border: 1px solid var(--hairline); background: var(--surface); color: var(--text); }
+html[data-theme='dark'] .app-shell .secondary-btn { border-color: var(--hairline); background: var(--surface); color: var(--text); }
+/* The ledger table fits beside the sidebar in a 1280px window. */
+.app-shell :is(.transaction-ledger-head, .transaction-ledger-selection) { min-width: 830px; }
+.app-shell .transaction-ledger-selection:has(> .transaction-selector) { grid-template-columns: 40px minmax(780px, 1fr); }
+.app-shell .transaction-ledger-row, .app-shell .transaction-ledger-head { grid-template-columns: 70px minmax(180px, 1fr) 112px 132px 98px 112px 30px; }
+.app-shell .transaction-ledger-head:has(> :nth-child(8)) { grid-template-columns: 40px 70px minmax(180px, 1fr) 112px 132px 98px 112px 30px; }
