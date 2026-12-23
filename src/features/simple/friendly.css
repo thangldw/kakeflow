@@ -186,3 +186,14 @@ button.simple-envelope:hover { background: var(--surface2); }
   :is(.app-shell, .pwa-simple) .simple-summary .simple-hero > .simple-hero-action { grid-column: 1; grid-row: auto; }
 }
 :is(.app-shell, .pwa-simple) .simple-columns .simple-card > :is(.primary-btn, .secondary-btn) { justify-self: start; }
+
+/* Accounts and categories in Settings */
+.simple-accounts > section { display: grid; gap: 10px; }
+.simple-accounts h3 { margin: 0; font-size: 14px; font-weight: 700; }
+.simple-accounts ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.simple-accounts li:has(form) { flex-basis: 100%; }
+.simple-accounts li > button { display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 14px 0 7px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+.simple-accounts li > button:hover { border-color: var(--divider); }
+.simple-accounts li .cat-icon { width: 28px; height: 28px; border-radius: 8px; }
+.simple-accounts li .cat-icon svg { width: 16px; height: 16px; }
+.simple-accounts .simple-name-form { padding: 8px 0; }
