@@ -1,23 +1,7 @@
-/* Look of Simple mode. It follows the Macinity app (apps/macinity/DESIGN.md): warm cream canvas, opaque white cards with a
-   20px radius and a thin warm border, one blue accent, deep icon tiles with white pictures, large bold titles, system font.
-   One block of tokens, then the shell, then the pieces the pages are built from. */
-.app-shell--simple {
-  --canvas: #faf8f5; --surface: #ffffff; --surface2: #f4f2ee; --hairline: #e4e0d8; --divider: #d9d4ca;
-  --text: #1d2233; --text2: #4b5162; --primary: #3f57d1; --primary-fg: #ffffff; --brand: #3f57d1; --navsel: #eef0fc; --chip: #eef0fc;
-  --ok: #2e7d46; --ok-bg: #f0faf3; --warn: #8f6512; --warn-bg: #fefaea; --err: #b04a4a; --err-bg: #fcf2f2; --info: #2f6aa3; --info-bg: #f4f9ff;
-  --info-line: #d6e6f7; --warn-line: #f3e5b5; --err-line: #f4dada; --income: #2e7d46; --expense: #1d2233;
-  --ink: var(--text); --muted: var(--text2); --line: var(--hairline); --border: var(--hairline); --paper: var(--surface); --surface-muted: var(--surface2);
-  --r-card: 20px; --r-ctl: 12px; --shadow-soft: 0 1px 1px rgb(0 0 0 / 4%); --nav-active: var(--navsel);
-  --font-ui: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Segoe UI', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
-  color: var(--text); font-family: var(--font-ui);
-}
-html[data-theme='dark'] .app-shell--simple {
-  --canvas: #12141c; --surface: #1a1d28; --surface2: #171a23; --hairline: #2c3142; --divider: #394056;
-  --text: #e6e8f0; --text2: #b3b8c8; --primary: #9aa8f2; --primary-fg: #12141c; --brand: #9aa8f2; --navsel: #232a4a; --chip: #232a4a;
-  --ok: #8fdca1; --ok-bg: #16271b; --warn: #ecc970; --warn-bg: #29240f; --err: #f0a8a8; --err-bg: #2a1d1d; --info: #9cc7f0; --info-bg: #172331;
-  --info-line: #2a3e55; --warn-line: #4a3f17; --err-line: #4a2e2e; --income: #8fdca1; --expense: #e6e8f0;
-}
-.app-shell--simple :is(button, input, select, textarea) { font-family: inherit; }
+/* Pieces the Simple pages are built from, shared by the desktop app and the PWA. The desktop shell is in src/look.css.
+   Both follow the Macinity app (apps/macinity/DESIGN.md): opaque white cards on cream, deep icon tiles, one blue accent. */
+:root { --info-line: #d6e6f7; --warn-line: #f3e5b5; --err-line: #f4dada; }
+html[data-theme='dark'] { --info-line: #2a3e55; --warn-line: #4a3f17; --err-line: #4a2e2e; }
 
 /* Icon tiles: fixed deep tones, white picture, in both themes */
 .cat-icon { display: inline-grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #5a6072; color: #fff; }
@@ -25,72 +9,33 @@ html[data-theme='dark'] .app-shell--simple {
 .tone-blue { background: #3f57d1; } .tone-sky { background: #2f6aa3; } .tone-mustard { background: #8f6512; } .tone-rose { background: #b04a4a; }
 .tone-green { background: #2e7d46; } .tone-teal { background: #0f766e; } .tone-violet { background: #6a5a8c; } .tone-slate { background: #5a6072; }
 
-/* Shell: a sidebar on the left and one wide page */
-.app-shell--simple .main-shell > main { background: var(--canvas); }
-@media (min-width: 981px) {
-  html body .app-shell--simple .sidebar {
-    inset: var(--top-offset) auto 0 0; flex-direction: column; align-items: stretch; gap: 0; width: 240px; height: auto; padding: 22px 16px 16px;
-    border-right: 1px solid var(--hairline); border-bottom: 0; background: var(--surface2); box-shadow: none;
-  }
-  html body .app-shell--simple .main-shell { margin: var(--top-offset) 0 0 240px; height: calc(100vh - var(--top-offset)); }
-  .app-shell--simple .sidebar .brand { padding: 0 8px 16px; font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
-  html body .app-shell--simple .household-picker { order: 0; flex: none; width: 100%; min-height: 44px; margin: 0 0 14px; padding: 4px 12px 4px 6px; border: 1px solid var(--hairline); border-radius: 14px; background: var(--surface); }
-  .app-shell--simple .household-trigger strong { max-width: 120px; font-size: 14px; }
-  .app-shell--simple .household-menu { left: 0; right: 0; }
-  html body .app-shell--simple .sidebar > nav { flex: 1 1 auto; display: block; margin: 0; padding: 14px 0 0; overflow: visible; border-top: 1px solid var(--hairline); border-radius: 0; background: none; }
-  .app-shell--simple .nav-section { display: grid; gap: 4px; }
-  html body .app-shell--simple .sidebar .nav-item { width: 100%; height: 46px; padding: 0 8px; gap: 12px; justify-content: flex-start; border-radius: 12px; background: none; color: var(--text); font-size: 14px; font-weight: 600; box-shadow: none; }
-  html body .app-shell--simple .sidebar .nav-item:hover { background: color-mix(in srgb, var(--navsel) 55%, transparent); }
-  html body .app-shell--simple .sidebar .nav-item.active { background: var(--navsel); color: var(--text); font-weight: 700; }
-  html body .app-shell--simple .sidebar .nav-item > svg, html body .app-shell--simple .sidebar > nav .nav-item.active > svg { display: block; flex: none; box-sizing: border-box; width: 30px; height: 30px; padding: 6.5px; border-radius: 9px; background: var(--tile, #5a6072); color: #fff; }
-  .app-shell--simple .nav-section .nav-item:nth-child(1) { --tile: #3f57d1; }
-  .app-shell--simple .nav-section .nav-item:nth-child(2) { --tile: #2f6aa3; }
-  .app-shell--simple .nav-section .nav-item:nth-child(3) { --tile: #8f6512; }
-  .app-shell--simple .nav-section .nav-item:nth-child(4) { --tile: #0f766e; }
-  .app-shell--simple .nav-section .nav-item:nth-child(5) { --tile: #6a5a8c; }
-  html body .app-shell--simple .sidebar-foot { order: 4; display: block; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--hairline); }
-  .app-shell--simple .sidebar-foot .sync-status { display: none; }
-  .app-shell--simple .sidebar-foot .nav-item > span { display: inline; }
-  html body .app-shell--simple .sidebar-foot .nav-item > svg { background: none; color: var(--text2); }
-  html body .app-shell--simple .topbar { flex-basis: 84px; height: 84px; min-height: 84px; padding: 14px 32px 0; gap: 12px; border: 0; background: var(--canvas); box-shadow: none; }
-  html body .app-shell--simple .topbar-context { flex: 1 1 auto; min-width: 0; }
-  html body .app-shell--simple .topbar-context strong { font-size: 32px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
-  .app-shell--simple .top-actions { order: 1; }
-  .app-shell--simple .gemini-quick-actions { order: 2; }
-  html body .app-shell--simple .main-shell > main { padding: 0; }
-  html body .app-shell--simple .workspace-content { width: auto; max-width: none; margin: 0; padding: 14px 32px 40px; }
-  .app-shell--simple .simple-add-fab { display: none; }
-}
-.app-shell--simple :is(.topbar .global-search, .topbar-context span) { display: none; }
-.app-shell--simple .topbar :is(.primary-btn, .secondary-btn) { height: 38px; padding: 0 16px; font-size: 13px; }
-
 /* Buttons and cards */
-html body .app-shell--simple :is(.primary-btn, .secondary-btn) { border-radius: 999px; box-shadow: none; font-weight: 600; }
-html body .app-shell--simple .primary-btn { border-color: #3f57d1; background: #3f57d1; color: #fff; }
-.app-shell--simple :is(.simple-page, .simple-home) :is(.primary-btn, .secondary-btn) { min-height: 42px; padding: 0 18px; font-size: 14px; }
-.app-shell--simple :is(.panel, .simple-card, .status-card, .table-panel) { border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-soft); }
-.simple-page, .app-shell--simple :is(.simple-home, .simple-more) { display: grid; gap: 16px; width: 100%; max-width: 1080px; margin: 0; padding: 0; }
-.simple-page .simple-card, .app-shell--simple .simple-home .simple-card { padding: 20px; }
-.simple-page h2, .app-shell--simple .simple-home h2 { margin: 0; color: var(--text); font-size: 17px; font-weight: 700; }
+:is(.app-shell, .pwa-simple) :is(.simple-page, .simple-home) :is(.primary-btn, .secondary-btn) { min-height: 42px; padding: 0 18px; font-size: 14px; }
+.simple-page, .app-shell :is(.simple-home, .simple-more) { display: grid; gap: 16px; width: 100%; max-width: 1080px; margin: 0; padding: 0; }
+.simple-page .simple-card, :is(.app-shell, .pwa-simple) .simple-home .simple-card { padding: 20px; }
+.simple-page h2, :is(.app-shell, .pwa-simple) .simple-home h2 { margin: 0; color: var(--text); font-size: 17px; font-weight: 700; }
 .simple-page ul { margin: 0; padding: 0; list-style: none; }
 
 /* Home: one sentence about the month, then what to do, then the details */
-.app-shell--simple :is(.simple-home-head) { display: none; }
-.app-shell--simple .simple-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 22px; padding: 24px; border: 1px solid var(--info-line); border-radius: var(--r-card); background: var(--info-bg); }
-.app-shell--simple .simple-summary.is-over { border-color: var(--err-line); background: var(--err-bg); }
-.app-shell--simple .simple-summary .kake-chan { display: contents; }
-.app-shell--simple .simple-summary .kake-chan-button { grid-row: 1 / span 2; align-self: center; }
-.app-shell--simple .simple-summary .kake-chan-face { width: 92px; height: 81px; }
-.app-shell--simple .simple-summary .kake-chan-bubble { grid-column: 2; grid-row: 2; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text2); font-size: 14px; }
-.app-shell--simple .simple-summary .kake-chan-bubble::before, .app-shell--simple .simple-summary .kake-chan-bubble::after { display: none; }
-.app-shell--simple .simple-summary .simple-hero { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.app-shell--simple .simple-summary .simple-hero > * { grid-column: 1; }
-.app-shell--simple .simple-summary .simple-hero-label { color: var(--text2); font-size: 15px; font-weight: 600; }
-.app-shell--simple .simple-summary .simple-hero-value { color: var(--text); font-size: 40px; font-weight: 700; letter-spacing: -.02em; }
-.app-shell--simple .simple-summary .simple-hero-over .simple-hero-value { color: var(--err); }
-.app-shell--simple .simple-summary .simple-hero > .simple-hero-action { grid-column: 2; grid-row: 1 / span 2; }
-.app-shell--simple .simple-summary .simple-hero > :is(.simple-bar, .simple-figures) { grid-column: 1 / -1; }
-.app-shell--simple .simple-summary .simple-figures { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.app-shell .simple-home-head { display: none; }
+:is(.app-shell, .pwa-simple) .simple-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 22px; padding: 24px; border: 1px solid var(--info-line); border-radius: var(--r-card); background: var(--info-bg); }
+:is(.app-shell, .pwa-simple) .simple-summary.is-over { border-color: var(--err-line); background: var(--err-bg); }
+:is(.app-shell, .pwa-simple) .simple-summary .kake-chan { display: contents; }
+:is(.app-shell, .pwa-simple) .simple-summary .kake-chan-button { grid-row: 1 / span 2; align-self: center; }
+:is(.app-shell, .pwa-simple) .simple-summary .kake-chan-face { width: 92px; height: 81px; }
+:is(.app-shell, .pwa-simple) .simple-summary .kake-chan-bubble { grid-column: 2; grid-row: 2; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text2); font-size: 14px; }
+:is(.app-shell, .pwa-simple) .simple-summary .kake-chan-bubble::before, :is(.app-shell, .pwa-simple) .simple-summary .kake-chan-bubble::after { display: none; }
+:is(.app-shell, .pwa-simple) .simple-summary .simple-hero { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+:is(.app-shell, .pwa-simple) .simple-summary .simple-hero > * { grid-column: 1; }
+:is(.app-shell, .pwa-simple) .simple-summary .simple-hero-label { color: var(--text2); font-size: 15px; font-weight: 600; }
+:is(.app-shell, .pwa-simple) .simple-summary .simple-hero-value { color: var(--text); font-size: 40px; font-weight: 700; letter-spacing: -.02em; }
+:is(.app-shell, .pwa-simple) .simple-summary .simple-hero-over .simple-hero-value { color: var(--err); }
+:is(.app-shell, .pwa-simple) .simple-summary .simple-hero > .simple-hero-action { grid-column: 2; grid-row: 1 / span 2; }
+:is(.app-shell, .pwa-simple) .simple-summary .simple-hero > .simple-hero-action ~ .simple-hero-action { grid-row: 3; }
+.simple-columns > div:empty { display: none; }
+.app-shell .simple-columns:has(> div:first-child:empty) { grid-template-columns: minmax(0, 1fr); }
+:is(.app-shell, .pwa-simple) .simple-summary .simple-hero > :is(.simple-bar, .simple-figures) { grid-column: 1 / -1; }
+:is(.app-shell, .pwa-simple) .simple-summary .simple-figures { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .simple-actions { display: grid; gap: 12px; margin-top: 8px; }
 .simple-actions > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .simple-actions button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; min-height: 78px; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); color: var(--text); text-align: left; cursor: pointer; }
@@ -101,11 +46,11 @@ html body .app-shell--simple .primary-btn { border-color: #3f57d1; background: #
 .simple-actions .cat-icon { width: 46px; height: 46px; border-radius: 13px; }
 .simple-actions .cat-icon svg { width: 24px; height: 24px; }
 .simple-columns, .simple-columns > div { display: grid; align-content: start; gap: 16px; min-width: 0; }
-.app-shell--simple .simple-columns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); margin-top: 8px; }
-.app-shell--simple .simple-goal { background: var(--surface); }
-.app-shell--simple .simple-attention { border-color: var(--err-line); background: var(--err-bg); }
-.app-shell--simple .simple-near { border-color: var(--warn-line); background: var(--warn-bg); }
-.app-shell--simple .simple-streak-hot .simple-streak-count { background: #8f6512; box-shadow: none; animation: none; }
+:is(.app-shell, .pwa-simple) .simple-columns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); margin-top: 8px; }
+:is(.app-shell, .pwa-simple) .simple-goal { background: var(--surface); }
+:is(.app-shell, .pwa-simple) .simple-attention { border-color: var(--err-line); background: var(--err-bg); }
+:is(.app-shell, .pwa-simple) .simple-near { border-color: var(--warn-line); background: var(--warn-bg); }
+:is(.app-shell, .pwa-simple) .simple-streak-hot .simple-streak-count { background: #8f6512; box-shadow: none; animation: none; }
 .simple-breakdown ul, .simple-family ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .simple-breakdown li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 40px; align-items: center; gap: 5px 12px; font-size: 14px; }
 .simple-breakdown li > .cat-icon { grid-row: 1 / span 2; }
@@ -196,21 +141,21 @@ button.simple-envelope:hover { background: var(--surface2); }
 .simple-page .yen-field--suffix input { padding-right: 40px; }
 
 /* More: every remaining page as a tile */
-.app-shell--simple .simple-more-heading { margin-top: 8px; color: var(--text); font-size: 17px; font-weight: 700; }
-.app-shell--simple .simple-more-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; overflow: visible; border: 0; border-radius: 0; background: none; }
-.app-shell--simple .simple-more-list > li + li { border: 0; }
-.app-shell--simple .simple-more-item { min-height: 72px; padding: 12px 16px; border: 1px solid var(--hairline); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); font-size: 14px; font-weight: 600; }
-.app-shell--simple .simple-more-item:hover { border-color: var(--divider); background: color-mix(in srgb, var(--navsel) 35%, var(--surface)); }
-.app-shell--simple .simple-more-item > svg:first-child { box-sizing: border-box; width: 42px; height: 42px; padding: 10px; border-radius: 12px; background: var(--tile, #3f57d1); color: #fff; }
+:is(.app-shell, .pwa-simple) .simple-more-heading { margin-top: 8px; color: var(--text); font-size: 17px; font-weight: 700; }
+:is(.app-shell, .pwa-simple) .simple-more-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; overflow: visible; border: 0; border-radius: 0; background: none; }
+:is(.app-shell, .pwa-simple) .simple-more-list > li + li { border: 0; }
+:is(.app-shell, .pwa-simple) .simple-more-item { min-height: 72px; padding: 12px 16px; border: 1px solid var(--hairline); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); font-size: 14px; font-weight: 600; }
+:is(.app-shell, .pwa-simple) .simple-more-item:hover { border-color: var(--divider); background: color-mix(in srgb, var(--navsel) 35%, var(--surface)); }
+:is(.app-shell, .pwa-simple) .simple-more-item > svg:first-child { box-sizing: border-box; width: 42px; height: 42px; padding: 10px; border-radius: 12px; background: var(--tile, #3f57d1); color: #fff; }
 .simple-more-group:nth-of-type(1) .simple-more-item { --tile: #0f766e; } .simple-more-group:nth-of-type(2) .simple-more-item { --tile: #8f6512; }
 .simple-more-group:nth-of-type(3) .simple-more-item { --tile: #6a5a8c; } .simple-more-group:nth-of-type(4) .simple-more-item { --tile: #2f6aa3; }
-.app-shell--simple .simple-more-chevron { display: none; }
+:is(.app-shell, .pwa-simple) .simple-more-chevron { display: none; }
 
 /* Import */
 .import-simple > .page-header { display: none; }
 .import-simple .import-production-master-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: 100%; max-width: 1080px; margin: 0; }
 .import-simple .import-production-review-column { position: static; }
-.app-shell--simple .simple-import { display: grid; gap: 14px; padding: 20px; }
+:is(.app-shell, .pwa-simple) .simple-import { display: grid; gap: 14px; padding: 20px; }
 .simple-drop { display: grid; justify-items: center; gap: 6px; padding: 34px 20px; border: 2px dashed var(--divider); border-radius: 16px; background: var(--canvas); color: var(--text); cursor: pointer; }
 .simple-drop:hover { border-color: var(--primary); background: var(--navsel); }
 .simple-drop strong { font-size: 18px; font-weight: 700; }
@@ -231,13 +176,13 @@ button.simple-envelope:hover { background: var(--surface2); }
 .import-simple .candidate-review-list { border: 0; }
 .import-simple .review-detail { min-height: 36px; border: 0; background: none; color: var(--primary); font-size: 13px; font-weight: 600; cursor: pointer; }
 
-.app-shell--simple .workspace-content:has(.preferences-panel) > * { max-width: 1080px; }
-@media (max-width: 1100px) { .simple-actions > div, .app-shell--simple .simple-more-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .app-shell--simple .simple-columns { grid-template-columns: minmax(0, 1fr); } }
+.app-shell .workspace-content:has(.preferences-panel) > * { max-width: 1080px; }
+@media (max-width: 1100px) { .simple-actions > div, :is(.app-shell, .pwa-simple) .simple-more-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } :is(.app-shell, .pwa-simple) .simple-columns { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 620px) {
-  .simple-actions > div, .app-shell--simple .simple-more-list { grid-template-columns: minmax(0, 1fr); }
+  :is(.app-shell, .pwa-simple) .simple-summary { gap: 4px 14px; padding: 18px; }
+  :is(.app-shell, .pwa-simple) .simple-summary .kake-chan-face { width: 64px; height: 56px; }
+  .simple-actions > div, :is(.app-shell, .pwa-simple) .simple-more-list { grid-template-columns: minmax(0, 1fr); }
   .simple-budget-form { padding-left: 8px; }
-  .app-shell--simple .simple-summary .simple-hero > .simple-hero-action { grid-column: 1; grid-row: auto; }
+  :is(.app-shell, .pwa-simple) .simple-summary .simple-hero > .simple-hero-action { grid-column: 1; grid-row: auto; }
 }
-html body .app-shell--simple .sidebar .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 10px; background: #3f57d1; color: #fff; }
-html body .app-shell--simple .sidebar .brand-mark svg { position: static; width: 19px; height: 19px; margin: 0; }
-.app-shell--simple .simple-columns .simple-card > :is(.primary-btn, .secondary-btn) { justify-self: start; }
+:is(.app-shell, .pwa-simple) .simple-columns .simple-card > :is(.primary-btn, .secondary-btn) { justify-self: start; }

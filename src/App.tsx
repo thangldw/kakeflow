@@ -262,22 +262,6 @@ function scrollWorkspaceToTop(): void {
   else workspaceScroller.scrollTop = 0
 }
 
-// Pages kept in the desktop top bar; the rest sit under "そのほか".
-const TOP_NAV_PAGES: readonly PageId[] = ['overview', 'import', 'transactions', 'budgets', 'investments', 'reports']
-
-function useMediaQuery(query: string): boolean {
-  const read = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches
-  const [matches, setMatches] = useState(read)
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const list = window.matchMedia(query)
-    const update = () => setMatches(list.matches)
-    update()
-    list.addEventListener('change', update)
-    return () => list.removeEventListener('change', update)
-  }, [query])
-  return matches
-}
 
 function householdInitials(name: string): string { return name.trim().slice(0, 2) || localize("家計") }
 
@@ -285,20 +269,6 @@ function Sidebar({ page, setPage, open, close, collapsed, toggleCollapsed, boots
   const { locale, text } = useI18n()
   const [householdOpen, setHouseholdOpen] = useState(false)
   const [foldedSections, setFoldedSections] = useState<readonly string[]>(readFoldedSections)
-  // The desktop top bar has no group headings to unfold, so every page stays listed there.
-  const horizontalNav = useMediaQuery('(min-width: 981px)')
-  const [moreOpen, setMoreOpen] = useState(false)
-  const moreRef = useRef<HTMLDivElement>(null)
-  const overflowItems = navigation.filter((item) => !TOP_NAV_PAGES.includes(item.id))
-  const overflowBadge = capturePendingCount
-  useEffect(() => {
-    if (!moreOpen) return
-    const closeOutside = (event: MouseEvent) => { if (!moreRef.current?.contains(event.target as Node)) setMoreOpen(false) }
-    const closeEscape = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') setMoreOpen(false) }
-    document.addEventListener('mousedown', closeOutside)
-    document.addEventListener('keydown', closeEscape)
-    return () => { document.removeEventListener('mousedown', closeOutside); document.removeEventListener('keydown', closeEscape) }
-  }, [moreOpen])
   const toggleSection = (label: string) => setFoldedSections((current) => {
     const next = current.includes(label) ? current.filter((value) => value !== label) : [...current, label]
     writeFoldedSections(next)
@@ -348,21 +318,11 @@ function Sidebar({ page, setPage, open, close, collapsed, toggleCollapsed, boots
         <nav>
           {simple ? <div className="nav-section simple-nav-section">{SIMPLE_TABS.map((tab) => {
             const TabIcon = SIMPLE_TAB_ICONS[tab.id]
-            const current = tabForPage(page, savingsActive) === tab.id
+            const current = page !== 'settings' && tabForPage(page, savingsActive) === tab.id
             return <button key={tab.id} type="button" className={`nav-item ${current ? 'active' : ''}`} aria-label={text(tab.label)} title={text(tab.label)} aria-current={current ? 'page' : undefined} onClick={() => { if (onSelectTab) onSelectTab(tab.id); else setPage(tab.page); close() }}><TabIcon size={19} /><span className="simple-tab-label">{text(tab.label)}</span></button>
-          })}</div> : horizontalNav ? <div className="nav-section nav-section--top">
-            {navigation.filter((item) => TOP_NAV_PAGES.includes(item.id)).map((item) => renderNavItem(item))}
-            <div className="nav-more" ref={moreRef}>
-              <button type="button" className={`nav-item nav-more-trigger ${overflowItems.some((item) => item.id === page) ? 'active' : ''}`} aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)}>
-                <MoreHorizontal size={19} aria-hidden="true" /><span>{text('そのほか')}</span>
-                {overflowBadge > 0 && <b aria-hidden="true">{overflowBadge > 99 ? '99+' : overflowBadge}</b>}
-                <ChevronDown size={12} aria-hidden="true" />
-              </button>
-              {moreOpen && <div className="nav-more-menu" role="menu" aria-label={text('そのほか')} onClick={() => setMoreOpen(false)}>{overflowItems.map((item) => renderNavItem(item, { role: 'menuitem' }))}</div>}
-            </div>
-          </div> : navigationSections.map((section) => {
+          })}</div> : navigationSections.map((section) => {
           const label = section.label
-          const folded = label !== null && !horizontalNav && foldedSections.includes(label) && !section.pages.includes(page)
+          const folded = label !== null && foldedSections.includes(label) && !section.pages.includes(page)
           return <div className="nav-section" key={label ?? 'home'}>
           {label !== null && <button type="button" className="nav-caption nav-caption-toggle" aria-expanded={!folded} onClick={() => { if (!section.pages.includes(page)) toggleSection(label) }}><span>{text(label)}</span>{folded ? <ChevronRight size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}</button>}
           {!folded && navigation.filter((item) => section.pages.includes(item.id)).map((item) => renderNavItem(item))}</div>

@@ -18,6 +18,8 @@
   --err: #b04a4a;
   --err-bg: #fcf2f2;
   --chip: #f0f2fd;
+  --ok: #2e7d46; --warn: #8f6512; --warn-bg: #fefaea; --info-bg: #f4f9ff; --navsel: #eef0fc; --divider: #cfcac0;
+  --info-line: #d6e6f7; --warn-line: #f3e5b5; --err-line: #f4dada;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,6 +38,8 @@
     --err: #f0a8a8;
     --err-bg: #2a1d1d;
     --chip: #222846;
+    --ok: #8fdca1; --warn: #ecc970; --warn-bg: #29240f; --info-bg: #172331; --navsel: #232a4a; --divider: #3b4157;
+    --info-line: #2a3e55; --warn-line: #4a3f17; --err-line: #4a2e2e;
   }
   .pwa-shell--simple .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
 }
