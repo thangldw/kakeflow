@@ -82,6 +82,33 @@ function hasKeyword(haystack: string, keyword: string): boolean {
   return haystack.split(/[^a-z0-9&]+/).includes(keyword)
 }
 
+/** Places with many different shops: what was bought there says nothing about the next purchase. */
+const malls = [
+  'ラゾーナ', 'アトレ', 'グランツリー', 'ルフロン', 'ららテラス', 'ららぽーと', '東急スクエア', 'トウキュウスクエア', 'ノクティプラザ', 'マルイファミリー', 'イオンモール', 'ルミネ', 'パルコ', 'parco', '丸ビル', 'ミッドタウン', 'アクアシティ', 'グランスタ', 'ジョイナス', 'マークイズ', 'ソラマチ', 'ヒカリエ',
+  'アウトレットパーク', 'プレミアムアウトレット', 'プレミアム・アウトレット', 'ショッピングセンター', 'ショッピングモール', '国際空港', '伊勢丹', '高島屋', '髙島屋', '三越', '大丸',
+].map(readable)
+
+/** The shop itself when a payment names a mall: "Mall - Shop" is the shop, a mall alone is unknown (null). Other names stay as they are. */
+function shopInMall(name: string): { readonly shop: string | null; readonly words: string } {
+  const text = readable(name)
+  if (!malls.some((mall) => text.includes(mall))) return { shop: name, words: text }
+  const own = name.split(/\s+-\s+/).filter((part) => !malls.some((mall) => readable(part).includes(mall))).join(' ')
+  // The mall's own name must not count as a clue ("イオンモール" is no supermarket), a chain's name beside it does.
+  return { shop: own || null, words: malls.reduce((rest, mall) => rest.replaceAll(mall, ' '), text) }
+}
+
+const shops = new Map<string, string>()
+
+/** Cached for the same reason as `normalizeMerchant`. Empty when the payment only names a mall. */
+function shopKey(name: string): string {
+  const known = shops.get(name)
+  if (known !== undefined) return known
+  if (shops.size > 5_000) shops.clear()
+  const key = normalizeMerchant(shopInMall(name).shop)
+  shops.set(name, key)
+  return key
+}
+
 const corporateNoise = /(?:株式会社|有限会社|合同会社|（株）|\(株\)|㈱|co\.?[, ]*ltd\.?|inc\.?|corp(?:oration)?\.?)/giu
 const branchNoise = /(?:本店|支店|店|店舗|オンラインストア|online store)$/giu
 
@@ -127,13 +154,13 @@ function expenseAccounts(accounts: readonly AccountDto[]): readonly AccountDto[]
 }
 
 function historySuggestion(input: SuggestionInput, history: readonly TransactionRowDto[], accounts: readonly AccountDto[]): LocalCategorySuggestion | null {
-  const merchant = normalizeMerchant(input.merchant?.trim() || input.description)
+  const merchant = shopKey(input.merchant?.trim() || input.description || '')
   if (!merchant) return null
   const validAccounts = new Map(expenseAccounts(accounts).map((account) => [account.id, account]))
   const scores = new Map<string, { score: number; samples: number; exact: number; amounts: number[] }>()
   history.forEach((row, index) => {
     if (!row.categoryAccountId || !validAccounts.has(row.categoryAccountId) || !['EXPENSE', 'CARD_PURCHASE', 'REFUND'].includes(row.transactionType)) return
-    const similarity = merchantSimilarity(merchant, normalizeMerchant(row.payee?.trim() || row.description))
+    const similarity = merchantSimilarity(merchant, shopKey(row.payee?.trim() || row.description || ''))
     if (similarity < 0.62) return
     const recencyWeight = index < 20 ? 1.15 : index < 60 ? 1.05 : 1
     const current = scores.get(row.categoryAccountId) ?? { score: 0, samples: 0, exact: 0, amounts: [] }
@@ -169,7 +196,7 @@ function historySuggestion(input: SuggestionInput, history: readonly Transaction
 }
 
 function keywordSuggestion(input: SuggestionInput, accounts: readonly AccountDto[]): LocalCategorySuggestion | null {
-  const haystack = readable(`${input.merchant ?? ''} ${input.description ?? ''}`)
+  const haystack = shopInMall(`${input.merchant ?? ''} ${input.description ?? ''}`).words
   if (!haystack.trim()) return null
   const categories = expenseAccounts(accounts)
   const matches = [...keywordCategories, ...chainCategories].flatMap((mapping) => {
