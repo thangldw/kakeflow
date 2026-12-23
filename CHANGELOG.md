@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings: one column under Kake-chan, drawn choices for theme and mode, four features as tiles and the five rarely used ones folded away; the bar above no longer shows month, search and import there.
 - Transactions: one search field instead of two. It understands months, amounts and category names as shown ("ăn uống tháng trước", "over 5000", "先月の食費"); the amount filter can be cleared and now covers the whole month. One button for manual entry, and category drawings on every row.
 - Category icons are now small pastel drawings with faces; the savings menu entry shows coins.
 - Look: desktop and PWA now use the blue palette shared with thangldw.github.io (cool blue-white canvas, white cards, blue #3f57d1 primary and hero banner, pastel green/amber/red kept as signal colors) in light and dark themes. Layout, content and features are unchanged.

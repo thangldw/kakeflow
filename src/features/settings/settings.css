@@ -1,0 +1,46 @@
+/* Settings: one column under the cat, pictures instead of small switches. */
+.app-shell .workspace-content:has(> .settings-hello) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.app-shell .workspace-content:has(> .settings-hello) > * { width: 100%; max-width: 920px; margin: 0 auto; }
+.app-shell .workspace-content:has(> .settings-hello) > .page-header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.settings-hello { display: flex; align-items: center; gap: 18px; padding: 16px 24px; border-radius: var(--r-card); background: #dfe7ff; color: #1d2233; }
+.settings-hello .kake-chan-face { display: block; width: 92px; height: 81px; }
+.settings-hello strong { font-size: 20px; }
+.settings-hello p { margin: 4px 0 0; color: #414a66; font-size: 14px; }
+html[data-theme='dark'] .settings-hello { background: #2a3158; color: #eef0fa; }
+html[data-theme='dark'] .settings-hello p { color: #c5cbe6; }
+
+.settings-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.settings-tiles button { display: grid; justify-items: start; align-content: start; gap: 4px; width: 100%; height: 100%; padding: 16px; border: 1px solid var(--hairline); border-radius: 20px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.settings-tiles .cat-icon { width: 56px; height: 56px; margin-bottom: 6px; border-radius: 17px; }
+.settings-tiles strong { font-size: 15px; }
+.settings-tiles small { color: var(--text2); font-size: 13px; line-height: 1.4; }
+.settings-tiles button:hover, .settings-pictures button:hover { border-color: var(--brand); }
+
+.settings-rare { margin-top: 10px; }
+.settings-rare > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--text2); font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; }
+.settings-rare > summary::-webkit-details-marker { display: none; }
+.settings-rare ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.settings-rare li button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.settings-rare b { color: var(--warn); }
+
+.app-shell .settings-look { display: grid; gap: 18px; }
+.settings-choice { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 12px; }
+.settings-choice > span { color: var(--text2); font-size: 14px; font-weight: 600; }
+.settings-pictures, .settings-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.settings-choice button { border: 2px solid var(--hairline); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.settings-choice button[aria-pressed='true'] { border-color: var(--brand); background: var(--navsel); }
+.settings-pills button { min-height: 38px; padding: 0 18px; border-radius: 999px; }
+.settings-pills strong { font-size: 14px; font-weight: 600; }
+.settings-pictures button { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: start; gap: 0 10px; min-width: 150px; padding: 8px 16px 8px 8px; border-radius: 18px; text-align: left; }
+.settings-pictures .cat-icon { grid-row: 1 / span 2; width: 44px; height: 44px; }
+.settings-pictures strong { font-size: 14px; }
+.settings-pictures strong:last-child { grid-row: 1 / span 2; }
+.settings-pictures small { color: var(--text2); font-size: 12px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .settings-tiles .cat-icon, .settings-pictures .cat-icon { transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+  .settings-tiles button:hover .cat-icon { transform: translateY(-3px) rotate(-5deg); }
+  .settings-pictures button:hover .cat-icon { transform: scale(1.08); }
+}
+@media (max-width: 900px) { .settings-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .settings-choice { grid-template-columns: minmax(0, 1fr); gap: 8px; } }

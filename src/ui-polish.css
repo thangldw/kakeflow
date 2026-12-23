@@ -330,16 +330,6 @@ html[data-density='compact'] .panel { padding-top: 10px; padding-bottom: 10px; }
   .app-update-panel { grid-template-columns: minmax(0,1fr); }
 }
 
-/* The settings account editor needs more horizontal room than the summary
-   panel. Stack the panels before either one can paint over its neighbour. */
-@media (max-width: 1320px) {
-  .workspace-content:has(> .preferences-panel) { grid-template-columns: minmax(0,1fr); }
-  .workspace-content:has(> .preferences-panel) > .page-header { grid-column: 1; grid-row: 1; }
-  .workspace-content:has(> .preferences-panel) > .preferences-panel { grid-column: 1; grid-row: 2; }
-  .workspace-content:has(> .preferences-panel) > .account-settings { grid-column: 1; grid-row: 3; }
-  .workspace-content:has(> .preferences-panel) > :not(.page-header):not(.account-settings):not(.preferences-panel) { grid-column: 1; }
-}
-
 .account-settings { display: grid; gap: 18px; min-width: 0; }
 .account-settings > section { display: grid; gap: 10px; min-width: 0; }
 .account-settings h3 { margin: 0; font-size: 14px; font-weight: 700; }
