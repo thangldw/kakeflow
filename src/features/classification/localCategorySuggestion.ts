@@ -34,29 +34,47 @@ const keywordCategories: readonly KeywordCategory[] = [
   { categoryAliases: ['日用品', 'daily', 'đồ dùng'], keywords: ['amazon', 'アマゾン', 'lohaco', 'ドラッグ', 'マツキヨ', 'ウエルシア', 'ホームセンター', '日用品'], confidenceBps: 8_500 },
   { categoryAliases: ['趣味・娯楽', '娯楽', 'entertainment', 'giải trí'], keywords: ['netflix', 'spotify', 'disney', '映画', 'シネマ', 'ゲーム', 'カラオケ', '娯楽'], confidenceBps: 8_900 },
   { categoryAliases: ['教養・教育', '教育費', '教育', 'education', 'giáo dục'], keywords: ['学校', '教材', '塾', 'スクール', '授業料', '学費', '教育', 'lo haco 教材'], confidenceBps: 9_000 },
-  { categoryAliases: ['健康・医療', '医療', 'medical', 'y tế'], keywords: ['病院', 'クリニック', '薬局', '調剤', '歯科', '医療', 'pharmacy'], confidenceBps: 9_200 },
+  { categoryAliases: ['健康・医療', '医療', 'medical', 'y tế'], keywords: ['病院', 'クリニック', '薬局', '調剤', '歯科', '医療', 'pharmacy', '医科大学', 'イカダイガク', '整形外科', 'メディカル', '健康食品'], confidenceBps: 9_200 },
   { categoryAliases: ['税・社会保障', '税金・社会保険', '税金', 'tax', 'thuế'], keywords: ['税務', '税金', '都税', '県税', '市税', '年金', '社会保険', '国民健康保険'], confidenceBps: 9_500 },
   { categoryAliases: ['住居', '住宅', 'housing', 'nhà ở'], keywords: ['家賃', '賃料', '住宅ローン', '管理費', '不動産'], confidenceBps: 9_300 },
   { categoryAliases: ['保険', 'insurance', 'bảo hiểm'], keywords: ['生命保険', '損保', '保険料', '共済'], confidenceBps: 9_200 },
+  // What the name says the shop does. A likely guess, shown for approval rather than filed unseen.
+  { categoryAliases: ['食費', '飲食', 'food', 'ăn uống'], confidenceBps: 8_500, keywords: [
+    '料理', '飯店', '酒家', '酒場', '酒店', 'バル', 'ビストロ', 'トラットリア', 'オステリア', '寿司', '鮨', '天丼', '天ぷら', 'とんかつ', '牛カツ', 'うどん', 'そば処', 'らーめん', 'ちゃんこ', '肉流通', '精肉', '鮮魚', '青果', 'ステーキ', 'ハンバーグ', 'カレー', '餃子', '豚饅', '弁当', 'デリ', '和食', '中華', 'お好み焼', '焼鳥', 'キッチン', 'アイスクリーム', 'ジェラテリア', 'クロワッサン', 'ブーランジェ', 'パン工房', 'レモネード', 'ポップコーン', '貢茶', '喫茶',
+    'restaurant', 'ristorante', 'braceria', 'trattoria', 'bistro', 'kitchen', 'noodle', 'chicken', 'burger', 'bakery', 'cafe', 'deli', 'bbq', 'pho', 'banh mi'] },
+  { categoryAliases: ['趣味・娯楽', '娯楽', 'entertainment', 'giải trí'], confidenceBps: 8_500, keywords: ['apple com bill', 'apple.com/bill', 'google', 'ホテル', '旅館', '温泉', 'トラベル', 'expedia', 'booking.com', 'agoda', '楽天トラベル', '水族館', '動物園', '美術館', '遊園地', 'アソビュー', 'トリップドットコム', 'trip.com'] },
+  { categoryAliases: ['日用品', 'daily', 'đồ dùng'], confidenceBps: 8_500, keywords: ['temu', 'iherb', 'アイハーブ', '楽天市場', 'yahoo!ショッピング', 'yahoo!オークション', 'メルカリ', '日本郵便', '郵便局', 'ヤマト運輸', '佐川急便', 'フラワーショップ', 'drug store'] },
+  { categoryAliases: ['交通', '交通費', 'transport', 'đi lại'], confidenceBps: 9_000, keywords: ['電鉄', '定期券', '新幹線', '鉄道', 'フライト', '航空券', 'airlines', 'ミドリノマドグチ'] },
+  { categoryAliases: ['税・社会保障', '税金・社会保険', '税金', 'tax', 'thuế'], confidenceBps: 8_500, keywords: ['区役所', '市役所', '税事務所'] },
 ]
 
 // Chains that sell one kind of thing. Kept apart from the broad words above: a known chain is close to certain.
 const chainCategories: readonly KeywordCategory[] = [
   { categoryAliases: ['食費', '飲食', 'food', 'ăn uống'], confidenceBps: 9_300, keywords: [
-    'マルエツ', 'オーケー', '東急ストア', 'まいばすけっと', 'サミット', 'いなげや', 'ヤオコー', 'ベルク', '業務スーパー', 'olympic', '成城石井', 'カルディ', '西友', 'イトーヨーカドー', 'フードショー', '三和', 'ライフコーポレーション',
+    'マルエツ', 'オーケー', '東急ストア', 'まいばすけっと', 'サミット', 'いなげや', 'ヤオコー', 'ベルク', '業務スーパー', 'olympic', 'オリンピック', '成城石井', 'カルディ', '西友', 'イトーヨーカドー', 'フードショー', '三和', 'ライフコーポレーション',
     'セブンイレブン', 'セブン-イレブン', 'ファミリーマート', 'ローソン', 'ミニストップ', 'デイリーヤマザキ', 'ニューデイズ', 'newdays',
     'マクドナルド', 'ケンタッキー', 'モスバーガー', 'フレッシュネスバーガー', 'サイゼリヤ', 'ガスト', 'すき家', '吉野家', '松屋フーズ', '丸亀製麺', 'スシロー', 'くら寿司', 'はま寿司', '大戸屋', 'なるとキッチン', 'ピザ', '焼肉', 'ラーメン', '居酒屋', '食堂', '惣菜',
-    'スターバックス', 'ドトール', 'タリーズ', 'コメダ', 'プロント', 'ゴンチャ', '貢茶', 'ベーカリー', 'パティスリー', 'コージーコーナー', 'ミスタードーナツ', 'uber eats', 'ubereats', '出前館'] },
+    'スターバックス', 'ドトール', 'タリーズ', 'コメダ', 'プロント', 'ゴンチャ', '貢茶', 'ベーカリー', 'パティスリー', 'コージーコーナー', 'ミスタードーナツ', 'uber eats', 'ubereats', '出前館',
+    'サブウェイ', 'エクセルシオール', 'ベローチェ', 'pronto', 'カフェドクリエ', 'サーティワン', 'つるとんたん', '一風堂', 'てんや', 'ヴィ・ド・フランス', '551蓬莱', 'ちよだ鮨', 'ijooz', '京急ストア', '京王ストア', '生活協同組合', 'セイカツキヨウドウクミアイ', 'ジハンキ', '自販機', 'グルメ'] },
   { categoryAliases: ['日用品', 'daily', 'đồ dùng'], confidenceBps: 9_300, keywords: [
     'スギ薬局', 'スギドラッグ', 'マツモトキヨシ', 'ウエルシア', 'ハックドラッグ', 'クリエイトエス', 'ツルハ', 'サンドラッグ', 'ココカラファイン', 'カメガヤ', 'トモズ',
-    'ダイソー', 'セリア', 'キャンドゥ', 'ニトリ', '無印良品', 'イケア', 'ikea', '島忠', 'コーナン', 'カインズ', '西松屋', 'アカチャンホンポ', 'おうちdepo', 'ロフト', '東急ハンズ'] },
-  { categoryAliases: ['衣服・美容', '衣服', '衣類', 'clothing', 'quần áo'], confidenceBps: 9_300, keywords: ['ユニクロ', 'uniqlo', 'ジーユー', 'しまむら', 'zozo', 'h&m', '美容室', '美容院', 'ヘアサロン', '理容'] },
-  { categoryAliases: ['交通', '交通費', 'transport', 'đi lại'], confidenceBps: 9_300, keywords: ['goタクシー', 'goアプリ', 'didi', 'スマートex', 'えきねっと', 'jr東海', 'jr東日本', 'モバイルsuica', '東京メトロ', 'metro', 'ana', '日本航空'] },
+    'ダイソー', 'セリア', 'キャンドゥ', 'ニトリ', '無印良品', 'イケア', 'ikea', '島忠', 'コーナン', 'カインズ', '西松屋', 'アカチャンホンポ', 'おうちdepo', 'ロフト', '東急ハンズ', 'can do', 'flying tiger', 'ノジマ', 'ヨドバシ', 'ビックカメラ', 'ヤマダデンキ', 'エディオン', 'ケーズデンキ', 'ジョーシン', 'xprice', 'ドンキホーテ', 'ドン・キホーテ', 'キホーテ', 'ムジルシリョウヒン', '楽天24', '寝具', 'インテリア', '暮らし用品', 'ダイコクドラッグ'] },
+  { categoryAliases: ['衣服・美容', '衣服', '衣類', 'clothing', 'quần áo'], confidenceBps: 9_300, keywords: ['ユニクロ', 'uniqlo', 'ジーユー', 'しまむら', 'zozo', 'h&m', '美容室', '美容院', 'ヘアサロン', '理容', 'gap', 'モンベル', 'パシオス', 'ワークマン', 'ナイキ', 'アディダス', 'abcマート', 'abc-mart'] },
+  { categoryAliases: ['交通', '交通費', 'transport', 'đi lại'], confidenceBps: 9_300, keywords: ['goタクシー', 'goアプリ', 'didi', 'スマートex', 'スマートイーエックス', 'モバイルスイカ', 'アイカサ', 'えきねっと', 'jr東海', 'jr東日本', 'モバイルsuica', '東京メトロ', 'metro', 'ana', '日本航空'] },
   { categoryAliases: ['自動車', 'car', 'ô tô'], confidenceBps: 9_300, keywords: ['タイムズ', 'カーシェア', 'eneos', 'エネオス', '出光', 'apollostation', 'オートバックス', 'レンタカー'] },
-  { categoryAliases: ['通信費', '通信', 'telecom', 'viễn thông'], confidenceBps: 9_300, keywords: ['モバイルツウシンリョウ', 'nuro', 'uqモバイル', 'ahamo', 'povo', 'linemo'] },
+  { categoryAliases: ['通信費', '通信', 'telecom', 'viễn thông'], confidenceBps: 9_300, keywords: ['モバイルツウシンリョウ', 'nuro', 'uqモバイル', 'ahamo', 'povo', 'linemo', 'ロリポップ'] },
   { categoryAliases: ['趣味・娯楽', '娯楽', 'entertainment', 'giải trí'], confidenceBps: 9_300, keywords: ['ゼビオ', '東宝シネマズ', 'tohoシネマズ', 'nintendo', '任天堂', 'steam', 'youtube'] },
-  { categoryAliases: ['教養・教育', '教育費', '教育', 'education', 'giáo dục'], confidenceBps: 9_300, keywords: ['udemy', '紀伊國屋', '有隣堂', 'ジュンク堂', '丸善', '書店', 'ブックオフ'] },
+  { categoryAliases: ['教養・教育', '教育費', '教育', 'education', 'giáo dục'], confidenceBps: 9_300, keywords: ['udemy', '紀伊國屋', '有隣堂', 'ジュンク堂', '丸善', '書店', 'ブックオフ', 'bookoff', 'tsutaya', '文教堂', '三省堂', 'project management instit'] },
+  { categoryAliases: ['保険', 'insurance', 'bảo hiểm'], confidenceBps: 9_300, keywords: ['tokio marine', '東京海上', '損害保険', '日本生命', '第一生命'] },
 ]
+
+/** Card companies print shops in capital kana with hyphens: "スタ-バツクス" is "スターバックス". Both sides are read that way. */
+const SMALL_KANA = 'ァィゥェォッャュョヮ', LARGE_KANA = 'アイウエオツヤユヨワ'
+function readable(value: string): string {
+  return value.normalize('NFKC').toLocaleLowerCase()
+    .replace(/[ァィゥェォッャュョヮ]/gu, (kana) => LARGE_KANA[SMALL_KANA.indexOf(kana)])
+    .replace(/(?<=[ァ-ヴ])-/gu, 'ー')
+}
 
 /** Short Latin names only count as whole words: "ana" must not match "banana". */
 function hasKeyword(haystack: string, keyword: string): boolean {
@@ -151,11 +169,11 @@ function historySuggestion(input: SuggestionInput, history: readonly Transaction
 }
 
 function keywordSuggestion(input: SuggestionInput, accounts: readonly AccountDto[]): LocalCategorySuggestion | null {
-  const haystack = `${input.merchant ?? ''} ${input.description ?? ''}`.normalize('NFKC').toLocaleLowerCase()
+  const haystack = readable(`${input.merchant ?? ''} ${input.description ?? ''}`)
   if (!haystack.trim()) return null
   const categories = expenseAccounts(accounts)
   const matches = [...keywordCategories, ...chainCategories].flatMap((mapping) => {
-    const keywords = mapping.keywords.filter((candidate) => hasKeyword(haystack, candidate.normalize('NFKC').toLocaleLowerCase()))
+    const keywords = mapping.keywords.filter((candidate) => hasKeyword(haystack, readable(candidate)))
     const account = categories.find((candidate) => {
       const name = candidate.name.normalize('NFKC').toLocaleLowerCase()
       return mapping.categoryAliases.some((alias) => name.includes(alias.toLocaleLowerCase()) || alias.toLocaleLowerCase().includes(name))

@@ -64,4 +64,20 @@ describe('local category suggestions', () => {
     expect(suggest('東京ガス')).toMatchObject({ categoryAccountId: 'utilities' })
     expect(suggest('BANANA SHOP')).toBeNull()
   })
+
+  it('guesses from what the name says, below the level that is filed without a look', () => {
+    const suggest = (merchant: string) => suggestLocalCategory({ merchant, description: null, transactionType: 'EXPENSE' }, [], accounts)
+    expect(suggest('ベトナム料理 ハノイ')).toMatchObject({ categoryAccountId: 'food', confidenceBps: 8_500 })
+    expect(suggest('ＨＡＮＯＩ　ＲＥＳＴＡＵＲＡＮＴ')).toMatchObject({ categoryAccountId: 'food' })
+    expect(suggest('PRONTO 慶應義塾日吉キャンパス店')).toMatchObject({ categoryAccountId: 'food' })
+    expect(suggest('イートラベライフライトチケット')).toMatchObject({ categoryAccountId: 'transport' })
+  })
+
+  it('reads the capital kana and hyphens of card statements', () => {
+    const suggest = (merchant: string) => suggestLocalCategory({ merchant, description: null, transactionType: 'EXPENSE' }, [], accounts)
+    expect(suggest('スタ-バツクスコ-ヒ-ジヤパ')).toMatchObject({ categoryAccountId: 'food', confidenceBps: 9_300 })
+    expect(suggest('スマ-トイ-エツクス ジエイア-')).toMatchObject({ categoryAccountId: 'transport' })
+    expect(suggest('ドンキホ-テ ミゾノクチエキ')).toMatchObject({ categoryAccountId: 'daily' })
+    expect(suggest('カレンダー専門')).toBeNull()
+  })
 })

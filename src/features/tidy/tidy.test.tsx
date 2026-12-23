@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { AccountDto, TransactionRowDto } from '../../platform/types'
-import { groupUncategorised, loadAllRows } from './tidyMerchants'
+import { groupByCategory, groupUncategorised, loadAllRows } from './tidyMerchants'
 import { TidyPanel } from './TidyPanel'
 
 const account = (id: string, name: string) => ({ id, name, accountKind: 'EXPENSE', accountSubtype: 'OTHER' }) as unknown as AccountDto
@@ -37,10 +37,11 @@ describe('loadAllRows', () => {
 describe('TidyPanel', () => {
   const setup = (rows: TransactionRowDto[]) => {
     const assign = vi.fn(async (ids: readonly string[]) => ({ updated: ids.length, skipped: 0 }))
-    const remember = vi.fn().mockResolvedValue(undefined)
+    const forget = vi.fn().mockResolvedValue(undefined)
+    const remember = vi.fn().mockResolvedValue(forget)
     const loadRows = vi.fn().mockResolvedValueOnce(rows).mockResolvedValue([])
     render(<TidyPanel accounts={accounts} loadRows={loadRows} assign={assign} remember={remember} onChanged={vi.fn()} onClose={vi.fn()} />)
-    return { assign, remember }
+    return { assign, remember, forget }
   }
   it('files every recognised shop in one click and leaves unknown ones', async () => {
     const { assign, remember } = setup([row('マルエツ'), row('マルエツ'), row('セリア'), row('謎の店')])
@@ -50,13 +51,35 @@ describe('TidyPanel', () => {
     expect(remember).not.toHaveBeenCalled()
   })
   it('remembers a shop the person filed by hand', async () => {
-    const { assign, remember } = setup([row('謎の店')])
+    const { assign, remember, forget } = setup([row('謎の店')])
     const item = (await screen.findByText('謎の店')).closest('li')!
-    expect(within(item).getByRole('button')).toBeDisabled()
+    expect(screen.getByRole('button', { name: '選んだお店を整理' })).toBeDisabled()
     fireEvent.change(within(item).getByRole('combobox'), { target: { value: 'food' } })
-    fireEvent.click(within(item).getByRole('button'))
+    fireEvent.click(screen.getByRole('button', { name: '選んだお店を整理' }))
     await waitFor(() => expect(remember).toHaveBeenCalledWith('謎の店', 'food'))
     expect(assign).toHaveBeenCalledTimes(1)
     expect(await screen.findByText('未整理の支払いはありません。')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '元に戻す' }))
+    expect(await screen.findByText('整理を元に戻しました。')).toBeInTheDocument()
+    expect((assign.mock.calls as unknown[][])[1][1]).toBe('h-other-expense')
+    expect(forget).toHaveBeenCalledTimes(1)
+  })
+  it('approves a guessed group at once, with a corrected shop and without one put off', async () => {
+    const { assign, remember } = setup([row('謎のベトナム料理'), row('天丼屋'), row('スペインバル'), row('謎の店')])
+    const group = await screen.findByRole('region', { name: '食費' })
+    fireEvent.change(within(group).getByRole('combobox', { name: /天丼屋/ }), { target: { value: 'daily' } })
+    fireEvent.change(within(group).getByRole('combobox', { name: /スペインバル/ }), { target: { value: '' } })
+    fireEvent.click(within(group).getByRole('button', { name: /このグループをまとめて整理/ }))
+    await screen.findByText(/整理した取引: 2/)
+    expect((assign.mock.calls as unknown[][]).map((call) => call[1])).toEqual(['food', 'daily'])
+    expect(remember.mock.calls).toEqual([['天丼屋', 'daily']])
+  })
+})
+
+describe('groupByCategory', () => {
+  it('puts shops under their suggested category and keeps the unknown apart', () => {
+    const { groups, unknown } = groupByCategory(groupUncategorised([row('マルエツ', 500), row('天丼屋', 900), row('セリア'), row('謎の店')], accounts))
+    expect(groups.map((group) => [group.categoryAccountId, group.count, group.totalJpy])).toEqual([['food', 2, 1400], ['daily', 1, 1000]])
+    expect(unknown.map((merchant) => merchant.name)).toEqual(['謎の店'])
   })
 })
