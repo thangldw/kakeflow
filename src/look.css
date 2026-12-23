@@ -48,8 +48,8 @@
 }
 .app-shell .topbar-context span, .app-shell--simple .topbar .global-search { display: none; }
 .app-shell .topbar :is(.primary-btn, .secondary-btn) { height: 38px; padding: 0 16px; font-size: 13px; }
-html body .app-shell .sidebar .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 10px; background: #3f57d1; color: #fff; }
-html body .app-shell .sidebar .brand-mark svg { position: static; width: 19px; height: 19px; margin: 0; }
+html body .app-shell .sidebar .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 10px; overflow: hidden; background: none; }
+html body .app-shell .sidebar .brand-mark svg { position: static; width: 100%; height: 100%; margin: 0; }
 
 /* Buttons and cards */
 html body .app-shell :is(.primary-btn, .secondary-btn) { border-radius: 999px; box-shadow: none; font-weight: 600; }
@@ -200,3 +200,5 @@ html body .app-shell .home-action-center .action-item > button::before { positio
 .import-handoff { margin: 0 0 16px; }
 .import-handoff > summary { width: max-content; min-height: 32px; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; }
 .app-shell .report-view-head h2::first-letter { text-transform: uppercase; }
+html body .onboarding-card .brand-mark { overflow: hidden; background: none; }
+html body .onboarding-card .brand-mark svg { width: 100%; height: 100%; }

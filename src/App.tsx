@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { invoke as tauriInvoke } from '@tauri-apps/api/core'
 import {
-  ArrowDownLeft, ArrowRight, ArrowUpRight, CircleDollarSign, CalendarDays, Clock3, Check, Camera, Bell, CreditCard, FileCheck2, FileText, GripVertical, Download, Goal, Home, Import, Leaf, Layers, LayoutDashboard, Menu, ChevronLeft, ChevronRight, CircleDotDashed, Minus, MoreHorizontal, Plus, Search, Settings, Sparkles, Repeat2, TrainFront, TrendingUp, ChevronDown, ChevronUp, Utensils, WalletCards, X, Zap, PencilLine, FileDown, Store, Target, Users, Landmark, ShieldCheck, Banknote, DownloadCloud, Link2, type LucideIcon,
+  ArrowDownLeft, ArrowRight, ArrowUpRight, CircleDollarSign, CalendarDays, Clock3, Check, Camera, Bell, CreditCard, FileCheck2, FileText, GripVertical, Download, Goal, Home, Import, Layers, LayoutDashboard, Menu, ChevronLeft, ChevronRight, CircleDotDashed, Minus, MoreHorizontal, Plus, Search, Settings, Sparkles, Repeat2, TrainFront, TrendingUp, ChevronDown, ChevronUp, Utensils, WalletCards, X, Zap, PencilLine, FileDown, Store, Target, Users, Landmark, ShieldCheck, Banknote, DownloadCloud, Link2, type LucideIcon,
 } from 'lucide-react'
 import { cardSettlements, categoryData, importItems, previewPortfolioSnapshot, spendingTrend, transactions } from './data'
 import { previewImportFiles, takeFileInputSelection } from './features/import/importService'
@@ -108,6 +108,7 @@ import { budgetByCategory, budgetUsage, currentMonthMetrics, savings, savingsRat
 import { platformClient, PlatformIpcError } from './platform'
 import type { AccountDto, AccountVisibilityDto, AppBootstrapDto, AttributionScopeDto, CardSettlementBalanceCoverageDto, CardSettlementBankMappingDto, CardSettlementDto, ClassificationRuleDto, DashboardMonthlyTotalsDto, DashboardPreferencesDto, DashboardWidgetIdDto, ExtractedDocumentDto, GmailInboxItemDto, GoogleDriveInboxItemDto, HouseholdDto, HouseholdMemberDto, ImportPreviewDto, ImportRunCountsDto, LastClassificationApplicationDto, ManualTransactionTypeDto, MonthlyCategoryBudgetDto, PendingReviewRunDto, PostingDecisionDto, ReceiptMatchSuggestionDto, SavingsGoalDto, SourceRecordViewDto, TransactionDetailDto, TransactionLabelDto, TransactionRowDto, UpdatePostedTransactionInputDto, WatchedFileInboxCountsDto, WatchedFileInboxItemDto, WatchedFolderDto } from './platform'
 import type { PageId, Transaction } from './types'
+import { Logo } from './Logo'
 import { FEATURE_PAGES, MAIN_PAGES, menuPageFor, navigation } from './navigation'
 import { MonthOverview } from './features/overview/MonthOverview'
 import { CommandPalette } from './features/command-palette/CommandPalette'
@@ -310,7 +311,7 @@ function Sidebar({ page, setPage, open, close, collapsed, toggleCollapsed, boots
       {open && <button className="sidebar-backdrop" aria-label={text('メニューを閉じる')} onClick={close} />}
       <aside className={`sidebar ${open ? 'sidebar--open' : ''}${collapsed ? ' sidebar--collapsed' : ''}`} aria-label={text('メインナビゲーション')}>
         <div className="brand">
-          <span className="brand-mark gemini-brand-mark" aria-hidden="true"><Sparkles size={21} /></span>
+          <span className="brand-mark" aria-hidden="true"><Logo /></span>
           <span>KakeFlow</span>
           <small className="brand-version">{APP_VERSION}</small>
           <button className="icon-btn sidebar-collapse" aria-label={collapsed ? text('サイドバーを展開') : text('サイドバーを折りたたむ')} onClick={toggleCollapsed}>{collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}</button>
@@ -3385,7 +3386,7 @@ function Onboarding({ onCreated, onCancel }: { onCreated: (household: HouseholdD
     }
   }
 
-  return <div className="onboarding-backdrop"><section className="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">{onCancel && <button className="icon-btn onboarding-close" aria-label={localize("閉じる")} onClick={onCancel}><X size={18} /></button>}<div className="brand-mark"><Leaf size={22} /></div><p>{localize("KakeFlowへようこそ")}</p><h1 id="onboarding-title">{localize("家計簿をはじめましょう")}</h1><span>{localize("データはこの端末で暗号化して保存されます。")}</span><form onSubmit={(event) => void submit(event)}><label htmlFor="household-name">{localize("世帯名")}</label><input id="household-name" autoFocus maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder={localize("例：田中家")} />{error && <small role="alert">{error}</small>}<button className="primary-btn" disabled={busy}>{busy ? localize("作成中…") : localize("安全な家計簿を作成")}</button></form></section></div>
+  return <div className="onboarding-backdrop"><section className="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">{onCancel && <button className="icon-btn onboarding-close" aria-label={localize("閉じる")} onClick={onCancel}><X size={18} /></button>}<div className="brand-mark"><Logo /></div><p>{localize("KakeFlowへようこそ")}</p><h1 id="onboarding-title">{localize("家計簿をはじめましょう")}</h1><span>{localize("データはこの端末で暗号化して保存されます。")}</span><form onSubmit={(event) => void submit(event)}><label htmlFor="household-name">{localize("世帯名")}</label><input id="household-name" autoFocus maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder={localize("例：田中家")} />{error && <small role="alert">{error}</small>}<button className="primary-btn" disabled={busy}>{busy ? localize("作成中…") : localize("安全な家計簿を作成")}</button></form></section></div>
 }
 
 function defaultDashboardPreferences(householdId = ''): DashboardPreferencesDto {
