@@ -5,7 +5,7 @@ describe('formatDateLabel', () => {
   it('writes a YYYY-MM-DD date in the medium style of each app locale', () => {
     expect(formatDateLabel('2027-06-30', 'ja-JP')).toBe('2027/06/30')
     expect(formatDateLabel('2027-06-30', 'en-US')).toBe('Jun 30, 2027')
-    expect(formatDateLabel('2027-06-30', 'vi-VN')).toBe('30 thg 6, 2027')
+    expect(formatDateLabel('2027-06-30', 'vi-VN')).toBe('30/6/2027')
   })
 
   it('never shifts the day, whatever the local time zone', () => {

@@ -3,7 +3,7 @@ import type { AttributionScopeDto } from '../../platform/types'
 import { ActionCenter } from './ForecastActionViews'
 import { createForecastActionPlatform } from './forecastActionPlatform'
 import type { ActionItemDto, ForecastActionRequestDto, ForecastActionDto } from './forecastActionPlatform'
-import { homeActionSlice } from './actionCenterModel'
+import { homeActionSlice, mergeRepeatedActions } from './actionCenterModel'
 import { localize } from '../../i18n'
 
 const platform = createForecastActionPlatform()
@@ -47,11 +47,11 @@ export function HomeActionCenter({ householdId, accountGroupId, attributionScope
   if (actions === null && !unavailable) return <section className="home-action-status" aria-labelledby="home-action-title" aria-busy="true"><div><p>{localize("対応項目")}</p><h2 id="home-action-title">{localize("対応項目を確認中")}</h2></div></section>
   if (actions === null) return <section className="home-action-status home-action-status--error" aria-labelledby="home-action-title"><div><p>{localize("対応項目")}</p><h2 id="home-action-title">{localize("対応項目を読み込めません")}</h2><span role="status">{localize("ダッシュボードの集計値はそのまま確認できます。")}</span></div><button type="button" className="secondary-btn" onClick={() => setRetry((value) => value + 1)}>{localize("再試行")}</button></section>
 
-  const slice = homeActionSlice(actions)
+  const slice = homeActionSlice(mergeRepeatedActions(actions))
   return <div className="home-action-center">
     {unavailable && <p className="home-action-stale" role="status">{localize("最新状態を取得できないため、直前に確認した対応項目を表示しています。")}</p>}
     <p className="home-action-context">{localize("基準日")} <time dateTime={asOf}>{asOf}</time>{(accountGroupId || attributionScope.kind !== 'ALL') && localize(" ・ 取込確認は選択中の口座・家族スコープにかかわらず世帯全体を対象にします。")}</p>
     <ActionCenter actions={slice.visible} totalCount={slice.total} onAction={onAction} />
-    {slice.total > slice.visible.length && <button type="button" className="home-action-all" onClick={onViewAll}>{slice.total}{localize("件すべて見る")}</button>}
+    {actions.length > slice.visible.length && <button type="button" className="home-action-all" onClick={onViewAll}>{actions.length}{localize("件すべて見る")}</button>}
   </div>
 }

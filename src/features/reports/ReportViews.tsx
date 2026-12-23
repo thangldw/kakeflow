@@ -144,7 +144,7 @@ export interface MonthlyReportViewProps {
   readonly onSavePdf?: () => void
 }
 
-const weekdays = ['日', '月', '火', '水', '木', '金', '土'] as const
+const weekdays = ['日曜', '月曜', '火曜', '水曜', '木曜', '金曜', '土曜'] as const
 const eventLabels: Record<CalendarEventKind, string> = {
   CASH_INFLOW: '入金',
   CASH_OUTFLOW: '出金',
@@ -209,7 +209,7 @@ export function FinancialCalendarView({ data, basis = 'ACCRUAL', onBasisChange, 
     <div className="calendar-table-wrap">
       <table className="financial-calendar-table">
         <caption className="report-visually-hidden">{monthLabel(data.month)}{localize("の日別収支カレンダー")}</caption>
-        <thead><tr>{weekdays.map((weekday) => <th key={localize(weekday)} scope="col">{localize(weekday)}</th>)}</tr></thead>
+        <thead><tr>{weekdays.map((weekday) => <th key={weekday} scope="col">{localize(weekday)}</th>)}</tr></thead>
         <tbody>{Array.from({ length: 6 }, (_, week) => <tr key={week}>{cells.slice(week * 7, week * 7 + 7).map((cell) => {
           if (cell.dayOfMonth == null) return <td className="calendar-day calendar-day--empty" aria-hidden="true" key={cell.key} />
           const day = cell.data

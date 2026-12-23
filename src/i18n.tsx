@@ -157,7 +157,7 @@ const vi: Record<string, string> = {
   '純資産': 'Tài sản ròng', '今月の収入': 'Thu nhập tháng này', '今月の支出': 'Chi tiêu tháng này',
   '貯蓄見込み': 'Tiết kiệm dự kiến', '資産': 'Tài sản', '負債': 'Nợ phải trả',
   '収入': 'Thu nhập', '支出': 'Chi tiêu', '入金': 'Tiền vào', '出金': 'Tiền ra',
-  '発生ベース': 'Cơ sở phát sinh', '資金移動': 'Dòng tiền', '収支の推移': 'Xu hướng thu chi',
+  '発生ベース': 'Theo ngày chi tiêu', '資金移動': 'Dòng tiền', '収支の推移': 'Xu hướng thu chi',
   '入出金の推移': 'Xu hướng dòng tiền', '支出の内訳': 'Cơ cấu chi tiêu', '今月のカテゴリー別': 'Theo danh mục tháng này',
   '詳細を見る': 'Xem chi tiết', '合計': 'Tổng', '最近の取引': 'Giao dịch gần đây',
   '最近の資金移動': 'Dòng tiền gần đây', '確認済みの最新データ': 'Dữ liệu xác nhận mới nhất',
@@ -194,7 +194,7 @@ const vi: Record<string, string> = {
   '資産・投資を見る': 'Xem tài sản & đầu tư', 'カード照合を開く': 'Mở đối soát thẻ',
   '資金移動を見る': 'Xem dòng tiền', 'ファイルを取り込む': 'Nhập tệp',
   '表示': 'Hiển thị', 'まだありません': 'Chưa có',
-  '原本未登録': 'Chưa đăng ký nguồn', '原本': 'nguồn', '行': 'dòng', '種類': 'loại', '件': 'mục',
+  '原本未登録': 'Chưa đăng ký nguồn', '原本': 'nguồn', '行': 'dòng', '種類': 'loại', '件': ' mục',
   '確定するまでダッシュボード集計外': 'Không tính vào dashboard cho đến khi xác nhận',
   '再実行または原本確認が必要': 'Cần chạy lại hoặc kiểm tra dữ liệu nguồn',
   'レシート画像を端末内OCRで読み取ります。': 'Ảnh biên lai sẽ được đọc bằng OCR ngay trên thiết bị.',
@@ -253,17 +253,43 @@ export function translateText(locale: AppLocale, source: string): string {
   if (locale === 'ja') return source
   const dictionary = locale === 'vi' ? vi : en
   const exact = dictionary[source]
-  if (exact) return exact
-  if (!/[ぁ-んァ-ヶ一-龯]/.test(source)) return source
+  // A label starts with a capital; text that continues a sentence is stored with a leading space.
+  if (exact) return locale === 'vi' ? exact[0].toLocaleUpperCase('vi') + exact.slice(1) : exact
+  const dated = locale === 'vi' ? vietnameseDates(source) : source
+  if (!/[ぁ-んァ-ヶ一-龯]/.test(dated)) return dated
   return interpolationEntries[locale]
-    .filter(([token]) => source.includes(token))
-    .reduce((translated, [token, replacement]) => translated.replaceAll(token, replacement), source)
+    .filter(([token]) => dated.includes(token))
+    .reduce((translated, [token, replacement]) => locale === 'vi' ? insertSpaced(translated, token, replacement) : translated.replaceAll(token, replacement), dated)
+}
+
+function vietnameseDates(source: string): string {
+  return source
+    .replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/g, '$3/$2/$1')
+    .replace(/(\d{4})年(\d{1,2})月/g, 'tháng $2/$1')
+    .replace(/(\d{1,2})月(\d{1,2})日/g, '$2/$1')
+}
+
+/** Japanese has no spaces between words, Vietnamese needs them: "44件中" must not become "44giao dịch". */
+function insertSpaced(source: string, token: string, replacement: string): string {
+  const wordEnd = /[\p{L}\p{N}%]$/u
+  const wordStart = /^[\p{L}\p{N}¥]/u
+  return source.split(token).reduce((left, right) => {
+    const before = wordEnd.test(left) && wordStart.test(replacement) ? ' ' : ''
+    const after = wordEnd.test(replacement) && wordStart.test(right) ? ' ' : ''
+    return `${left}${before}${replacement}${after}${right}`
+  }).replace(/ {2,}/g, ' ')
 }
 
 // Static UI modules use this function; App consumes the context and rerenders the tree after a locale change.
 // eslint-disable-next-line react-refresh/only-export-components
 export function localize(source: string): string {
   return translateText(activeLocale, source)
+}
+
+/** For names a person can choose, such as an account: a known name is translated whole, any other stays exactly as written. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function localizeName(name: string): string {
+  return activeLocale !== 'ja' && hasTranslation(activeLocale, name) ? localize(name) : name
 }
 
 function savedLocale(fallback: AppLocale): AppLocale {
