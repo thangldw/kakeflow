@@ -1730,6 +1730,8 @@ fn supported_media_type(path: &Path) -> Option<&'static str> {
         "pdf" => Some("application/pdf"),
         "png" => Some("image/png"),
         "jpg" | "jpeg" => Some("image/jpeg"),
+        // iPhone photos; the app turns them into JPEG before reading.
+        "heic" | "heif" => Some("image/heic"),
         "eml" => Some("message/rfc822"),
         _ => None,
     }

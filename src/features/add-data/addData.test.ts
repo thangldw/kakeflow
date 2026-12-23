@@ -10,7 +10,7 @@ const wallet = account('wallet', 'PayPay', 'ASSET', 'WALLET')
 const other = account('family-other-expense', 'その他', 'EXPENSE', 'OTHER')
 const food = account('family-food', '食費', 'EXPENSE', 'OTHER')
 const income = account('family-income', '収入', 'INCOME', 'OTHER')
-const accounts = [wallet, other, food, income]
+const accounts = [wallet, account('cash', '現金', 'ASSET', 'CASH'), other, food, income]
 
 const candidate = (id: string, merchant: string, amount: number, extra: object = {}) => ({
   id, transactionId: `tx-${id}`, occurredOn: '2026-07-01', postedOn: null, amountJpy: amount, direction: 'OUT', descriptionRaw: merchant, merchantRaw: merchant,
@@ -21,15 +21,17 @@ const CSV = 'Date & Time,Amount Outgoing (Yen),Amount Incoming (Yen),Transaction
 
 async function paypayFile(): Promise<ImportPreview> { return (await previewImportFiles([new File([CSV], 'Transactions_20260701.csv', { type: 'text/csv' })]))[0] }
 
+const receiptDocument = (text: string, confidenceBps = 9500) => ({ method: 'OCR', text, confidenceBps, issues: [], regions: [], pageCount: 1, pages: [] }) as never
+
 function context(overrides: Partial<AddFileContext> = {}, client: object = {}): AddFileContext {
   return {
     householdId: 'family', history: [], remembered: {}, remember: vi.fn(),
-    pdf: { extract: vi.fn(async () => ({ status: 'PASSWORD_REQUIRED' as const })), ocr: vi.fn(async () => null) },
+    pdf: { extract: vi.fn(async () => ({ status: 'PASSWORD_REQUIRED' as const })), ocr: vi.fn(async () => null), image: vi.fn(async () => receiptDocument('八百屋\n2026年7月1日\n合計 ¥1,200\nクレジット')) },
     client: {
       listAccounts: vi.fn(async () => accounts), createAccount: vi.fn(), listClassificationRules: vi.fn(async () => []),
       startImport: vi.fn(async () => ({ runId: 'run', status: 'REVIEW_REQUIRED', reusedExisting: false })),
       previewImport: vi.fn(async () => ({ candidates: [candidate('1', '謎の店', 1200)], expectedConnectorBinding: null })),
-      commitImport: vi.fn(async () => ({ postedCount: 1 })), rollbackImport: vi.fn(async () => undefined), ...client,
+      commitImport: vi.fn(async () => ({ postedCount: 1 })), rollbackImport: vi.fn(async () => undefined), suggestReceiptMatches: vi.fn(async () => []), confirmReceiptMatch: vi.fn(async () => ({})), ...client,
     } as never,
     ...overrides,
   }
@@ -90,9 +92,43 @@ describe('addFile', () => {
     await addFile(await paypayFile(), context({}, { commitImport, rollbackImport, startImport: vi.fn(async () => ({ runId: 'run', status: 'REVIEW_REQUIRED', reusedExisting: true })) }))
     expect(rollbackImport).not.toHaveBeenCalled()
   })
-  it('asks for the password of a locked PDF and sends pictures to the receipts', async () => {
+  it('asks for the password of a locked PDF', async () => {
     const base = await paypayFile()
     expect(await addFile({ ...base, status: 'extractable', parsed: undefined, mediaType: 'application/pdf' }, context())).toEqual({ kind: 'ASK_PASSWORD', wrong: false })
-    expect(await addFile({ ...base, mediaType: 'image/png' }, context())).toEqual({ kind: 'RECEIPT' })
+  })
+})
+
+describe('receipt photos', () => {
+  const photo = async (): Promise<ImportPreview> => ({ ...await paypayFile(), filename: 'r.jpg', status: 'extractable', parsed: undefined, mediaType: 'image/jpeg' })
+  const match = (extra: object) => ({ candidateId: '1', transactionId: 'card-line', occurredOn: '2026-07-01', payee: 'YAOYA', description: null, transactionType: 'CARD_PURCHASE', amountJpy: 1200, dayDifference: 0, merchantSimilarityBps: 0, scoreBps: 8000, reasons: [], ...extra })
+
+  it('books a readable receipt at once', async () => {
+    const ctx = context()
+    expect(await addFile(await photo(), ctx)).toMatchObject({ kind: 'RECEIPT', runId: 'run', amountJpy: 1200, linked: false })
+    expect(ctx.client.startImport).toHaveBeenCalledWith(expect.objectContaining({ adapterId: 'receipt-text-v2', candidates: [expect.objectContaining({ amountJpy: 1200, occurredOn: '2026-07-01' })] }), expect.anything())
+  })
+
+  it('attaches the photo when the statement was there first', async () => {
+    const ctx = context({}, { suggestReceiptMatches: vi.fn(async () => [match({})]) })
+    expect(await addFile(await photo(), ctx)).toMatchObject({ kind: 'RECEIPT', linked: true, merchant: 'YAOYA' })
+    expect(ctx.client.confirmReceiptMatch).toHaveBeenCalledWith('family', '1', 'card-line')
+    expect(ctx.client.commitImport).not.toHaveBeenCalled()
+  })
+
+  it('does not attach to a payment days apart with another name, nor a cash receipt to a card payment', async () => {
+    const far = context({}, { suggestReceiptMatches: vi.fn(async () => [match({ dayDifference: 3 })]) })
+    expect(await addFile(await photo(), far)).toMatchObject({ linked: false })
+    const cash = context({}, { suggestReceiptMatches: vi.fn(async () => [match({})]) })
+    vi.mocked(cash.pdf.image).mockResolvedValue(receiptDocument('八百屋\n2026年7月1日\n合計 ¥1,200\n現金 ¥2,000'))
+    expect(await addFile(await photo(), cash)).toMatchObject({ linked: false })
+  })
+
+  it('shows an uncertain reading first and books what the user confirms', async () => {
+    const ctx = context()
+    vi.mocked(ctx.pdf.image).mockResolvedValue(receiptDocument('八百屋\n合計 ¥1,200', 6000))
+    expect(await addFile(await photo(), ctx)).toEqual({ kind: 'ASK_RECEIPT', merchant: '八百屋', occurredOn: '', amountJpy: 1200 })
+    expect(ctx.client.startImport).not.toHaveBeenCalled()
+    expect(await addFile(await photo(), { ...ctx, receipt: { merchant: '八百屋', occurredOn: '2026-07-01', amountJpy: 1300 } })).toMatchObject({ kind: 'RECEIPT' })
+    expect(ctx.client.startImport).toHaveBeenCalledWith(expect.objectContaining({ candidates: [expect.objectContaining({ amountJpy: 1300, merchantRaw: '八百屋', occurredOn: '2026-07-01' })] }), expect.anything())
   })
 })

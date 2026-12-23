@@ -27,7 +27,7 @@
   " の復元準備が完了しました。安全に再起動します…": "is ready to be restored. Reboot safely…",
   " の領域 ": "area of",
   " を": "The",
-  " を監視対象に追加しました。新しいレシート原本は撮影 Inboxへ届きます。": "has been added to the monitoring target. The new original receipt will be sent to your Inbox.",
+  " を選びました。ここに入れたレシートは自動で記帳されます。": "is selected. Receipts put here are booked automatically.",
   " を適用し、": "apply,",
   " を適用しました。承認はまだ行われていません。": "has been applied. Approval has not yet taken place.",
   " を表示": "show",
@@ -3712,5 +3712,17 @@
   "ほかの機能": "Other features",
   "データの最終日": "data up to",
   "この月の明細がまだないもの": "No statement for this month yet",
-  "比較には含めていません。": "Left out of the comparison."
+  "比較には含めていません。": "Left out of the comparison.",
+  "明細ファイルやレシートの写真をここに置く": "Drop statement files or receipt photos here",
+  "すでに記録済みの支払いに写真を付けました": "Already recorded; the photo is now attached to it",
+  "追加しました。カード明細が届いたら自動で1件にまとめます。": "Added. When the card statement arrives, the two become one payment.",
+  "読み取りに自信がありません。確認してください。": "The app is not sure it read this right. Please check.",
+  "お店": "Shop",
+  "変更": "Change",
+  "フォルダーを設定できませんでした。別のフォルダーでお試しください。": "Could not use that folder. Try another one.",
+  "スマホで撮ったレシート": "Receipts from your phone",
+  "このフォルダーに入った写真を自動で読み取ります": "Photos in this folder are read automatically",
+  "iCloud Driveのフォルダーを一つ選ぶと、iPhoneでそこに保存した写真を自動で読み取ります。": "Pick one iCloud Drive folder; photos you save there on your iPhone are read automatically.",
+  "iCloudのフォルダーを選ぶ": "Choose iCloud folder",
+  "ほかのフォルダー": "Another folder"
 }

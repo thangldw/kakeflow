@@ -84,7 +84,7 @@ fn normalized(value: &str) -> Vec<char> {
         .collect()
 }
 
-fn similarity(left: &str, right: &str) -> i64 {
+pub(crate) fn similarity(left: &str, right: &str) -> i64 {
     let left = normalized(left);
     let right = normalized(right);
     if left.is_empty() || right.is_empty() {
@@ -134,6 +134,8 @@ pub fn suggest(
          FROM transactions t JOIN journal_entries je ON je.transaction_id=t.id JOIN accounts a ON a.id=je.account_id
          WHERE t.household_id=?1 AND t.status='POSTED' AND t.transaction_type IN ('EXPENSE','CARD_PURCHASE')
            AND abs(julianday(t.occurred_on)-julianday(?3))<=3
+           -- One purchase has one receipt: a second equal receipt is a second purchase.
+           AND NOT EXISTS (SELECT 1 FROM receipt_candidate_links link WHERE link.transaction_id=t.id)
          GROUP BY t.id,t.occurred_on,t.payee,t.description,t.transaction_type
          HAVING SUM(CASE WHEN a.account_kind='EXPENSE' AND je.entry_side='DEBIT' THEN je.amount_jpy ELSE 0 END)=?2
          ORDER BY abs(julianday(t.occurred_on)-julianday(?3)),t.id LIMIT 200"

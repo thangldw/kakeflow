@@ -149,9 +149,9 @@ import { SimpleBudget } from './features/simple/pages/SimpleBudget'
 import { SimpleReviewControls } from './features/simple/pages/SimpleReviewControls'
 import { SimpleFamily } from './features/simple/pages/SimpleFamily'
 import { SimpleFixed } from './features/simple/pages/SimpleFixed'
-import type { PdfReader } from './features/add-data/addData'
+import type { DocumentReader } from './features/add-data/addData'
 import { AddDataPage } from './features/add-data/AddDataPage'
-import { EMPTY_ADD_DATA, type AddDataState } from './features/add-data/addDataState'
+import { RECEIPT_FOLDER_LABEL, useAddData } from './features/add-data/useAddData'
 import { SimpleImport } from './features/simple/pages/SimpleImport'
 import { SimpleLedger } from './features/simple/pages/SimpleLedger'
 import { SimpleSavings } from './features/simple/pages/SimpleSavings'
@@ -177,7 +177,8 @@ const aggregateAssetHistoryPlatform = createAggregateAssetHistoryPlatform()
 const watchedFolderDiscoveryPlatform = createWatchedFolderDiscoveryPlatform()
 const sourceImagePreviewPlatform = createSourceImagePreviewPlatform()
 const protectedPdfPlatform = createProtectedPdfPlatform()
-const addDataPdf: PdfReader = {
+const addDataReader: DocumentReader = {
+  image: paddleOcrDocument,
   extract: protectedPdfPlatform.extract,
   ocr: async (bytes, password) => {
     const attempt = await protectedPdfPlatform.renderForOcr(bytes, password)
@@ -3675,7 +3676,6 @@ function App() {
   const [detailedHome, setDetailedHome] = useState(() => globalThis.localStorage?.getItem('kakeflow.detailedHome') === 'true')
   const chooseDetailedHome = (detailed: boolean) => { globalThis.localStorage?.setItem('kakeflow.detailedHome', String(detailed)); setDetailedHome(detailed) }
   const [detailedImport, setDetailedImport] = useState(false)
-  const [addData, setAddData] = useState<AddDataState>(EMPTY_ADD_DATA)
   const [importInitialView, setImportInitialView] = useState<'LOCAL' | 'CONNECTORS'>('LOCAL')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => globalThis.localStorage?.getItem('kakeflow.sidebar-collapsed') === 'true')
@@ -3766,7 +3766,7 @@ function App() {
       setFolderInboxItems(items)
       setImportPreviews((current) => retainActiveFolderPreviews(current, items))
       setFolderInboxCounts(await platformClient.countWatchedFileInbox(householdId))
-      const captureFolderIds = new Set((await platformClient.listWatchedFolders(householdId)).filter((folder) => folder.label === 'レシート Inbox').map((folder) => folder.id))
+      const captureFolderIds = new Set((await platformClient.listWatchedFolders(householdId)).filter((folder) => folder.label === RECEIPT_FOLDER_LABEL).map((folder) => folder.id))
       const batch = hydrate ? selectFolderInboxHydrationBatch(items, hydratedFolderItemsRef.current).filter((item) => !captureFolderIds.has(item.watchedFolderId)) : []
       if (batch.length > 0) {
         const claim = await platformClient.claimWatchedFileInboxItems(householdId, batch.map((item) => item.id))
@@ -4186,6 +4186,7 @@ function App() {
     { id: 'family', icon: Users, tone: 'violet', title: localize("家族で使う"), detail: localize("だれが使ったかを分ける"), onSelect: () => navigateToPage('family') },
   ]
   const ledgerChanged = useCallback(() => setLedgerRevision((value) => value + 1), [])
+  const addData = useAddData({ householdId: platformClient.runtime === 'tauri' ? activeHouseholdId : null, client: platformClient, pdf: addDataReader, onChanged: ledgerChanged })
   const loadMonthRows = useCallback((month: string) => activeHouseholdId ? loadAllRows(platformClient.queryTransactions, activeHouseholdId, monthRange(month)) : Promise.resolve([]), [activeHouseholdId])
   const loadRowsBetween = useCallback((fromDate: string, toDate: string) => activeHouseholdId ? loadAllRows(platformClient.queryTransactions, activeHouseholdId, { fromDate, toDate }) : Promise.resolve([]), [activeHouseholdId])
   const editTransactions = async (ids: readonly string[], change: Parameters<typeof changeTransactions>[3]) => activeHouseholdId ? changeTransactions(platformClient, activeHouseholdId, ids, change) : { updated: 0, skipped: ids.length }
@@ -4207,10 +4208,10 @@ function App() {
         setMember={(id, attributedMemberId) => editTransactions([id], { attributedMemberId })}
         onChanged={ledgerChanged} onAdd={() => setQuickAddOpen(true)} onImport={() => openImportPage()} onTidy={openTidy} onOpenFamily={() => navigateToPage('family')} onOpenDetailed={() => setDetailedLedger(true)} />
       : <TransactionsPage key={`tidy-${tidyRequest}`} tidyRequest={tidyRequest} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} accountGroups={simple ? [] : accountGroups} onAccountGroupChange={selectAccountGroup} attributionScope={effectiveAttributionScope} revision={ledgerRevision} month={selectedMonth} basis={workspaceBasis === 'CASH' ? 'CASH' : 'ACCRUAL'} onBasisChange={setWorkspaceBasis} accounts={accounts} members={householdMembers} onChanged={() => setLedgerRevision((value) => value + 1)} />,
-    import: !detailedImport && platformClient.runtime === 'tauri' && activeHouseholdId ? <AddDataPage householdId={activeHouseholdId} client={platformClient} pdf={addDataPdf} accounts={accounts} state={addData} setState={setAddData}
+    import: !detailedImport && platformClient.runtime === 'tauri' && activeHouseholdId ? <AddDataPage householdId={activeHouseholdId} client={platformClient} data={addData} accounts={accounts}
       waitingFiles={importCounts?.reviewRequired ?? 0} onChanged={ledgerChanged}
       onOpenDetailed={(files) => { if (files.length > 0) setImportPreviews((current) => [...files, ...current.filter((item) => !files.some((file) => file.id === item.id))]); openDetailedImport() }}
-      onOpenConnectors={() => openDetailedImport('CONNECTORS')} onOpenReceipts={() => navigateToPage('capture')} onOpenTransactions={() => navigateToPage('transactions')} onOpenTidy={openTidy} />
+      onOpenConnectors={() => openDetailedImport('CONNECTORS')} onOpenTransactions={() => navigateToPage('transactions')} onOpenTidy={openTidy} />
       : <ImportPage previews={importPreviews} setPreviews={setImportPreviews} householdId={activeHouseholdId} accounts={accounts} members={householdMembers} summary={importCounts} onChanged={() => setLedgerRevision((value) => value + 1)} folderInbox={{ items: folderInboxItems, counts: folderInboxCounts, autoScan: folderAutoScan, busy: folderInboxBusy, setAutoScan: setFolderAutoScan, refresh: refreshFolderInbox, retry: retryFolderInboxItem, ignore: ignoreFolderInboxItem }} initialView={importInitialView} simple={simplePages} />,
     capture: <CaptureInboxWorkspace householdId={activeHouseholdId} accounts={accounts} onOpenImport={() => openDetailedImport()} onChanged={() => setLedgerRevision((value) => value + 1)} onInboxCountChanged={setCapturePendingCount} />,
     cards: <CardsPage cards={liveCards} householdId={activeHouseholdId} accounts={accounts} revision={ledgerRevision} onChanged={() => setLedgerRevision((value) => value + 1)} month={selectedMonth} />,

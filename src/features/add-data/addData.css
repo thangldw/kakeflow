@@ -26,3 +26,6 @@
   .add-data-line { grid-template-columns: auto minmax(0, 1fr); }
   .add-data-line > :nth-child(3) { grid-column: 2; justify-self: start; justify-content: flex-start; }
 }
+.app-shell .add-data-phone { display: grid; }
+.add-data-phone strong { white-space: normal; }
+.add-data-choices .add-data-amount { width: 110px; }

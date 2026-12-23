@@ -1,114 +1,56 @@
-import { CheckCircle2, CircleHelp, Clock3, FileText, FileWarning, Receipt, Undo2, Upload } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
+import { CheckCircle2, CircleHelp, Clock3, FileText, FileWarning, Receipt, Smartphone, Undo2, Upload } from 'lucide-react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { localize, localizeName } from '../../i18n'
-import type { AccountDto, PlatformClient, RecentImportDto, TransactionRowDto } from '../../platform/types'
-import { previewImportFiles, type ImportPreview } from '../import/importService'
-import { loadRememberedImportAccounts, rememberImportAccount } from '../import/rememberedImportAccounts'
+import type { AccountDto, PlatformClient } from '../../platform/types'
+import type { ImportPreview } from '../import/importService'
 import { IconTile } from '../simple/categoryLook'
 import { isOtherExpenseId } from '../simple/quickAdd'
-import { loadAllRows } from '../tidy/tidyMerchants'
 import { changeTransactions } from '../transactions/ledgerEdits'
-import { addFile, mergeUnsure, type AddDataClient, type PdfReader, type UnsureShop } from './addData'
-import { openQuestions, outcomeOf, type AddDataState, type FileRow } from './addDataState'
+import { mergeUnsure, type UnsureShop } from './addData'
+import { openQuestions, outcomeOf, type FileRow } from './addDataState'
+import type { ReceiptFacts } from './receipts'
+import type { AddData } from './useAddData'
 import './addData.css'
 
-export type AddDataPageClient = AddDataClient & Pick<PlatformClient, 'queryTransactions' | 'undoImport' | 'listRecentImports' | 'getTransactionDetail' | 'updateTransaction' | 'createClassificationRule'>
+export type AddDataPageClient = Pick<PlatformClient, 'getTransactionDetail' | 'updateTransaction' | 'createClassificationRule'>
 
 export interface AddDataPageProps {
   readonly householdId: string
   readonly client: AddDataPageClient
-  readonly pdf: PdfReader
+  readonly data: AddData
   readonly accounts: readonly AccountDto[]
-  readonly state: AddDataState
-  readonly setState: Dispatch<SetStateAction<AddDataState>>
   /** Files the old review screen left unfinished. */
   readonly waitingFiles: number
   readonly onChanged: () => void
   readonly onOpenDetailed: (files: readonly ImportPreview[]) => void
   readonly onOpenConnectors: () => void
-  readonly onOpenReceipts: () => void
   readonly onOpenTransactions: () => void
   readonly onOpenTidy: () => void
 }
 
-const ACCEPT = '.csv,.tsv,.xlsx,.pdf,.png,.jpg,.jpeg,.zip,.eml,.ofx,.qfx,.qif'
+const ACCEPT = '.csv,.tsv,.xlsx,.pdf,.png,.jpg,.jpeg,.heic,.heif,.zip,.eml,.ofx,.qfx,.qif'
 const yen = (value: number) => `¥${Math.round(value).toLocaleString('ja-JP')}`
-
-/** Files are booked strictly one after another, across visits to the page too: two at once could miss each other's duplicates. */
-let queue: Promise<void> = Promise.resolve()
+const shortDate = (date: string) => `${Number(date.slice(8, 10))}/${Number(date.slice(5, 7))}`
 
 /** Drop the files and they are in the books. Everything that can be answered without the user is. */
-export function AddDataPage(props: AddDataPageProps) {
-  const { householdId, client, pdf, accounts, state, setState, waitingFiles, onChanged, onOpenDetailed, onOpenConnectors, onOpenReceipts, onOpenTransactions, onOpenTidy } = props
+export function AddDataPage({ householdId, client, data, accounts, waitingFiles, onChanged, onOpenDetailed, onOpenConnectors, onOpenTransactions, onOpenTidy }: AddDataPageProps) {
+  const { state, rows, reading, recent, settle } = data
   const input = useRef<HTMLInputElement>(null)
-  const [reading, setReading] = useState(false)
   const [over, setOver] = useState(false)
-  const [recent, setRecent] = useState<readonly RecentImportDto[]>([])
   const [problem, setProblem] = useState('')
 
-  const rows = state.rows.filter((row) => row.householdId === householdId)
-  const loadRecent = useCallback(() => client.listRecentImports(householdId).then(setRecent, () => undefined), [client, householdId])
-  useEffect(() => { void loadRecent() }, [loadRecent])
-
-  const patch = useCallback((id: string, next: FileRow['state']) => setState((current) => ({ ...current, rows: current.rows.map((row) => row.id === id ? { ...row, state: next } : row) })), [setState])
-
-  const book = useCallback((batch: readonly { readonly id: string; readonly source: ImportPreview; readonly accountId?: string; readonly password?: string }[]) => {
-    batch.forEach((row) => patch(row.id, 'WAITING'))
-    queue = queue.then(async () => {
-      let history: readonly TransactionRowDto[] = []
-      // Without the past the app still books the file; it only guesses less well.
-      try { history = await loadAllRows(client.queryTransactions, householdId) } catch { /* keep going */ }
-      let changed = false
-      for (const row of batch) {
-        patch(row.id, 'WORKING')
-        const outcome = await addFile(row.source, {
-          householdId, client, pdf, history, accountId: row.accountId, password: row.password,
-          remembered: loadRememberedImportAccounts(householdId),
-          remember: (adapterId, accountId) => rememberImportAccount(householdId, adapterId, accountId),
-        })
-        patch(row.id, outcome)
-        changed ||= outcome.kind === 'ADDED'
-      }
-      if (changed) onChanged()
-      await loadRecent()
-    }).catch(() => undefined)
-  }, [client, householdId, loadRecent, onChanged, patch, pdf])
-
   const take = async (files: FileList | readonly File[]) => {
-    if (files.length === 0) return
     setProblem('')
-    setReading(true)
-    try {
-      const batch = (await previewImportFiles(files)).map((source) => ({ id: globalThis.crypto.randomUUID(), source }))
-      setState((current) => ({
-        settled: [],
-        // A new batch starts a clean list; only files still waiting for something stay.
-        rows: [...batch.map((row): FileRow => ({ ...row, householdId, state: 'WAITING' })), ...current.rows.filter((row) => row.state === 'WAITING' || row.state === 'WORKING' || outcomeOf(row)?.kind === 'ASK_ACCOUNT' || outcomeOf(row)?.kind === 'ASK_PASSWORD')],
-      }))
-      book(batch)
-    } catch { setProblem(localize("ファイルを読み取れませんでした。もう一度お試しください。")) }
-    finally { setReading(false) }
+    try { await data.take(files) } catch { setProblem(localize("ファイルを読み取れませんでした。もう一度お試しください。")) }
   }
-
   const undo = async (runId: string, rowId?: string) => {
     setProblem('')
-    const before = state.rows.find((row) => row.id === rowId)?.state
-    if (rowId) patch(rowId, 'UNDOING')
-    try {
-      await client.undoImport(runId)
-      if (rowId) patch(rowId, 'UNDONE')
-      onChanged()
-    } catch {
-      if (rowId && before) patch(rowId, before)
-      setProblem(localize("取り消せませんでした。このファイルの支払いが、確定済みのカード引き落としに使われている可能性があります。"))
-    }
-    await loadRecent()
+    try { await data.undo(runId, rowId) } catch { setProblem(localize("取り消せませんでした。このファイルの支払いが、確定済みのカード引き落としに使われている可能性があります。")) }
   }
 
-  const shops = useMemo(() => mergeUnsure(state.rows.filter((row) => row.householdId === householdId).flatMap((row) => { const outcome = outcomeOf(row); return outcome?.kind === 'ADDED' ? outcome.unsure : [] })), [householdId, state.rows])
+  const shops = useMemo(() => mergeUnsure(rows.flatMap((row) => { const outcome = outcomeOf(row); return outcome?.kind === 'ADDED' || outcome?.kind === 'RECEIPT' ? outcome.unsure : [] })), [rows])
   const questions = openQuestions(shops, state.settled)
   const guessed = shops.length - questions.length - state.settled.length
-  const settle = (key: string) => setState((current) => ({ ...current, settled: [...current.settled, key] }))
   const answer = async (shop: UnsureShop, categoryAccountId: string) => {
     const categoryAccount = accounts.find((account) => account.id === categoryAccountId)
     if (!categoryAccount) return
@@ -124,8 +66,8 @@ export function AddDataPage(props: AddDataPageProps) {
   }
 
   const working = reading || rows.some((row) => row.state === 'WAITING' || row.state === 'WORKING')
-  const added = rows.reduce((sum, row) => { const outcome = outcomeOf(row); return sum + (outcome?.kind === 'ADDED' ? outcome.added : 0) }, 0)
-  const shown = new Set(rows.flatMap((row) => { const outcome = outcomeOf(row); return outcome?.kind === 'ADDED' ? [outcome.runId] : [] }))
+  const added = rows.reduce((sum, row) => { const outcome = outcomeOf(row); return sum + (outcome?.kind === 'ADDED' ? outcome.added : outcome?.kind === 'RECEIPT' && !outcome.linked ? 1 : 0) }, 0)
+  const shown = new Set(rows.flatMap((row) => { const outcome = outcomeOf(row); return outcome?.kind === 'ADDED' || outcome?.kind === 'RECEIPT' ? [outcome.runId] : [] }))
   const earlier = recent.filter((run) => !shown.has(run.runId))
 
   return <div className="simple-page add-data">
@@ -135,7 +77,7 @@ export function AddDataPage(props: AddDataPageProps) {
       onDragOver={(event) => { event.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
       onDrop={(event) => { event.preventDefault(); setOver(false); void take(event.dataTransfer.files) }}>
       <IconTile icon={Upload} tone="blue" />
-      <strong>{localize("明細ファイルをここに置く")}</strong>
+      <strong>{localize("明細ファイルやレシートの写真をここに置く")}</strong>
       <small>{localize("カード・PayPay・銀行のCSVやPDF。まとめて選べます。")}</small>
     </button>
     {problem && <p className="add-data-problem" role="alert">{problem}</p>}
@@ -147,10 +89,7 @@ export function AddDataPage(props: AddDataPageProps) {
       </div>
       <ul className="add-data-files">{rows.map((row) => <FileLine key={row.id} row={row} accounts={accounts}
         onUndo={(runId) => void undo(runId, row.id)}
-        onAccount={(accountId) => book([{ id: row.id, source: row.source, accountId }])}
-        onPassword={(password) => book([{ id: row.id, source: row.source, password }])}
-        onRetry={() => book([{ id: row.id, source: row.source }])}
-        onOpenDetailed={() => onOpenDetailed([row.source])} onOpenReceipts={onOpenReceipts} />)}</ul>
+        onAnswer={(answer) => data.answer(row, answer)} onOpenDetailed={() => onOpenDetailed([row.source])} />)}</ul>
     </section>}
 
     {!working && questions.length > 0 && <section className="simple-card" aria-label={localize("確認したいお店")}>
@@ -175,8 +114,9 @@ export function AddDataPage(props: AddDataPageProps) {
       </li>)}</ul>
     </details>}
 
+    <PhonePhotos data={data} onProblem={setProblem} />
+
     <p className="add-data-note add-data-more">
-      <button type="button" className="text-btn" onClick={onOpenReceipts}>{localize("レシートを撮って追加")}</button>
       <button type="button" className="text-btn" onClick={() => onOpenDetailed([])}>{localize("一件ずつ確認して取り込む")}</button>
       <button type="button" className="text-btn" onClick={onOpenConnectors}>{localize("フォルダーやメールから自動で受け取る")}</button>
     </p>
@@ -193,9 +133,9 @@ function UndoButton({ count, name, onUndo }: { readonly count: number; readonly 
   </span>
 }
 
-function FileLine({ row, accounts, onUndo, onAccount, onPassword, onRetry, onOpenDetailed, onOpenReceipts }: { readonly row: FileRow; readonly accounts: readonly AccountDto[]; readonly onUndo: (runId: string) => void; readonly onAccount: (accountId: string) => void; readonly onPassword: (password: string) => void; readonly onRetry: () => void; readonly onOpenDetailed: () => void; readonly onOpenReceipts: () => void }) {
+function FileLine({ row, accounts, onUndo, onAnswer, onOpenDetailed }: { readonly row: FileRow; readonly accounts: readonly AccountDto[]; readonly onUndo: (runId: string) => void; readonly onAnswer: (answer?: Parameters<AddData['answer']>[1]) => void; readonly onOpenDetailed: () => void }) {
   const [password, setPassword] = useState('')
-  const submitPassword = (event: FormEvent) => { event.preventDefault(); if (password) { onPassword(password); setPassword('') } }
+  const submitPassword = (event: FormEvent) => { event.preventDefault(); if (password) { onAnswer({ password }); setPassword('') } }
   const line = (icon: Parameters<typeof IconTile>[0]['icon'], tone: Parameters<typeof IconTile>[0]['tone'], detail: string, action?: React.ReactNode) => <li className="add-data-line">
     <IconTile icon={icon} tone={tone} /><div><strong>{row.source.filename}</strong><small>{detail}</small></div>{action}
   </li>
@@ -211,14 +151,17 @@ function FileLine({ row, accounts, onUndo, onAccount, onPassword, onRetry, onOpe
       return line(CheckCircle2, 'green', parts.filter(Boolean).join(' · '), <UndoButton count={outcome.added} name={row.source.filename} onUndo={() => onUndo(outcome.runId)} />)
     }
     case 'KNOWN': return line(CheckCircle2, 'slate', localize("このファイルはもう取り込んであります"))
-    case 'ASK_ACCOUNT': return line(CircleHelp, 'mustard', localize("どの口座のファイルですか？"), <span className="add-data-choices">{outcome.options.map((account) => <button key={account.id} type="button" className="secondary-btn" onClick={() => onAccount(account.id)}>{localizeName(account.name)}</button>)}</span>)
+    case 'ASK_ACCOUNT': return line(CircleHelp, 'mustard', localize("どの口座のファイルですか？"), <span className="add-data-choices">{outcome.options.map((account) => <button key={account.id} type="button" className="secondary-btn" onClick={() => onAnswer({ accountId: account.id })}>{localizeName(account.name)}</button>)}</span>)
     case 'ASK_PASSWORD': return line(CircleHelp, 'mustard', outcome.wrong ? localize("パスワードが違います") : localize("このPDFにはパスワードが必要です"), <form className="add-data-choices" onSubmit={submitPassword}>
       <input type="password" autoComplete="off" aria-label={localize("PDFのパスワード")} value={password} onChange={(event) => setPassword(event.target.value)} />
       <button type="submit" className="secondary-btn" disabled={!password}>{localize("開く")}</button>
     </form>)
-    case 'RECEIPT': return line(Receipt, 'teal', localize("レシートの画像は、レシートの画面で読み取ります"), <button type="button" className="secondary-btn" onClick={onOpenReceipts}>{localize("レシートへ")}</button>)
+    case 'RECEIPT': return <li className="add-data-line"><IconTile icon={Receipt} tone={outcome.linked ? 'slate' : 'green'} />
+      <div><strong>{outcome.merchant || row.source.filename} · {yen(outcome.amountJpy)}</strong><small>{shortDate(outcome.occurredOn)} · {outcome.linked ? localize("すでに記録済みの支払いに写真を付けました") : localize("追加しました。カード明細が届いたら自動で1件にまとめます。")}</small></div>
+      <UndoButton count={outcome.linked ? 0 : 1} name={row.source.filename} onUndo={() => onUndo(outcome.runId)} /></li>
+    case 'ASK_RECEIPT': return line(Receipt, 'mustard', localize("読み取りに自信がありません。確認してください。"), <ReceiptForm facts={outcome} onSubmit={(receipt) => onAnswer({ receipt })} />)
     case 'UNREADABLE': return line(FileWarning, 'rose', row.source.issues.find((issue) => issue.severity === 'error')?.code === 'BATCH_TOO_LARGE' ? localize("一度に選択できるファイルは60件までです。") : localize("この形式は自動で読み取れません"), <button type="button" className="secondary-btn" onClick={onOpenDetailed}>{localize("手動で取り込む")}</button>)
-    case 'FAILED': return line(FileWarning, 'rose', localize("取り込めませんでした。何も追加していません。"), <button type="button" className="secondary-btn" onClick={onRetry}>{localize("もう一度")}</button>)
+    case 'FAILED': return line(FileWarning, 'rose', localize("取り込めませんでした。何も追加していません。"), <button type="button" className="secondary-btn" onClick={() => onAnswer()}>{localize("もう一度")}</button>)
   }
 }
 
@@ -242,3 +185,31 @@ function Question({ shop, accounts, onAnswer, onSkip }: { readonly shop: UnsureS
   </li>
 }
 
+function ReceiptForm({ facts, onSubmit }: { readonly facts: { readonly merchant: string; readonly occurredOn: string; readonly amountJpy: number | null }; readonly onSubmit: (facts: ReceiptFacts) => void }) {
+  const [merchant, setMerchant] = useState(facts.merchant)
+  const [occurredOn, setOccurredOn] = useState(facts.occurredOn)
+  const [amount, setAmount] = useState(facts.amountJpy === null ? '' : String(facts.amountJpy))
+  const amountJpy = Number(amount.replace(/[^\d]/g, ''))
+  const ready = merchant.trim() !== '' && /^\d{4}-\d{2}-\d{2}$/.test(occurredOn) && Number.isSafeInteger(amountJpy) && amountJpy > 0
+  return <form className="add-data-choices" onSubmit={(event) => { event.preventDefault(); if (ready) onSubmit({ merchant: merchant.trim(), occurredOn, amountJpy }) }}>
+    <input aria-label={localize("お店")} placeholder={localize("お店")} value={merchant} onChange={(event) => setMerchant(event.target.value)} />
+    <input type="date" aria-label={localize("日付")} value={occurredOn} onChange={(event) => setOccurredOn(event.target.value)} />
+    <input className="add-data-amount" inputMode="numeric" aria-label={localize("金額")} placeholder="¥" value={amount} onChange={(event) => setAmount(event.target.value)} />
+    <button type="submit" className="secondary-btn" disabled={!ready}>{localize("追加する")}</button>
+  </form>
+}
+
+/** One folder shared with the phone: whatever lands there is read by itself. */
+function PhonePhotos({ data, onProblem }: { readonly data: AddData; readonly onProblem: (text: string) => void }) {
+  const choose = (icloud: boolean) => { onProblem(''); data.chooseReceiptFolder(icloud).catch(() => onProblem(localize("フォルダーを設定できませんでした。別のフォルダーでお試しください。"))) }
+  return <section className="simple-card add-data-line add-data-phone" aria-label={localize("スマホで撮ったレシート")}>
+    <IconTile icon={Smartphone} tone="teal" />
+    <div><strong>{localize("スマホで撮ったレシート")}</strong><small>{data.receiptFolder
+      ? <>{localize("このフォルダーに入った写真を自動で読み取ります")}: {data.receiptFolder.displayName}</>
+      : localize("iCloud Driveのフォルダーを一つ選ぶと、iPhoneでそこに保存した写真を自動で読み取ります。")}</small></div>
+    <span className="add-data-choices">
+      <button type="button" className="secondary-btn" onClick={() => choose(true)}>{data.receiptFolder ? localize("変更") : localize("iCloudのフォルダーを選ぶ")}</button>
+      {!data.receiptFolder && <button type="button" className="text-btn" onClick={() => choose(false)}>{localize("ほかのフォルダー")}</button>}
+    </span>
+  </section>
+}
