@@ -6,9 +6,10 @@ import { mapParsedImportToStartImport } from '../import/importMapper'
 import { sha256Text, type ImportPreview } from '../import/importService'
 import { applyClassificationRuleToDecision, applyLocalCategorySuggestionToDecision, eligibleClassificationDecision, matchingClassificationRule, suggestedPosting } from '../import/postingDecisions'
 import { parseRakutenStatementPdf } from '../import/rakutenStatementPdf'
+import { addReceipt, type ReceiptFacts } from './receipts'
 import { isOtherExpenseId } from '../simple/quickAdd'
 
-export type AddDataClient = Pick<PlatformClient, 'listAccounts' | 'createAccount' | 'listClassificationRules' | 'startImport' | 'previewImport' | 'commitImport' | 'rollbackImport'>
+export type AddDataClient = Pick<PlatformClient, 'listAccounts' | 'createAccount' | 'listClassificationRules' | 'startImport' | 'previewImport' | 'commitImport' | 'rollbackImport' | 'suggestReceiptMatches' | 'confirmReceiptMatch'>
 
 /** Who issued the file: the words to look for in account names, and the name of a new account when there is none. */
 const ISSUERS: readonly { readonly adapter: RegExp; readonly name: RegExp; readonly newAccount: () => string }[] = [
@@ -67,11 +68,15 @@ export type FileOutcome =
   | { readonly kind: 'KNOWN' }
   | { readonly kind: 'ASK_ACCOUNT'; readonly options: readonly AccountDto[] }
   | { readonly kind: 'ASK_PASSWORD'; readonly wrong: boolean }
-  | { readonly kind: 'RECEIPT' }
+  /** `linked`: the payment was already there, the photo is now its proof. */
+  | { readonly kind: 'RECEIPT'; readonly runId: string; readonly merchant: string; readonly occurredOn: string; readonly amountJpy: number; readonly linked: boolean; readonly unsure: readonly UnsureShop[] }
+  | { readonly kind: 'ASK_RECEIPT'; readonly merchant: string; readonly occurredOn: string; readonly amountJpy: number | null }
   | { readonly kind: 'UNREADABLE' }
   | { readonly kind: 'FAILED' }
 
-export interface PdfReader {
+export interface DocumentReader {
+  /** Reads the text of a photo on this device. */
+  readonly image: (bytes: Uint8Array, mediaType: string) => Promise<ExtractedDocumentDto>
   readonly extract: (bytes: Uint8Array, password?: string) => Promise<{ readonly status: 'SUCCESS'; readonly document: ExtractedDocumentDto } | { readonly status: 'PASSWORD_REQUIRED' | 'PASSWORD_INVALID' | 'PASSWORD_UNSUPPORTED' }>
   /** Reads a scanned PDF page by page; null when it is too long or cannot be drawn. */
   readonly ocr: (bytes: Uint8Array, password?: string) => Promise<ExtractedDocumentDto | null>
@@ -80,13 +85,15 @@ export interface PdfReader {
 export interface AddFileContext {
   readonly householdId: string
   readonly client: AddDataClient
-  readonly pdf: PdfReader
+  readonly pdf: DocumentReader
   /** Past payments, the best evidence of where a shop belongs. */
   readonly history: readonly TransactionRowDto[]
   readonly remembered: Readonly<Record<string, string>>
   readonly remember: (adapterId: string, accountId: string) => void
   readonly accountId?: string
   readonly password?: string
+  /** What the user read off a receipt the app could not read. */
+  readonly receipt?: ReceiptFacts
 }
 
 /** Same day, same amount, same shop is the same payment; anything weaker is kept, because dropping a real payment is the worse mistake. */
@@ -166,8 +173,8 @@ async function readPdf(item: ImportPreview, context: AddFileContext): Promise<Im
 /** Takes one file from bytes to booked payments. Whatever fails leaves nothing behind. */
 export async function addFile(source: ImportPreview, context: AddFileContext): Promise<FileOutcome> {
   const { client, householdId } = context
-  if (source.mediaType?.startsWith('image/')) return { kind: 'RECEIPT' }
   if (!source.fileBytes) return { kind: 'UNREADABLE' }
+  if (source.mediaType?.startsWith('image/')) return addReceipt(source, context)
   let openRun: string | null = null
   try {
     let item = source

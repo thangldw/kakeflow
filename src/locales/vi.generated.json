@@ -27,7 +27,7 @@
   " の復元準備が完了しました。安全に再起動します…": "đã sẵn sàng để được khôi phục. Khởi động lại an toàn…",
   " の領域 ": " – vùng ",
   " を": " ",
-  " を監視対象に追加しました。新しいレシート原本は撮影 Inboxへ届きます。": "đã được thêm vào mục tiêu giám sát. Biên lai gốc mới sẽ được gửi tới Hộp thư đến.",
+  " を選びました。ここに入れたレシートは自動で記帳されます。": "đã được chọn. Hoá đơn bỏ vào đây sẽ được tự động ghi sổ.",
   " を適用し、": " được áp dụng,",
   " を適用しました。承認はまだ行われていません。": "đã được áp dụng. Việc phê duyệt vẫn chưa diễn ra.",
   " を表示": " – hiển thị",
@@ -3713,5 +3713,17 @@
   "ほかの機能": "Tính năng khác",
   "データの最終日": "dữ liệu đến ngày",
   "この月の明細がまだないもの": "Chưa có sao kê tháng này",
-  "比較には含めていません。": "Phần so sánh không tính các nguồn này."
+  "比較には含めていません。": "Phần so sánh không tính các nguồn này.",
+  "明細ファイルやレシートの写真をここに置く": "Thả tệp sao kê hoặc ảnh hoá đơn vào đây",
+  "すでに記録済みの支払いに写真を付けました": "Khoản này đã có trong sổ, app chỉ gắn thêm ảnh",
+  "追加しました。カード明細が届いたら自動で1件にまとめます。": "Đã thêm. Khi có sao kê thẻ, app tự gộp thành một khoản.",
+  "読み取りに自信がありません。確認してください。": "App đọc chưa chắc chắn, bạn xem lại giúp",
+  "お店": "Cửa hàng",
+  "変更": "Đổi",
+  "フォルダーを設定できませんでした。別のフォルダーでお試しください。": "Không dùng được thư mục này. Hãy thử thư mục khác.",
+  "スマホで撮ったレシート": "Ảnh hoá đơn chụp bằng điện thoại",
+  "このフォルダーに入った写真を自動で読み取ります": "App tự đọc ảnh trong thư mục",
+  "iCloud Driveのフォルダーを一つ選ぶと、iPhoneでそこに保存した写真を自動で読み取ります。": "Chọn một thư mục iCloud Drive. Ảnh bạn lưu vào đó từ iPhone sẽ được app tự đọc.",
+  "iCloudのフォルダーを選ぶ": "Chọn thư mục iCloud",
+  "ほかのフォルダー": "Thư mục khác"
 }

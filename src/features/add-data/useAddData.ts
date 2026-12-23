@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { PlatformClient, RecentImportDto, TransactionRowDto, WatchedFolderDto } from '../../platform/types'
+import { previewImportFiles, type ImportPreview } from '../import/importService'
+import { loadRememberedImportAccounts, rememberImportAccount } from '../import/rememberedImportAccounts'
+import { loadAllRows } from '../tidy/tidyMerchants'
+import { addFile, type AddDataClient, type AddFileContext, type DocumentReader, type FileOutcome } from './addData'
+import { EMPTY_ADD_DATA, outcomeOf, type AddDataState, type FileRow } from './addDataState'
+import { readablePhoto } from './photo'
+
+export type UseAddDataClient = AddDataClient & Pick<PlatformClient, 'queryTransactions' | 'undoImport' | 'listRecentImports' | 'listWatchedFolders' | 'scanWatchedFolder' | 'readWatchedFile' | 'listWatchedFileInbox' | 'ignoreWatchedFileInboxItem' | 'selectIcloudFolder' | 'selectWatchedFolder'>
+
+/** Marks the folder whose pictures are receipts. A stored value, never translated. */
+export const RECEIPT_FOLDER_LABEL = 'レシート Inbox'
+const FOLDER_INTERVAL_MS = 60_000
+
+type Answer = Pick<AddFileContext, 'accountId' | 'password' | 'receipt'>
+interface Job extends Answer { readonly id: string; readonly source: ImportPreview }
+
+export interface AddData {
+  readonly state: AddDataState
+  readonly rows: readonly FileRow[]
+  readonly reading: boolean
+  readonly recent: readonly RecentImportDto[]
+  readonly receiptFolder: WatchedFolderDto | null
+  readonly take: (files: FileList | readonly File[]) => Promise<void>
+  readonly answer: (row: FileRow, answer?: Answer) => void
+  readonly settle: (shopKey: string) => void
+  readonly undo: (runId: string, rowId?: string) => Promise<void>
+  readonly refreshRecent: () => Promise<void>
+  readonly chooseReceiptFolder: (icloud: boolean) => Promise<void>
+}
+
+/** Lives in the shell, not on the page: files keep being booked, and photos keep arriving from the phone, whatever is on screen. */
+export function useAddData({ householdId, client, pdf, onChanged }: { readonly householdId: string | null; readonly client: UseAddDataClient; readonly pdf: DocumentReader; readonly onChanged: () => void }): AddData {
+  const [state, setState] = useState<AddDataState>(EMPTY_ADD_DATA)
+  const [reading, setReading] = useState(false)
+  const [recent, setRecent] = useState<readonly RecentImportDto[]>([])
+  const [receiptFolder, setReceiptFolder] = useState<WatchedFolderDto | null>(null)
+  // Files are booked strictly one after another: two at once could miss each other's duplicates.
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const household = useRef(householdId)
+  household.current = householdId
+
+  const refreshRecent = useCallback(async () => {
+    if (!householdId) { setRecent([]); return }
+    try { const next = await client.listRecentImports(householdId); if (household.current === householdId) setRecent(next) } catch { /* the list is a convenience */ }
+  }, [client, householdId])
+
+  const patch = useCallback((id: string, next: FileRow['state']) => setState((current) => ({ ...current, rows: current.rows.map((row) => row.id === id ? { ...row, state: next } : row) })), [])
+
+  const book = useCallback(async (jobs: readonly Job[]): Promise<readonly FileOutcome[]> => {
+    if (!householdId) return []
+    const outcomes: FileOutcome[] = []
+    jobs.forEach((job) => patch(job.id, 'WAITING'))
+    const work = queue.current.then(async () => {
+      let history: readonly TransactionRowDto[] = []
+      // Without the past the app still books the file; it only guesses less well.
+      try { history = await loadAllRows(client.queryTransactions, householdId) } catch { /* keep going */ }
+      let changed = false
+      for (const { id, source, ...answer } of jobs) {
+        patch(id, 'WORKING')
+        const outcome = await addFile(source, {
+          householdId, client, pdf, history, ...answer,
+          remembered: loadRememberedImportAccounts(householdId),
+          remember: (adapterId, accountId) => rememberImportAccount(householdId, adapterId, accountId),
+        })
+        patch(id, outcome)
+        outcomes.push(outcome)
+        changed ||= outcome.kind === 'ADDED' || outcome.kind === 'RECEIPT'
+      }
+      if (changed) onChanged()
+      await refreshRecent()
+    }).catch(() => undefined)
+    queue.current = work
+    await work
+    return outcomes
+  }, [client, householdId, onChanged, patch, pdf, refreshRecent])
+
+  /** Reads the files and puts them on the list. `fresh` starts a new list, keeping what still waits for an answer. */
+  const enlist = useCallback(async (files: readonly File[], fresh: boolean): Promise<readonly Job[]> => {
+    if (!householdId) return []
+    const photos: File[] = []
+    for (const file of files) photos.push(await readablePhoto(file))
+    const jobs = (await previewImportFiles(photos)).map((source) => ({ id: globalThis.crypto.randomUUID(), source }))
+    const open = (row: FileRow) => row.state === 'WAITING' || row.state === 'WORKING' || (outcomeOf(row)?.kind ?? '').startsWith('ASK_')
+    setState((current) => ({
+      settled: fresh ? [] : current.settled,
+      rows: [...jobs.map((job): FileRow => ({ ...job, householdId, state: 'WAITING' })), ...fresh ? current.rows.filter(open) : current.rows],
+    }))
+    return jobs
+  }, [householdId])
+
+  const take = useCallback(async (files: FileList | readonly File[]) => {
+    if (files.length === 0) return
+    setReading(true)
+    try { void book(await enlist(Array.from(files), true)) } finally { setReading(false) }
+  }, [book, enlist])
+
+  const undo = useCallback(async (runId: string, rowId?: string) => {
+    const before = state.rows.find((row) => row.id === rowId)?.state
+    if (rowId) patch(rowId, 'UNDOING')
+    try {
+      await client.undoImport(runId)
+      if (rowId) patch(rowId, 'UNDONE')
+      onChanged()
+    } catch (error) {
+      if (rowId && before) patch(rowId, before)
+      throw error
+    } finally { await refreshRecent() }
+  }, [client, onChanged, patch, refreshRecent, state.rows])
+
+  // Photos the phone put into the receipt folder.
+  const collecting = useRef(false)
+  const seen = useRef(new Set<string>())
+  const collect = useCallback(async (folder: WatchedFolderDto) => {
+    if (!householdId || collecting.current) return
+    collecting.current = true
+    try {
+      await client.scanWatchedFolder(householdId, folder.id)
+      const waiting = (await client.listWatchedFileInbox(householdId, undefined, 200))
+        .filter((item) => item.watchedFolderId === folder.id && !['STAGED', 'IGNORED', 'REMOVED'].includes(item.state) && !seen.current.has(item.id))
+      for (const item of waiting) {
+        let loaded
+        // Not downloaded from iCloud yet: the next round tries again.
+        try { loaded = await client.readWatchedFile(householdId, folder.id, item.relativePath) } catch { continue }
+        seen.current.add(item.id)
+        const [job] = await enlist([new File([new Uint8Array(loaded.fileBytes)], loaded.fileName, { type: loaded.mediaType, lastModified: loaded.modifiedUnixMs ?? Date.now() })], false)
+        if (!job) continue
+        const [outcome] = await book([job])
+        // Done with it for good, unless it still needs an answer: then it comes back after a restart.
+        if (outcome && ['ADDED', 'RECEIPT', 'KNOWN'].includes(outcome.kind)) await client.ignoreWatchedFileInboxItem(householdId, item.id).catch(() => undefined)
+      }
+    } catch { /* folder missing or offline: the next round tries again */ }
+    finally { collecting.current = false }
+  }, [book, client, enlist, householdId])
+
+  useEffect(() => {
+    void refreshRecent()
+    setReceiptFolder(null)
+    if (!householdId) return
+    let active = true
+    client.listWatchedFolders(householdId).then((folders) => { if (active) setReceiptFolder(folders.find((folder) => folder.label === RECEIPT_FOLDER_LABEL && folder.isEnabled) ?? null) }, () => undefined)
+    return () => { active = false }
+  }, [client, householdId, refreshRecent])
+
+  useEffect(() => {
+    if (!receiptFolder) return
+    void collect(receiptFolder)
+    const timer = globalThis.setInterval(() => void collect(receiptFolder), FOLDER_INTERVAL_MS)
+    return () => globalThis.clearInterval(timer)
+  }, [collect, receiptFolder])
+
+  const chooseReceiptFolder = useCallback(async (icloud: boolean) => {
+    if (!householdId) return
+    const folder = await (icloud ? client.selectIcloudFolder : client.selectWatchedFolder)(householdId, RECEIPT_FOLDER_LABEL)
+    if (folder) setReceiptFolder(folder)
+  }, [client, householdId])
+
+  const answer = useCallback((row: FileRow, given: Answer = {}) => { void book([{ id: row.id, source: row.source, ...given }]) }, [book])
+  const settle = useCallback((key: string) => setState((current) => ({ ...current, settled: [...current.settled, key] })), [])
+  const rows = useMemo(() => state.rows.filter((row) => row.householdId === householdId), [householdId, state.rows])
+  return { state, rows, reading, recent, receiptFolder, take, answer, settle, undo, refreshRecent, chooseReceiptFolder }
+}

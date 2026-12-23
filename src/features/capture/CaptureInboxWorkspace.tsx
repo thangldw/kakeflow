@@ -9,6 +9,7 @@ import { showToast } from '../../toast'
 import { paddleOcrDocument, paddleOcrRenderedPdfPages } from '../import/paddleOcr'
 import { createProtectedPdfPlatform } from '../source-viewer/protectedPdfPlatform'
 import { localize } from '../../i18n'
+import { RECEIPT_FOLDER_LABEL } from '../add-data/useAddData'
 
 interface Props {
   readonly householdId: string | null
@@ -64,7 +65,7 @@ export function CaptureInboxWorkspace({ householdId, accounts, onOpenImport, onC
       const next = await platformClient.listMobileCaptureInbox(householdId)
       if (current === request.current) setItems(next)
       const folders = await platformClient.listWatchedFolders(householdId)
-      if (current === request.current) setWatchedFolder(folders.find((folder) => folder.label === 'レシート Inbox') ?? null)
+      if (current === request.current) setWatchedFolder(folders.find((folder) => folder.label === RECEIPT_FOLDER_LABEL) ?? null)
     } catch {
       if (current === request.current) setNotice({ kind: 'error', text: localize("撮影 Inboxを読み込めませんでした。接続を確認してもう一度お試しください。") })
     } finally { if (current === request.current) setLoading(false) }
@@ -277,43 +278,14 @@ export function CaptureInboxWorkspace({ householdId, accounts, onOpenImport, onC
     if (!householdId || localBusy) return
     setLocalBusy(true); setNotice(null)
     try {
-      const selected = await platformClient.selectWatchedFolder(householdId, localize("レシート Inbox"))
+      const selected = await platformClient.selectWatchedFolder(householdId, RECEIPT_FOLDER_LABEL)
       if (!selected) { setNotice({ kind: 'status', text: localize("監視フォルダの設定をキャンセルしました。") }); return }
       setWatchedFolder(selected)
-      const scan = await platformClient.scanWatchedFolder(householdId, selected.id)
-      const files: File[] = []
-      for (const metadata of scan.files.filter((file) => ['image/png', 'image/jpeg', 'application/pdf'].includes(file.mediaType)).slice(0, 100)) {
-        const loaded = await platformClient.readWatchedFile(householdId, selected.id, metadata.relativePath)
-        files.push(new File([new Uint8Array(loaded.fileBytes)], loaded.fileName, { type: loaded.mediaType, lastModified: loaded.modifiedUnixMs ?? Date.now() }))
-      }
-      setLocalBusy(false)
-      if (files.length > 0) await ingestLocalFiles(files, 'WATCHED_FOLDER')
-      else setNotice({ kind: 'status', text: localize(`${selected.label} を監視対象に追加しました。新しいレシート原本は撮影 Inboxへ届きます。`) })
+      // The shell reads this folder by itself (useAddData); storing the photos here as well would double them.
+      setNotice({ kind: 'status', text: localize(`${selected.label} を選びました。ここに入れたレシートは自動で記帳されます。`) })
     } catch { setNotice({ kind: 'error', text: localize("監視フォルダを設定できませんでした。フォルダのアクセス権を確認してください。") }) }
     finally { setLocalBusy(false) }
   }
-
-  useEffect(() => {
-    if (!householdId || !watchedFolder || platformClient.runtime !== 'tauri') return
-    let active = true
-    const sync = async () => {
-      if (!active || localBusy) return
-      try {
-        const scan = await platformClient.scanWatchedFolder(householdId, watchedFolder.id)
-        const files: File[] = []
-        for (const metadata of scan.files.filter((file) => ['image/png', 'image/jpeg', 'application/pdf'].includes(file.mediaType)).slice(0, 100)) {
-          const loaded = await platformClient.readWatchedFile(householdId, watchedFolder.id, metadata.relativePath)
-          files.push(new File([new Uint8Array(loaded.fileBytes)], loaded.fileName, { type: loaded.mediaType, lastModified: loaded.modifiedUnixMs ?? Date.now() }))
-        }
-        if (active && files.length > 0) await ingestLocalFiles(files, 'WATCHED_FOLDER')
-      } catch { /* the manual folder action reports access errors */ }
-    }
-    void sync()
-    const timer = globalThis.setInterval(() => { void sync() }, 30_000)
-    return () => { active = false; globalThis.clearInterval(timer) }
-    // The scanner intentionally follows the selected durable folder identity.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [householdId, watchedFolder?.id])
 
   return <CaptureInboxPage householdId={householdId} items={items} loading={loading} busyArtifactId={busyArtifactId} token={token} preview={preview} previewBusy={previewBusy} notice={notice}
     showConnectorControls={false}

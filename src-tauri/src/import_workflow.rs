@@ -25,6 +25,8 @@ const MAX_JSON_BYTES: usize = 1_048_576;
 const MAX_TEXT_BYTES: usize = 16_384;
 const MAX_PENDING_REVIEW_RUNS: usize = 200;
 const MAX_SAFE_JSON_INTEGER: i64 = 9_007_199_254_740_991;
+/// The adapter every photographed or scanned receipt is imported with.
+const RECEIPT_ADAPTER: &str = "receipt-text-v2";
 const MAX_RECEIPT_ITEMS: usize = 100;
 const MAX_RECEIPT_TAXES: usize = 16;
 const MAX_RECEIPT_REGION_INDEXES: usize = 64;
@@ -886,15 +888,29 @@ fn stage_duplicate_review(
              WHERE t.household_id=?1 AND t.status='POSTED' AND je.account_id=?2 \
                AND je.entry_side=?3 AND je.amount_jpy=?4 AND t.occurred_on=?5 \
                AND t.transaction_type NOT IN ('TRANSFER','CARD_PAYMENT','REFUND') \
+               AND (?6 OR NOT EXISTS (SELECT 1 FROM transaction_sources rts \
+                     JOIN source_records rsr ON rsr.id=rts.source_record_id \
+                     JOIN source_documents rsd ON rsd.id=rsr.source_document_id \
+                     JOIN import_runs rir ON rir.id=rsd.import_run_id \
+                     WHERE rts.transaction_id=t.id AND rir.adapter_id='receipt-text-v2') \
+                 OR EXISTS (SELECT 1 FROM transaction_sources ots \
+                     JOIN source_records osr ON osr.id=ots.source_record_id \
+                     JOIN source_documents osd ON osd.id=osr.source_document_id \
+                     JOIN import_runs oir ON oir.id=osd.import_run_id \
+                     WHERE ots.transaction_id=t.id AND oir.adapter_id IS NOT 'receipt-text-v2')) \
              ORDER BY t.id",
         )?;
+        // A payment known only from its receipt is not a duplicate to ask about: posting this
+        // line takes the receipt over (`absorb_receipt_entry`).
+        let from_receipt = request.adapter_id.as_deref() == Some(RECEIPT_ADAPTER);
         let rows = statement.query_map(
             params![
                 request.household_id,
                 account_id,
                 expected_side,
                 candidate.amount_jpy,
-                candidate.occurred_on
+                candidate.occurred_on,
+                from_receipt
             ],
             |row| {
                 Ok((
@@ -1896,11 +1912,11 @@ pub fn commit_import(
     }
 
     let tx = Transaction::new_unchecked(connection, TransactionBehavior::Immediate)?;
-    let (household_id, status): (String, String) = tx
+    let (household_id, status, run_adapter): (String, String, Option<String>) = tx
         .query_row(
-            "SELECT household_id, status FROM import_runs WHERE id = ?1",
+            "SELECT household_id, status, adapter_id FROM import_runs WHERE id = ?1",
             [run_id],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
         .optional()?
         .ok_or(ImportWorkflowError::RunNotFound)?;
@@ -2314,6 +2330,14 @@ pub fn commit_import(
             "UPDATE transaction_candidates SET review_status = 'POSTED' WHERE id = ?1",
             [&decision.candidate_id],
         )?;
+        if run_adapter.as_deref() != Some(RECEIPT_ADAPTER)
+            && matches!(
+                decision.transaction_type.as_str(),
+                "EXPENSE" | "CARD_PURCHASE"
+            )
+        {
+            absorb_receipt_entry(&tx, &household_id, &occurred_on, candidate_amount, decision)?;
+        }
     }
     finalize_card_statements(&tx, run_id, &household_id)?;
     reconcile_exact_card_payments(&tx, &household_id)?;
@@ -2327,6 +2351,174 @@ pub fn commit_import(
         run_id: run_id.into(),
         posted_count,
     })
+}
+
+/// A receipt photographed before its card statement arrives is booked on its own. When the
+/// statement line follows, the receipt becomes evidence of that line and its own entry goes
+/// away, so the purchase counts once. What the household decided on the receipt - category and
+/// person - moves along. The result is the same as when the statement had come first.
+fn absorb_receipt_entry(
+    tx: &Transaction<'_>,
+    household_id: &str,
+    occurred_on: &str,
+    amount_jpy: i64,
+    decision: &PostingDecision,
+) -> Result<()> {
+    let Some(payment_account) = decision
+        .entries
+        .iter()
+        .find(|entry| entry.side == "CREDIT")
+        .map(|entry| entry.account_id.as_str())
+    else {
+        return Ok(());
+    };
+    // A receipt that says cash can never be on a statement. One booked to a wallet or card on
+    // purpose only matches that account; one booked to the cash default matches any.
+    let mut statement = tx.prepare(
+        "SELECT t.id, min(ts.candidate_id), coalesce(t.payee,''), \
+                CAST(abs(julianday(t.occurred_on)-julianday(?3)) AS INTEGER) AS days \
+         FROM transactions t \
+         JOIN transaction_sources ts ON ts.transaction_id=t.id \
+         JOIN transaction_candidates tc ON tc.id=ts.candidate_id \
+         JOIN source_records sr ON sr.id=ts.source_record_id \
+         JOIN source_documents sd ON sd.id=sr.source_document_id \
+         JOIN import_runs ir ON ir.id=sd.import_run_id \
+         WHERE t.household_id=?1 AND t.id!=?2 AND t.status='POSTED' \
+           AND t.transaction_type IN ('EXPENSE','CARD_PURCHASE') \
+           AND abs(julianday(t.occurred_on)-julianday(?3))<=3 AND tc.amount_jpy=?4 \
+           AND EXISTS(SELECT 1 FROM journal_entries je JOIN accounts a ON a.id=je.account_id \
+                 WHERE je.transaction_id=t.id AND je.entry_side='CREDIT' \
+                   AND (je.account_id=?5 OR a.account_subtype='CASH')) \
+         GROUP BY t.id \
+         HAVING min(ir.adapter_id IS 'receipt-text-v2')=1 \
+           AND max(coalesce(json_extract(sr.raw_payload_json,'$.receipt.paymentMethod'),'')='現金')=0 \
+         ORDER BY days, t.id",
+    )?;
+    let found = statement
+        .query_map(
+            params![
+                household_id,
+                decision.transaction_id,
+                occurred_on,
+                amount_jpy,
+                payment_account
+            ],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, i64>(3)?,
+                ))
+            },
+        )?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    drop(statement);
+    let payee = decision.payee.as_deref().unwrap_or("");
+    // Shop names differ between receipt and statement, so the day decides; a wider gap needs
+    // the name as well.
+    let Some((receipt_id, candidate_id)) = found
+        .into_iter()
+        .map(|(id, candidate, merchant, days)| {
+            let alike = crate::receipt_matching::similarity(&merchant, payee);
+            (id, candidate, days, alike)
+        })
+        .filter(|(_, _, days, alike)| *days <= 1 || *alike >= 3_000)
+        .min_by_key(|(_, _, days, alike)| (*days, -*alike))
+        .map(|(id, candidate, _, _)| (id, candidate))
+    else {
+        return Ok(());
+    };
+
+    if decision.classification_rule_id.is_none() {
+        let expenses = {
+            let mut statement = tx.prepare(
+                "SELECT je.account_id, je.amount_jpy FROM journal_entries je \
+                 JOIN accounts a ON a.id=je.account_id \
+                 WHERE je.transaction_id=?1 AND je.entry_side='DEBIT' AND a.account_kind='EXPENSE' \
+                 ORDER BY je.line_number",
+            )?;
+            let rows = statement
+                .query_map([&receipt_id], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+                })?
+                .collect::<std::result::Result<Vec<_>, _>>()?;
+            rows
+        };
+        let undecided = expenses.len() == 1 && expenses[0].0.ends_with("other-expense");
+        let total: i64 = expenses.iter().map(|(_, amount)| amount).sum();
+        let replaced: i64 = tx.query_row(
+            "SELECT coalesce(sum(je.amount_jpy),0) FROM journal_entries je \
+             JOIN accounts a ON a.id=je.account_id \
+             WHERE je.transaction_id=?1 AND je.entry_side='DEBIT' AND a.account_kind='EXPENSE'",
+            [&decision.transaction_id],
+            |row| row.get(0),
+        )?;
+        if !undecided && total == replaced && total > 0 {
+            tx.execute(
+                "DELETE FROM journal_entries WHERE transaction_id=?1 AND entry_side='DEBIT' \
+                 AND account_id IN (SELECT id FROM accounts WHERE account_kind='EXPENSE')",
+                [&decision.transaction_id],
+            )?;
+            let next_line: i64 = tx.query_row(
+                "SELECT coalesce(max(line_number),0)+1 FROM journal_entries WHERE transaction_id=?1",
+                [&decision.transaction_id],
+                |row| row.get(0),
+            )?;
+            for (index, (account_id, amount)) in expenses.iter().enumerate() {
+                tx.execute(
+                    "INSERT INTO journal_entries \
+                     (id, transaction_id, account_id, entry_side, amount_jpy, line_number) \
+                     VALUES (?1, ?2, ?3, 'DEBIT', ?4, ?5)",
+                    params![
+                        format!("{}-receipt-{}", decision.transaction_id, index + 1),
+                        decision.transaction_id,
+                        account_id,
+                        amount,
+                        next_line + index as i64
+                    ],
+                )?;
+            }
+        }
+    }
+    tx.execute(
+        "UPDATE transactions SET \
+           attribution_kind=(SELECT attribution_kind FROM transactions WHERE id=?2), \
+           attributed_member_id=(SELECT attributed_member_id FROM transactions WHERE id=?2) \
+         WHERE id=?1 AND (SELECT attribution_kind FROM transactions WHERE id=?2)='MEMBER'",
+        params![decision.transaction_id, receipt_id],
+    )?;
+    // The link is still there when an earlier import of this statement was undone.
+    tx.execute(
+        "DELETE FROM receipt_candidate_links WHERE transaction_id=?1",
+        [&receipt_id],
+    )?;
+    tx.execute(
+        "DELETE FROM transaction_sources WHERE transaction_id=?1",
+        [&receipt_id],
+    )?;
+    tx.execute("DELETE FROM transactions WHERE id=?1", [&receipt_id])?;
+    tx.execute(
+        "UPDATE transaction_candidates SET review_status='READY', \
+           receipt_resolution_status=NULL, receipt_resolved_at=NULL WHERE id=?1",
+        [&candidate_id],
+    )?;
+    tx.execute(
+        "INSERT INTO receipt_candidate_links(candidate_id,household_id,transaction_id) VALUES(?1,?2,?3)",
+        params![candidate_id, household_id, decision.transaction_id],
+    )?;
+    tx.execute(
+        "INSERT OR IGNORE INTO transaction_sources(transaction_id,source_record_id,candidate_id) \
+         SELECT ?1,source_record_id,?2 FROM candidate_sources WHERE candidate_id=?2",
+        params![decision.transaction_id, candidate_id],
+    )?;
+    tx.execute(
+        "UPDATE transaction_candidates SET review_status='EXCLUDED', \
+           receipt_resolution_status='LINKED', \
+           receipt_resolved_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?1",
+        [&candidate_id],
+    )?;
+    Ok(())
 }
 
 fn import_review_classification_rule(
@@ -5370,6 +5562,84 @@ mod tests {
         posting.transaction_type = "CARD_PURCHASE".into();
         posting.entries[1].account_id = "card".into();
         posting
+    }
+
+    /// Books a receipt from a cash account, filed under food.
+    fn book_receipt(connection: &Connection, run: &str, sha: char, method: &str, day: &str) {
+        connection
+            .execute_batch(
+                "INSERT OR IGNORE INTO accounts(id,household_id,name,account_kind,account_subtype) VALUES
+                   ('cash','household','Cash','ASSET','CASH'),
+                   ('food','household','Food','EXPENSE','OTHER');",
+            )
+            .unwrap();
+        let mut input = request(run, &format!("{run}-doc"), sha);
+        input.adapter_id = Some(RECEIPT_ADAPTER.into());
+        input.records[0].payload_json =
+            format!("{{\"receipt\":{{\"paymentMethod\":\"{method}\"}}}}");
+        input.candidates[0].account_id = Some("cash".into());
+        input.candidates[0].occurred_on = day.into();
+        start_import(connection, &input, "vault://receipt").unwrap();
+        let mut posting = decision(run, 1_000);
+        posting.payee = Some("八百屋".into());
+        posting.entries[0].account_id = "food".into();
+        posting.entries[1].account_id = "cash".into();
+        commit_import(connection, run, &[posting]).unwrap();
+    }
+
+    fn book_statement(connection: &Connection, run: &str) {
+        start_import(connection, &card_statement_request(run, 'a'), "vault://one").unwrap();
+        commit_import(connection, run, &[card_purchase(run)]).unwrap();
+    }
+
+    fn entries(connection: &Connection) -> Vec<(String, String, i64)> {
+        connection
+            .prepare("SELECT account_id,entry_side,amount_jpy FROM journal_entries ORDER BY entry_side,account_id")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap()
+    }
+
+    #[test]
+    fn statement_takes_over_an_earlier_receipt_and_keeps_its_category() {
+        let connection = &migrated_database();
+        book_receipt(connection, "receipt", 'e', "クレジット", "2026-07-12");
+        let merged = vec![
+            ("card".to_string(), "CREDIT".to_string(), 1_000),
+            ("food".to_string(), "DEBIT".to_string(), 1_000),
+        ];
+        // Undoing the statement keeps the purchase, and importing it again still counts it once.
+        for run in ["first", "second"] {
+            book_statement(connection, run);
+            assert_eq!(count(connection, "transactions"), 1);
+            assert_eq!(entries(connection), merged);
+            assert_eq!(count(connection, "receipt_candidate_links"), 1);
+            assert_eq!(count(connection, "card_statement_transactions"), 1);
+            assert_eq!(undo_import(connection, run).unwrap(), 0);
+            assert_eq!(count(connection, "transactions"), 1);
+        }
+    }
+
+    #[test]
+    fn statement_leaves_cash_receipts_and_distant_ones_alone() {
+        for (method, day) in [("現金", "2026-07-12"), ("クレジット", "2026-07-10")] {
+            let connection = &migrated_database();
+            book_receipt(connection, "receipt", 'e', method, day);
+            book_statement(connection, "first");
+            assert_eq!(count(connection, "transactions"), 2, "{method} {day}");
+        }
+    }
+
+    #[test]
+    fn two_equal_receipts_absorb_two_statement_lines_at_most_once_each() {
+        let connection = &migrated_database();
+        book_receipt(connection, "one", 'e', "クレジット", "2026-07-12");
+        book_receipt(connection, "two", 'f', "クレジット", "2026-07-12");
+        book_statement(connection, "first");
+        assert_eq!(count(connection, "transactions"), 2);
+        assert_eq!(count(connection, "receipt_candidate_links"), 1);
     }
 
     #[test]

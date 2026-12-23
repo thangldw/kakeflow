@@ -223,8 +223,11 @@ export async function buildReceiptImport(
   },
   id: () => string,
   hash: (value: string) => Promise<string>,
+  /** Read off the receipt by the user; wins over what the app read. */
+  corrected?: { readonly merchant: string; readonly occurredOn: string; readonly amountJpy: number },
 ): Promise<{ request: StartImportDto | null; fields: ReceiptTextFields; pageResults: readonly ReceiptPageResult[] }> {
-  const parsedFields = parseReceiptText(extracted.text)
+  const read = parseReceiptText(extracted.text)
+  const parsedFields: ReceiptTextFields = corrected ? { ...read, merchant: corrected.merchant || null, occurredOn: corrected.occurredOn, amountJpy: corrected.amountJpy, confidenceBps: 10_000, issues: [] } : read
   const isMultiPageDocument = (extracted.pageCount ?? 1) > 1
   const fields: ReceiptTextFields = isMultiPageDocument
     ? { ...parsedFields, issues: [...parsedFields.issues, 'MULTI_PAGE_DOCUMENT'] }
