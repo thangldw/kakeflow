@@ -3580,5 +3580,16 @@
   "名前を変える": "Rename",
   "新しい名前": "New name",
   "家族の名前": "Family member’s name",
-  "端末間の共有など、くわしい設定": "Sharing between devices and more"
+  "端末間の共有など、くわしい設定": "Sharing between devices and more",
+  "何をしますか？": "What would you like to do?",
+  "支出を記録する": "Record a payment",
+  "金額とカテゴリーだけで完了": "Just an amount and a category",
+  "カード・PayPay・銀行のファイル": "Card, PayPay and bank files",
+  "お店を分類する": "Sort your shops",
+  "一度選べば過去の分もまとめて": "Choose once, past payments follow",
+  "カテゴリーごとの残り": "What is left per category",
+  "固定費を見直す": "Review fixed costs",
+  "値上がりした支払いを確認": "Spot payments that went up",
+  "家族で使う": "Use it as a family",
+  "だれが使ったかを分ける": "See who spent what"
 }

@@ -1,32 +1,40 @@
-/** A picture and a soft colour per category, so a list can be read at a glance. Matched by name; anything else gets a basket. */
-const LOOKS: readonly { readonly match: RegExp; readonly emoji: string; readonly hue: number }[] = [
-  { match: /食|飲|food/i, emoji: '🍙', hue: 45 },
-  { match: /日用|daily/i, emoji: '🧴', hue: 195 },
-  { match: /自動車|車|car/i, emoji: '🚗', hue: 20 },
-  { match: /交通|transport/i, emoji: '🚃', hue: 150 },
-  { match: /衣|美容|cloth/i, emoji: '👕', hue: 330 },
-  { match: /趣味|娯楽|entertain/i, emoji: '🎮', hue: 290 },
-  { match: /通信|telecom/i, emoji: '📱', hue: 240 },
-  { match: /医療|健康|medical/i, emoji: '💊', hue: 10 },
-  { match: /住|家賃|housing/i, emoji: '🏠', hue: 90 },
-  { match: /教|学|education/i, emoji: '📚', hue: 260 },
-  { match: /光熱|水道|電気|utilit/i, emoji: '💡', hue: 95 },
-  { match: /交際|gift/i, emoji: '🥂', hue: 350 },
-  { match: /特別/i, emoji: '🎁', hue: 0 },
-  { match: /保険|insurance/i, emoji: '☂️', hue: 215 },
-  { match: /税|社会保障|tax/i, emoji: '🏛️', hue: 180 },
-  { match: /^transfer$/, emoji: '🔁', hue: 230 },
-  { match: /収入|給与|income/i, emoji: '💰', hue: 140 },
+import { ArrowLeftRight, BookOpen, Car, Coins, Gamepad2, Gift, HeartPulse, House, Landmark, Lightbulb, PartyPopper, Shapes, Shirt, ShoppingBasket, Smartphone, TrainFront, Umbrella, User, Utensils, type LucideIcon } from 'lucide-react'
+
+/** Deep tones that carry a white picture with at least 5:1 contrast; the set is shared with the Macinity app. */
+export type TileTone = 'blue' | 'sky' | 'mustard' | 'rose' | 'green' | 'teal' | 'violet' | 'slate'
+
+/** A picture and a colour per category, so a list can be read at a glance. Matched by name; anything else gets neutral shapes. */
+const LOOKS: readonly { readonly match: RegExp; readonly icon: LucideIcon; readonly tone: TileTone }[] = [
+  { match: /食|飲|food/i, icon: Utensils, tone: 'mustard' },
+  { match: /日用|daily/i, icon: ShoppingBasket, tone: 'teal' },
+  { match: /自動車|車|car/i, icon: Car, tone: 'rose' },
+  { match: /交通|transport/i, icon: TrainFront, tone: 'green' },
+  { match: /衣|美容|cloth/i, icon: Shirt, tone: 'violet' },
+  { match: /趣味|娯楽|entertain/i, icon: Gamepad2, tone: 'violet' },
+  { match: /通信|telecom/i, icon: Smartphone, tone: 'sky' },
+  { match: /医療|健康|medical/i, icon: HeartPulse, tone: 'rose' },
+  { match: /住|家賃|housing/i, icon: House, tone: 'blue' },
+  { match: /教|学|education/i, icon: BookOpen, tone: 'sky' },
+  { match: /光熱|水道|電気|utilit/i, icon: Lightbulb, tone: 'mustard' },
+  { match: /交際/i, icon: PartyPopper, tone: 'rose' },
+  { match: /特別|gift/i, icon: Gift, tone: 'violet' },
+  { match: /保険|insurance/i, icon: Umbrella, tone: 'blue' },
+  { match: /税|社会保障|tax/i, icon: Landmark, tone: 'slate' },
+  { match: /^transfer$/, icon: ArrowLeftRight, tone: 'slate' },
+  { match: /収入|給与|income/i, icon: Coins, tone: 'green' },
 ]
 
-// eslint-disable-next-line react-refresh/only-export-components
-export function categoryLook(name: string | null | undefined): { readonly emoji: string; readonly hue: number } {
-  const found = LOOKS.find((look) => look.match.test(name ?? ''))
-  return found ? { emoji: found.emoji, hue: found.hue } : { emoji: '🧺', hue: 110 }
+/** A white picture on a deep rounded square. Decorative: the name is always written next to it. */
+export function IconTile({ icon: Icon, tone }: { readonly icon: LucideIcon; readonly tone: TileTone }) {
+  return <span className={`cat-icon tone-${tone}`} aria-hidden="true"><Icon strokeWidth={2.2} /></span>
 }
 
-/** Decorative: the category's name is always written next to it. */
 export function CategoryIcon({ name }: { readonly name: string | null | undefined }) {
-  const { emoji, hue } = categoryLook(name)
-  return <span className="cat-icon" aria-hidden="true" style={{ '--cat-hue': hue } as React.CSSProperties}>{emoji}</span>
+  const look = LOOKS.find((item) => item.match.test(name ?? ''))
+  return <IconTile icon={look?.icon ?? Shapes} tone={look?.tone ?? 'slate'} />
+}
+
+/** One person of the household, or everybody. */
+export function PersonIcon({ everybody = false }: { readonly everybody?: boolean }) {
+  return <IconTile icon={everybody ? House : User} tone={everybody ? 'blue' : 'teal'} />
 }

@@ -110,7 +110,7 @@ describe('FamilyCard', () => {
   it('splits the month between the people and the whole family', async () => {
     render(<FamilyCard householdId="h" month="2026-12" revision={0} members={[member('a', 'はな'), member('b', 'けん')]} client={client as never} />)
     const items = within(await screen.findByRole('region', { name: 'だれが使ったか' })).getAllByRole('listitem').map((item) => item.textContent)
-    expect(items).toEqual(['🙂はな¥3,000', '🙂けん¥0', '🏡家族みんな¥7,000'])
+    expect(items).toEqual(['はな¥3,000', 'けん¥0', '家族みんな¥7,000'])
   })
   it('asks for nothing in a household of one', () => {
     client.queryDashboard.mockClear()

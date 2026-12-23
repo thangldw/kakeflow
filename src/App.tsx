@@ -2,45 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { invoke as tauriInvoke } from '@tauri-apps/api/core'
 import {
-  ArrowDownLeft,
-  ArrowRight,
-  ArrowUpRight,
-  CircleDollarSign,
-  CalendarDays,
-  Clock3,
-  Check,
-  Camera,
-  Bell,
-  CreditCard,
-  FileCheck2,
-  FileText,
-  GripVertical,
-  Download,
-  Goal,
-  Home,
-  Import,
-  Leaf,
-  Layers,
-  LayoutDashboard,
-  Menu,
-  ChevronLeft,
-  ChevronRight,
-  CircleDotDashed,
-  Minus,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Settings,
-  Sparkles,
-  Repeat2,
-  TrainFront,
-  TrendingUp,
-  ChevronDown,
-  ChevronUp,
-  Utensils,
-  WalletCards,
-  X,
-  Zap,
+  ArrowDownLeft, ArrowRight, ArrowUpRight, CircleDollarSign, CalendarDays, Clock3, Check, Camera, Bell, CreditCard, FileCheck2, FileText, GripVertical, Download, Goal, Home, Import, Leaf, Layers, LayoutDashboard, Menu, ChevronLeft, ChevronRight, CircleDotDashed, Minus, MoreHorizontal, Plus, Search, Settings, Sparkles, Repeat2, TrainFront, TrendingUp, ChevronDown, ChevronUp, Utensils, WalletCards, X, Zap, PencilLine, FileDown, Store, Target, Users,
 } from 'lucide-react'
 import { cardSettlements, categoryData, importItems, previewPortfolioSnapshot, spendingTrend, transactions } from './data'
 import { previewImportFiles, takeFileInputSelection } from './features/import/importService'
@@ -150,7 +112,7 @@ import { navigation, navigationSections, readFoldedSections, writeFoldedSections
 import { CommandPalette } from './features/command-palette/CommandPalette'
 import { SIMPLE_TAB_ICONS, SIMPLE_TABS, tabForPage, type SimpleTab } from './features/simple/simpleNavigation'
 import { QuickAddSheet } from './features/simple/QuickAddSheet'
-import { SimpleHome } from './features/simple/SimpleHome'
+import { SimpleHome, type HomeAction } from './features/simple/SimpleHome'
 import { findBudgetMonth, spendingBetween } from './features/simple/homeLoader'
 import { MoreBackBar, SimpleMorePage, UiModeSwitch } from './features/simple/SimpleMorePage'
 import { SimpleTabBar } from './features/simple/SimpleTabBar'
@@ -4179,6 +4141,14 @@ function App() {
     return spendingBetween(rows, from, to)
   }, [activeHouseholdId])
 
+  const homeActions: readonly HomeAction[] = [
+    { id: 'add', icon: PencilLine, tone: 'blue', title: localize("支出を記録する"), detail: localize("金額とカテゴリーだけで完了"), onSelect: () => setQuickAddOpen(true) },
+    { id: 'import', icon: FileDown, tone: 'teal', title: localize("明細を取り込む"), detail: localize("カード・PayPay・銀行のファイル"), onSelect: () => openImportPage() },
+    { id: 'tidy', icon: Store, tone: 'mustard', title: localize("お店を分類する"), detail: localize("一度選べば過去の分もまとめて"), onSelect: () => openTidy() },
+    { id: 'budget', icon: Target, tone: 'sky', title: localize("予算を見る"), detail: localize("カテゴリーごとの残り"), onSelect: () => navigateToPage('budgets') },
+    { id: 'fixed', icon: Repeat2, tone: 'rose', title: localize("固定費を見直す"), detail: localize("値上がりした支払いを確認"), onSelect: () => navigateToPage('recurring') },
+    { id: 'family', icon: Users, tone: 'violet', title: localize("家族で使う"), detail: localize("だれが使ったかを分ける"), onSelect: () => navigateToPage('family') },
+  ]
   const ledgerChanged = useCallback(() => setLedgerRevision((value) => value + 1), [])
   const loadMonthRows = useCallback((month: string) => activeHouseholdId ? loadAllRows(platformClient.queryTransactions, activeHouseholdId, monthRange(month)) : Promise.resolve([]), [activeHouseholdId])
   const editTransactions = async (ids: readonly string[], change: Parameters<typeof changeTransactions>[3]) => activeHouseholdId ? changeTransactions(platformClient, activeHouseholdId, ids, change) : { updated: 0, skipped: ids.length }
@@ -4189,7 +4159,7 @@ function App() {
   const displayedHouseholdName = activeHousehold?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))
   const pageContent = {
     overview: simple
-      ? <SimpleHome householdId={activeHouseholdId} householdName={displayedHouseholdName} month={selectedMonth} revision={ledgerRevision} onSetLimit={() => navigateToPage('budgets')} monthArrows={false} onOpenImport={() => openImportPage()} onTidy={openTidy} onOpenBudgets={() => navigateToPage('budgets')} onOpenSavings={openSavings} onGoToCurrentMonth={() => selectMonth(currentTokyoPeriod().month)} onShiftMonth={(delta) => selectMonth(shiftMonth(selectedMonth, delta))} weekExpenseTotal={weekExpenseTotal} client={platformClient}
+      ? <SimpleHome householdId={activeHouseholdId} householdName={displayedHouseholdName} month={selectedMonth} revision={ledgerRevision} onSetLimit={() => navigateToPage('budgets')} monthArrows={false} onOpenImport={() => openImportPage()} onTidy={openTidy} actions={simplePages ? homeActions : undefined} onOpenBudgets={() => navigateToPage('budgets')} onOpenSavings={openSavings} onGoToCurrentMonth={() => selectMonth(currentTokyoPeriod().month)} onShiftMonth={(delta) => selectMonth(shiftMonth(selectedMonth, delta))} weekExpenseTotal={weekExpenseTotal} client={platformClient}
         familyCard={activeHouseholdId && <FamilyCard householdId={activeHouseholdId} month={selectedMonth} revision={ledgerRevision} members={householdMembers} client={platformClient} />} />
       : <Overview setPage={navigateToPage} openAllActions={openAllActions} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} attributionScope={effectiveAttributionScope} revision={ledgerRevision} liveDashboard={liveDashboard} liveTransactions={liveTransactions} liveCards={scopedCards} importCounts={importCounts} dashboardLoading={dashboardLoading} desktop={platformClient.runtime === 'tauri'} householdName={activeHousehold?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))} month={selectedMonth} preferences={dashboardPreferences} preferencesBusy={dashboardPreferencesBusy} updatePreferences={updateDashboardPreferences} />,
     transactions: simplePages && !detailedLedger

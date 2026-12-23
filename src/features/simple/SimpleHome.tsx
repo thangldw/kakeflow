@@ -1,5 +1,6 @@
+import type { LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type TouchEvent, type ReactNode } from 'react'
-import { CategoryIcon } from './categoryLook'
+import { CategoryIcon, IconTile, type TileTone } from './categoryLook'
 import { goalPace } from '../../domain/goalPace'
 import { localize, useI18n } from '../../i18n'
 import { formatMonthLabel } from '../../monthLabel'
@@ -33,6 +34,8 @@ interface SimpleHomeProps {
   readonly onOpenImport?: () => void
   /** Opens the shop-by-shop filing of payments that have no real category yet. */
   readonly onTidy?: () => void
+  /** What the person most often comes here to do; shown as a grid of tiles. */
+  readonly actions?: readonly HomeAction[]
   /** Spending per person, when the household has more than one. */
   readonly familyCard?: ReactNode
   /** Total spent between two dates (inclusive); enables the Monday/Tuesday last-week digest. */
@@ -51,7 +54,7 @@ type LoadState =
  * goal and at most one category that needs attention. Always reads the whole
  * household on the accrual basis.
  */
-export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, monthArrows = true, onOpenImport, onTidy, familyCard, weekExpenseTotal, client }: SimpleHomeProps) {
+export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, monthArrows = true, onOpenImport, onTidy, actions, familyCard, weekExpenseTotal, client }: SimpleHomeProps) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
   // The milestone each goal had when last shown in this session; a higher one after a save is celebrated.
@@ -112,18 +115,44 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
         <button type="button" aria-label={localize("次の月")} disabled={!canGoLater} onClick={() => onShiftMonth(1)}>›</button>
       </div>}
     </div>
+    <div className={`simple-summary${remaining.overByJpy > 0 && remaining.basis === 'BUDGET' ? ' is-over' : ''}`}>
     <KakeChan remaining={remaining} today={tokyoDate()} />
-    {weekExpenseTotal && <WeeklyDigest weekExpenseTotal={weekExpenseTotal} revision={revision} />}
     <RemainingCard remaining={remaining} month={month} onSetLimit={onSetLimit} onGoToCurrentMonth={onGoToCurrentMonth} onOpenImport={onOpenImport} />
-    {breakdown.categories.length > 0 && <BreakdownCard breakdown={breakdown} onTidy={onTidy} />}
-    {familyCard}
+    </div>
     {remaining.nearLimit && !remaining.mostOver && <NearLimit name={remaining.nearLimit.name} usedPercent={remaining.nearLimit.usedPercent} leftJpy={remaining.nearLimit.leftJpy} onOpenBudgets={onOpenBudgets} />}
     {remaining.mostOver && <NeedsAttention name={remaining.mostOver.name} overJpy={remaining.mostOver.overJpy} onOpenBudgets={onOpenBudgets} />}
+    {actions && <HomeActions actions={actions} />}
+    <div className="simple-columns"><div>
+    {breakdown.categories.length > 0 && <BreakdownCard breakdown={breakdown} onTidy={onTidy} />}
+    </div><div>
+    {weekExpenseTotal && <WeeklyDigest weekExpenseTotal={weekExpenseTotal} revision={revision} />}
+    {familyCard}
     {goal
       ? <GoalCard key={`${goal.id}:${goal.savedJpy}`} goal={goal} client={client} onSaved={reload} celebrate={celebrate} />
       : <NoGoalCard onOpenSavings={onOpenSavings} />}
     <BudgetStreakCard client={client} householdId={householdId} month={month} />
+    </div></div>
   </div>
+}
+
+export interface HomeAction {
+  readonly id: string
+  readonly icon: LucideIcon
+  readonly tone: TileTone
+  readonly title: string
+  readonly detail: string
+  readonly onSelect: () => void
+}
+
+/** "What would you like to do?": the everyday jobs, each one click away. */
+function HomeActions({ actions }: { readonly actions: readonly HomeAction[] }) {
+  const id = useId()
+  return <section className="simple-actions" aria-labelledby={`${id}-title`}>
+    <h2 id={`${id}-title`}>{localize("何をしますか？")}</h2>
+    <div>{actions.map((action) => <button key={action.id} type="button" onClick={action.onSelect}>
+      <IconTile icon={action.icon} tone={action.tone} /><span><strong>{action.title}</strong><small>{action.detail}</small></span>
+    </button>)}</div>
+  </section>
 }
 
 const BREAKDOWN_ROWS = 5
