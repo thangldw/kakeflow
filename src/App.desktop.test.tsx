@@ -3515,7 +3515,10 @@ describe('KakeFlow desktop read models', () => {
     ] } })
 
     fireEvent.change(await screen.findByLabelText('bank-a.csvの取込先銀行口座'), { target: { value: 'bank-a' } })
+    // The first choice fills the other file of the same format; it can still be changed, and that never flows back.
+    expect(screen.getByLabelText('bank-b.csvの取込先銀行口座')).toHaveValue('bank-a')
     fireEvent.change(screen.getByLabelText('bank-b.csvの取込先銀行口座'), { target: { value: 'bank-b' } })
+    expect(screen.getByLabelText('bank-a.csvの取込先銀行口座')).toHaveValue('bank-a')
     fireEvent.click(screen.getByRole('button', { name: 'bank-a.csvの取込開始' }))
     fireEvent.click(screen.getByRole('button', { name: 'bank-b.csvの取込開始' }))
     await waitFor(() => expect(desktop.startImport).toHaveBeenCalledTimes(2))
