@@ -2005,7 +2005,8 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
       }
       const summary = await startTrackedImport(item, mapping.request, item.fileBytes)
       const backendPreview = await platformClient.previewImport(summary.runId)
-      setStaged((current) => ({ ...current, [item.id]: backendPreview }))
+      // Reopening a file that was recovered after a restart replaces that entry instead of showing the run twice.
+      setStaged((current) => ({ ...Object.fromEntries(Object.entries(current).filter(([, preview]) => preview.summary.runId !== summary.runId)), [item.id]: backendPreview }))
       onChanged()
       stageSucceededRef.current = true
       setNotice(summary.reusedExisting ? localize("同じファイルの既存インポートを開きました。") : localize("原本を暗号化し、取引候補をステージングしました。"))
@@ -2251,7 +2252,8 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
   const [batchPosting, setBatchPosting] = useState(false)
   /** Posts every fully approved file, one atomic commit per file, and stops at the first failure. */
   const commitReadyRuns = async () => {
-    const targets = Object.entries(staged).filter(([, stagedImport]) => reviewHandles[stagedImport.summary.runId]?.ready)
+    const targets = [...new Map(Object.entries(staged).map((entry) => [entry[1].summary.runId, entry] as const)).values()]
+      .filter(([, stagedImport]) => reviewHandles[stagedImport.summary.runId]?.ready)
     if (batchPosting || targets.length === 0) return
     setBatchPosting(true)
     let posted = 0
@@ -2279,7 +2281,7 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
         decisions,
         stagedImport.expectedConnectorBinding,
       )
-      setStaged((current) => { const next = { ...current }; delete next[previewId]; return next })
+      setStaged((current) => { const next = { ...current }; delete next[previewId]; for (const [key, preview] of Object.entries(next)) if (preview.summary.runId === stagedImport.summary.runId) delete next[key]; return next })
       setReceiptStagedIds((current) => { const next = new Set(current); next.delete(previewId); return next })
       setBindingInvalidRunIds((current) => { const next = new Set(current); next.delete(stagedImport.summary.runId); return next })
       if (batch) return result.postedCount

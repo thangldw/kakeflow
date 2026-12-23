@@ -747,11 +747,17 @@ fn normalized_duplicate_text(merchant: Option<&str>, description: Option<&str>) 
         .collect()
 }
 
-/// Reads the `分割 n/m` marker that card adapters put in the description of an instalment.
+/// Reads which instalment a card line is: `分割 1/2` (Amazon Mastercard adapter) or `分割2回払い(1回目)` (Rakuten).
 fn instalment_position(description: Option<&str>) -> Option<(u32, u32)> {
-    let (position, total) = description?.split_once("分割 ")?.1.split_once('/')?;
-    let total: String = total.chars().take_while(char::is_ascii_digit).collect();
-    Some((position.parse().ok()?, total.parse().ok()?))
+    let text: String = description?.nfkc().collect();
+    let rest = text.split_once("分割")?.1;
+    if let Some((position, total)) = rest.split_once('/') {
+        let total: String = total.chars().take_while(char::is_ascii_digit).collect();
+        return Some((position.trim().parse().ok()?, total.parse().ok()?));
+    }
+    let (total, rest) = rest.split_once("回払い(")?;
+    let (position, _) = rest.split_once("回目)")?;
+    Some((position.trim().parse().ok()?, total.trim().parse().ok()?))
 }
 
 /// Two different instalments of one purchase share date, shop and often amount, yet both are billed.
@@ -5342,6 +5348,15 @@ mod tests {
         assert_eq!(staged("one", '1', "分割 1/2"), 0);
         assert_eq!(staged("two", '2', "分割 2/2"), 0);
         assert_eq!(staged("again", '3', "分割 2/2"), 1);
+        assert_eq!(
+            instalment_position(Some("分割2回払い(1回目)")),
+            Some((1, 2))
+        );
+        assert_eq!(
+            instalment_position(Some("REFUND / 分割2回払い(2回目)")),
+            Some((2, 2))
+        );
+        assert_eq!(instalment_position(Some("1回払い")), None);
     }
 
     #[test]
