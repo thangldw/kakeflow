@@ -760,13 +760,23 @@ fn instalment_position(description: Option<&str>) -> Option<(u32, u32)> {
     Some((position.trim().parse().ok()?, total.trim().parse().ok()?))
 }
 
+/// A card line paid in one go, as the card adapters describe it.
+fn is_single_payment(description: Option<&str>) -> bool {
+    let text: String = description.unwrap_or_default().nfkc().collect();
+    matches!(text.trim(), "1" | "1回" | "1回払い" | "一括" | "一括払い")
+}
+
 /// Two different instalments of one purchase share date, shop and often amount, yet both are billed.
+/// A later instalment is never the same line as a payment made in one go, even when the amounts happen to match.
+/// Anything less certain stays a possible duplicate for the person to judge.
 fn is_other_instalment(left: Option<&str>, right: Option<&str>) -> bool {
     match (instalment_position(left), instalment_position(right)) {
         (Some((left, left_total)), Some((right, right_total))) => {
             left_total == right_total && left != right
         }
-        _ => false,
+        (Some((position, _)), None) => position > 1 && is_single_payment(right),
+        (None, Some((position, _))) => position > 1 && is_single_payment(left),
+        (None, None) => false,
     }
 }
 
@@ -5357,6 +5367,13 @@ mod tests {
             Some((2, 2))
         );
         assert_eq!(instalment_position(Some("1回払い")), None);
+        assert!(is_other_instalment(Some("分割 2/2"), Some("１")));
+        assert!(is_other_instalment(
+            Some("1回払い"),
+            Some("分割2回払い(2回目)")
+        ));
+        assert!(!is_other_instalment(Some("分割 1/2"), Some("１")));
+        assert!(!is_other_instalment(Some("分割 2/2"), None));
     }
 
     #[test]

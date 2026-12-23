@@ -70,6 +70,11 @@ function statementMetadata(lines: readonly string[]) {
   return { statementMonth, statementTotal, paymentDueOn, holderName, maskedCardNumber, productName, pointsUsed, adjustment, scheduledBilling }
 }
 
+function instalmentLine(line: string | undefined): string | null {
+  const text = normalizeJapaneseText(compactLine(line ?? ''))
+  return /^分割\d+回払い\(\d+回目\)$/.test(text) ? text : null
+}
+
 /**
  * Parses the positioned rows emitted by the native 90ms-RKSJ-H extractor.
  * Returns null for non-Rakuten PDFs so receipt/source-only handling can continue.
@@ -109,8 +114,11 @@ export function parseRakutenStatementPdf(document: ExtractedDocumentDto): Rakute
       return
     }
     const merchant = normalizeJapaneseText(fields[1] ?? '')
-    const newSign = fields.length >= 11 ? fields[3] ?? '' : ''
-    const paymentMethod = normalizeJapaneseText(fields.slice(newSign ? 4 : 3, -5).join(''))
+    // An instalment prints its payment method ("分割2回払い(1回目)") on the line above, so its own row is two cells shorter.
+    const instalment = instalmentLine(lines[index - 1])
+    const newSign = fields.length >= 11 || (instalment && fields[3] === '*') ? fields[3] ?? '' : ''
+    const ownMethod = normalizeJapaneseText(fields.slice(newSign ? 4 : 3, -5).join(''))
+    const paymentMethod = ownMethod || instalment || ''
     const usageAmountRaw = fields.at(-5) ?? ''
     const feeOrInterestRaw = fields.at(-4) ?? ''
     const paymentTotalRaw = fields.at(-3) ?? ''
