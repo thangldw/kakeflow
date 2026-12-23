@@ -3495,5 +3495,16 @@
   "この内容で予算を設定": "Đặt ngân sách theo gợi ý",
   "取り込みと記録": "Nhập và ghi chép",
   "お金の管理": "Quản lý tiền",
-  "家族と設定": "Gia đình và cài đặt"
+  "家族と設定": "Gia đình và cài đặt",
+  "まとめて確認": "Duyệt tất cả tệp",
+  "判定・確認が必要な取引": "Cần bạn quyết định",
+  "カテゴリー候補をまとめて適用": "Áp dụng danh mục gợi ý",
+  "すべてのファイルを承認": "Duyệt mọi tệp",
+  "承認済みファイルを台帳へ反映": "Ghi sổ các tệp đã duyệt",
+  "明細を開く": "Mở chi tiết",
+  "明細を閉じる": "Đóng chi tiết",
+  "続きを表示": "Xem thêm",
+  "未判定をすべて両方残す": "Giữ tất cả mục chưa chọn",
+  "未判定をすべて除外": "Loại tất cả mục chưa chọn",
+  "一部のファイルを反映できませんでした。残りは確認待ちのままです。": "Một số tệp chưa ghi được. Phần còn lại vẫn đang chờ duyệt."
 }

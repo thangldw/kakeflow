@@ -19,3 +19,13 @@
 .receipt-adjustment-evidence { display: grid; gap: 3px; color: var(--muted); }
 .receipt-review-panel > button { justify-self: end; }
 @media (max-width: 900px) { .posting-entry-row { grid-template-columns: 24px 80px minmax(150px,1fr); }.posting-entry-row input,.posting-entry-row button { grid-column: auto; }.receipt-item-table { overflow-x: auto; }.receipt-item-table > div { min-width: 680px; } }
+
+.import-batch-toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; }
+.import-batch-toolbar > div:first-child { display: grid; gap: 2px; }
+.import-batch-toolbar small { color: var(--muted); }
+.import-batch-toolbar .import-batch-blocked { color: #8a5c26; }
+.import-batch-actions,.duplicate-bulk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.duplicate-bulk-actions { margin: 10px 0; }
+.review-panel-folded { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.review-panel-folded h2,.review-panel-folded p { margin: 0; }
+.candidate-review-more { display: block; margin: 10px auto; }

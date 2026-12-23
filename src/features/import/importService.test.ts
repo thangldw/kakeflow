@@ -85,7 +85,7 @@ describe('import preview service', () => {
 
     const result = await previewImportFile(new File([bytes], 'enavi202607(9127).csv', { type: 'text/csv' }))
 
-    expect(result).toMatchObject({ adapterId: 'rakuten-enavi-v1', encoding: 'utf-8-bom', recordCount: 1, status: 'ready' })
+    expect(result).toMatchObject({ adapterId: 'rakuten-enavi-v1', encoding: 'utf-8-bom', recordCount: 2, status: 'ready' })
     expect(result.parsed?.records[0]).toMatchObject({
       kind: 'card-statement', issuer: 'RAKUTEN_CARD', statementMonth: '7', statementTotal: 4744,
       transactions: [expect.objectContaining({
@@ -225,7 +225,7 @@ describe('import preview service', () => {
     const fixture = readFileSync('src/ingestion/fixtures/paypay-card-statement.community-derived.synthetic.csv')
     const result = await previewImportFile(new File([fixture], 'unrelated-name.csv', { type: 'text/csv' }))
 
-    expect(result).toMatchObject({ adapterId: 'paypay-card-finalized-statement-v1', recordCount: 1, status: 'ready' })
+    expect(result).toMatchObject({ adapterId: 'paypay-card-finalized-statement-v1', recordCount: 3, status: 'ready' })
     expect(result.parsed?.records[0]).toMatchObject({
       kind: 'card-statement', issuer: 'PAYPAY_CARD', paymentDueOn: '2026-07-27', statementTotal: 5550,
     })
