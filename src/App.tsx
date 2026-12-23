@@ -1947,7 +1947,8 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
       await stageImport(item)
       if (stageSucceededRef.current) done += 1
     }
-    setNotice(localize(`${done}/${targets.length}件を取り込み、レビュー待ちにしました。`))
+    const summary = localize(`${done}/${targets.length}件を取り込み、レビュー待ちにしました。`)
+    setNotice(done === targets.length ? summary : `${summary} ${localize("残りは開始できませんでした。ファイルごとの「取込開始」で理由を確認してください。")}`)
   }
 
   const stageImport = async (item: ImportPreview) => {

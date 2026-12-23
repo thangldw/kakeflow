@@ -3506,5 +3506,6 @@
   "続きを表示": "Xem thêm",
   "未判定をすべて両方残す": "Giữ tất cả mục chưa chọn",
   "未判定をすべて除外": "Loại tất cả mục chưa chọn",
-  "一部のファイルを反映できませんでした。残りは確認待ちのままです。": "Một số tệp chưa ghi được. Phần còn lại vẫn đang chờ duyệt."
+  "一部のファイルを反映できませんでした。残りは確認待ちのままです。": "Một số tệp chưa ghi được. Phần còn lại vẫn đang chờ duyệt.",
+  "残りは開始できませんでした。ファイルごとの「取込開始」で理由を確認してください。": "Các tệp còn lại chưa bắt đầu được. Bấm “bắt đầu nhập” ở từng tệp để xem lý do."
 }
