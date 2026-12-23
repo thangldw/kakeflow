@@ -3724,5 +3724,14 @@
   "このフォルダーに入った写真を自動で読み取ります": "Photos in this folder are read automatically",
   "iCloud Driveのフォルダーを一つ選ぶと、iPhoneでそこに保存した写真を自動で読み取ります。": "Pick one iCloud Drive folder; photos you save there on your iPhone are read automatically.",
   "iCloudのフォルダーを選ぶ": "Choose iCloud folder",
-  "ほかのフォルダー": "Another folder"
+  "ほかのフォルダー": "Another folder",
+  "件の支払い": " payments",
+  "店舗分": " shops",
+  "このグループをまとめて整理": "Approve group",
+  "お店の種類から推測しました。違うものだけ直して、グループごとに確定できます。": "Guessed from the shop names. Correct what is wrong, then approve the whole group.",
+  "分からなかったお店": "Shops the app could not place",
+  "カテゴリーを選んだお店だけ整理します。": "Only shops with a chosen category are filed.",
+  "選んだお店を整理": "File chosen shops",
+  "整理を元に戻しました。": "Undone.",
+  "あとで決める": "Decide later"
 }

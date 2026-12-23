@@ -1069,8 +1069,9 @@ function TransactionsPage({ householdId, accountGroupId, accountGroups, onAccoun
     return changeTransactions(platformClient, householdId, transactionIds, { categoryAccount }, onProgress)
   }
   const rememberMerchant = async (merchant: string, categoryAccountId: string) => {
-    if (!householdId) return
-    await platformClient.createClassificationRule({ id: crypto.randomUUID(), householdId, name: merchant, priority: 100, isEnabled: true, merchantContains: merchant, descriptionContains: null, categoryAccountId, labels: [], tags: [] })
+    if (!householdId) return async () => undefined
+    const rule = await platformClient.createClassificationRule({ id: crypto.randomUUID(), householdId, name: merchant, priority: 100, isEnabled: true, merchantContains: merchant, descriptionContains: null, categoryAccountId, labels: [], tags: [] })
+    return () => platformClient.deleteClassificationRule(householdId, rule.id)
   }
   const applyBulkLedgerChange = async (kind: 'CATEGORY' | 'CALCULATION' | 'ATTRIBUTION') => {
     if (!householdId || selectedTransactionIds.size === 0) { setMetadataNotice(localize("編集する取引を選択してください。")); return }

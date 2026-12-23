@@ -76,3 +76,22 @@ export function groupUncategorised(rows: readonly TransactionRowDto[], accounts:
     }
   }).sort((left, right) => right.transactionIds.length - left.transactionIds.length || right.totalJpy - left.totalJpy)
 }
+
+export interface TidyGroup {
+  readonly categoryAccountId: string
+  readonly categoryName: string
+  readonly merchants: readonly TidyMerchant[]
+  readonly count: number
+  readonly totalJpy: number
+}
+
+/** The suggested shops by category, most payments first, and the ones without a suggestion. */
+export function groupByCategory(merchants: readonly TidyMerchant[]): { readonly groups: readonly TidyGroup[]; readonly unknown: readonly TidyMerchant[] } {
+  const byCategory = new Map<string, TidyMerchant[]>()
+  for (const merchant of merchants) if (merchant.suggestion) byCategory.set(merchant.suggestion.categoryAccountId, [...byCategory.get(merchant.suggestion.categoryAccountId) ?? [], merchant])
+  const groups = [...byCategory].map(([categoryAccountId, items]) => ({
+    categoryAccountId, categoryName: items[0].suggestion!.categoryName, merchants: items,
+    count: items.reduce((sum, item) => sum + item.transactionIds.length, 0), totalJpy: items.reduce((sum, item) => sum + item.totalJpy, 0),
+  })).sort((left, right) => right.count - left.count)
+  return { groups, unknown: merchants.filter((merchant) => !merchant.suggestion) }
+}

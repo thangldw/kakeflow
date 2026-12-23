@@ -3725,5 +3725,14 @@
   "このフォルダーに入った写真を自動で読み取ります": "App tự đọc ảnh trong thư mục",
   "iCloud Driveのフォルダーを一つ選ぶと、iPhoneでそこに保存した写真を自動で読み取ります。": "Chọn một thư mục iCloud Drive. Ảnh bạn lưu vào đó từ iPhone sẽ được app tự đọc.",
   "iCloudのフォルダーを選ぶ": "Chọn thư mục iCloud",
-  "ほかのフォルダー": "Thư mục khác"
+  "ほかのフォルダー": "Thư mục khác",
+  "件の支払い": " khoản",
+  "店舗分": " cửa hàng",
+  "このグループをまとめて整理": "Duyệt cả nhóm",
+  "お店の種類から推測しました。違うものだけ直して、グループごとに確定できます。": "App đoán theo tên cửa hàng. Chỉ cần sửa chỗ sai rồi duyệt cả nhóm.",
+  "分からなかったお店": "Cửa hàng app chưa đoán được",
+  "カテゴリーを選んだお店だけ整理します。": "Chỉ xếp những cửa hàng bạn đã chọn danh mục.",
+  "選んだお店を整理": "Xếp các cửa hàng đã chọn",
+  "整理を元に戻しました。": "Đã hoàn tác.",
+  "あとで決める": "Để sau"
 }
