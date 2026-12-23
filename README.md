@@ -54,18 +54,29 @@ until you review it.
 ## Build from source
 
 Requires Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` (`.nvmrc`: 22), Rust 1.100.1 (`rust-toolchain.toml`)
-and the Tauri 2 platform dependencies.
+and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS. On Debian/Ubuntu
+the Rust checks need `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`.
+
+`npm run dev`, `npm run build` and `npm run build:pwa` first download the PP-OCRv5 models into
+`public/ocr/paddleocr/` (git-ignored) and verify their SHA-256, so the first build needs access to
+`paddle-model-ecology.bj.bcebos.com`. `npm test` includes a PWA contract test that runs `build:pwa`.
 
 ```bash
 npm ci
 npm run lint
-npm test -- --run
+npm test
 npm run build            # desktop web bundle
 npm run build:pwa        # local PWA
-npm run test:pwa:e2e
+npm run test:pwa:e2e     # builds and serves the PWA itself; see below for the browser
 npm run desktop:dev      # run the Tauri app in development
+cargo test -p kakeflow-core   # shared core crate, from the repository root
 cd src-tauri && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
+
+`test:pwa:e2e` uses an installed Google Chrome locally (`npx playwright install chrome`); with `CI=1` it
+uses Playwright's Chromium (`npx playwright install chromium`). `npm run pwa:core:build` regenerates
+the committed WASM core in `src/platform/pwa/core-wasm/` and needs the `wasm32-unknown-unknown` target
+and `wasm-pack`.
 
 ## Repository layout
 

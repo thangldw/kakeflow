@@ -11,7 +11,7 @@ Canonical project endpoints:
 - Source: [github.com/thangldw/kakeflow](https://github.com/thangldw/kakeflow)
 - Downloads: [KakeFlow releases](https://github.com/thangldw/kakeflow/releases)
 
-Run `npm ci`, `npm run lint`, `npm test -- --run`, `npm run build`, then Rust format, clippy and tests. Desktop candidates must pass OCR resource verification and packaged smoke tests. Release artifacts are published to `thangldw/kakeflow` under a versioned tag with SHA-256 checksums. The protected `main` branch requires the frontend/release-contract and Rust CI checks.
+Run `npm ci`, `npm run lint`, `npm test`, `npm run build`, then Rust format, clippy and tests. Desktop candidates must pass OCR resource verification and packaged smoke tests. Release artifacts are published to `thangldw/kakeflow` under a versioned tag with SHA-256 checksums. The protected `main` branch requires the frontend/release-contract and Rust CI checks.
 
 The stable desktop channel uses signed Tauri updater archives. Keep the private updater key outside the repository and inject `TAURI_SIGNING_PRIVATE_KEY` opaquely from the operator or CI environment while building; its storage mechanism and location must stay outside tracked documentation. Publish the generated updater archive plus its `.sig` file. Run `npm run release:update:manifest -- --version X.Y.Z --artifacts packaging/release/vX.Y.Z` and upload the resulting `latest.json` beside the installers. Never publish or commit the private key. The previous private key was lost: all desktop versions before v1.3.0 require a manual installation of v1.3.0 to trust the replacement key. See the [migration instructions](releases/v1.3.0.md#install). Future updates from v1.3.0 are checked after startup and from Settings. Before publishing with a new key, verify a signature against the configured public key and keep a recoverable backup outside the build machine.
 
@@ -40,7 +40,7 @@ Dùng Node 22 (CI) hoặc Node 24 để chạy quality gate. Source main, Pages/
 - Mã nguồn: [github.com/thangldw/kakeflow](https://github.com/thangldw/kakeflow)
 - Bản tải xuống: [KakeFlow releases](https://github.com/thangldw/kakeflow/releases)
 
-Chạy `npm ci`, `npm run lint`, `npm test -- --run`, `npm run build`, sau đó format, clippy và test Rust. Desktop candidate phải đạt kiểm tra OCR resource và packaged smoke. Artifact được publish sang `thangldw/kakeflow` dưới tag theo phiên bản, kèm SHA-256. Nhánh `main` được bảo vệ và yêu cầu hai CI check frontend/release-contract và Rust.
+Chạy `npm ci`, `npm run lint`, `npm test`, `npm run build`, sau đó format, clippy và test Rust. Desktop candidate phải đạt kiểm tra OCR resource và packaged smoke. Artifact được publish sang `thangldw/kakeflow` dưới tag theo phiên bản, kèm SHA-256. Nhánh `main` được bảo vệ và yêu cầu hai CI check frontend/release-contract và Rust.
 
 Kênh desktop ổn định dùng artifact Tauri có chữ ký. Giữ private key updater bên ngoài repository và inject `TAURI_SIGNING_PRIVATE_KEY` theo cách opaque từ môi trường operator hoặc CI khi build; không ghi cơ chế lưu trữ hay vị trí vào tài liệu tracked. Sau đó publish archive updater và tệp `.sig`. Chạy `npm run release:update:manifest -- --version X.Y.Z --artifacts packaging/release/vX.Y.Z` và upload `latest.json` cùng installer. Tuyệt đối không publish hoặc commit private key. Bản v1.1.1 cần nâng cấp thủ công một lần lên bản có updater; từ các bản sau ứng dụng sẽ tự kiểm tra khi khởi động và cho phép kiểm tra trong Cài đặt.
 
@@ -69,7 +69,7 @@ Quality validation は Node 22 (CI) または Node 24 で実行します。Main 
 - Source: [github.com/thangldw/kakeflow](https://github.com/thangldw/kakeflow)
 - Download: [KakeFlow releases](https://github.com/thangldw/kakeflow/releases)
 
-`npm ci`、`npm run lint`、`npm test -- --run`、`npm run build` の後、Rust の format・clippy・test を実行します。デスクトップ候補は OCR resource 検証と packaged smoke を通過する必要があります。成果物は version tag ごとに SHA-256 付きで `thangldw/kakeflow` へ公開します。保護された `main` branch では frontend/release-contract と Rust の CI check が必須です。
+`npm ci`、`npm run lint`、`npm test`、`npm run build` の後、Rust の format・clippy・test を実行します。デスクトップ候補は OCR resource 検証と packaged smoke を通過する必要があります。成果物は version tag ごとに SHA-256 付きで `thangldw/kakeflow` へ公開します。保護された `main` branch では frontend/release-contract と Rust の CI check が必須です。
 
 stable デスクトップチャンネルでは、署名済み Tauri updater archive を使用します。updater の秘密鍵は repository 外に保存し、build 時に operator または CI の環境から `TAURI_SIGNING_PRIVATE_KEY` を opaque に注入します。保存方法と場所は tracked documentation に記録しません。生成された updater archive と `.sig` を公開し、`npm run release:update:manifest -- --version X.Y.Z --artifacts packaging/release/vX.Y.Z` で作成した `latest.json` も installer と同じ release に upload します。秘密鍵は公開・commit しないでください。v1.1.1 は updater 搭載版へ一度だけ手動更新が必要で、それ以降は起動後の自動確認と設定画面からの手動確認を利用できます。
 
