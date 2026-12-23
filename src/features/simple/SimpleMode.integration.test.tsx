@@ -384,6 +384,17 @@ describe('Simple mode in the app shell', () => {
     expect(await screen.findByRole('heading', { name: 'この月の記録はまだありません' })).toBeInTheDocument()
   })
 
+  it('keeps Settings to four entries and opens the accounts when they were asked for', async () => {
+    await renderSimpleDesktop()
+    fireEvent.click(within(sidebar()).getByRole('button', { name: '設定' }))
+    await screen.findByRole('heading', { level: 1, name: '設定' })
+    const rows = [...document.querySelectorAll<HTMLDetailsElement>('.workspace-content > details')]
+    expect(rows.map((row) => [row.querySelector('summary strong')?.textContent, row.open])).toEqual([['口座・カテゴリー', false], ['バックアップ', false], ['ふだん使わない設定', false]])
+    expect(document.querySelectorAll('.workspace-content > section')).toHaveLength(1)
+    // Nothing was dropped: the connectors are still inside the last row.
+    expect(rows[2].textContent).toContain('コネクタ')
+  })
+
   it('imports in Simple with one account choice per kind of statement', async () => {
     setUpDesktop()
     desktop.listAccounts.mockResolvedValue([...ACCOUNTS, account('family-wallet', 'ウォレット', 'ASSET', 'WALLET')])

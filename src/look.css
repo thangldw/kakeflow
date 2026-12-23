@@ -96,3 +96,12 @@ html[data-theme='dark'] .app-shell .secondary-btn { border-color: var(--hairline
 .app-shell .transaction-ledger-selection:has(> .transaction-selector) { grid-template-columns: 40px minmax(780px, 1fr); }
 .app-shell .transaction-ledger-row, .app-shell .transaction-ledger-head { grid-template-columns: 70px minmax(180px, 1fr) 112px 132px 98px 112px 30px; }
 .app-shell .transaction-ledger-head:has(> :nth-child(8)) { grid-template-columns: 40px 70px minmax(180px, 1fr) 112px 132px 98px 112px 30px; }
+
+/* Settings rows that open */
+.app-shell .settings-disclosure { margin: 0; padding: 0; }
+.app-shell .settings-disclosure[open] > summary .cat-icon svg { transform: none; }
+.app-shell .settings-disclosure > summary { justify-content: flex-start; gap: 14px; padding: 16px 20px; }
+.app-shell .settings-disclosure > summary > svg { margin-left: auto; color: var(--text2); }
+.app-shell .settings-disclosure > summary strong { font-size: 15px; }
+.app-shell .settings-disclosure > summary small { font-size: 13px; }
+.app-shell .settings-disclosure-content { gap: 16px; padding: 20px; }

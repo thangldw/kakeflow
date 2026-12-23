@@ -5,6 +5,7 @@ import type { AccountDto, HouseholdMemberDto, SavingsGoalDto, TransactionRowDto 
 import { FamilyCard } from './FamilyCard'
 import { SimpleFamily } from './SimpleFamily'
 import { SimpleFixed } from './SimpleFixed'
+import { SimpleAccounts } from './SimpleAccounts'
 import { SimpleBudget } from './SimpleBudget'
 import { SimpleLedger } from './SimpleLedger'
 import { SimpleReviewControls } from './SimpleReviewControls'
@@ -159,5 +160,21 @@ describe('SimpleFixed', () => {
     expect(await screen.findByText('¥12,000')).toBeInTheDocument()
     expect(screen.getByText('ネット回線')).toBeInTheDocument()
     expect(screen.getByText(/値上がり/)).toHaveTextContent('+¥500')
+  })
+})
+
+describe('SimpleAccounts', () => {
+  it('adds a card with the right ledger kind, and renames without touching anything else', async () => {
+    const client = { createAccount: vi.fn().mockResolvedValue({}), renameAccount: vi.fn().mockResolvedValue({}) }
+    render(<SimpleAccounts householdId="h" accounts={accounts} client={client as never} onChanged={vi.fn().mockResolvedValue(undefined)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'クレジットカード' }))
+    fireEvent.change(screen.getByRole('textbox', { name: '名前' }), { target: { value: '楽天' } })
+    fireEvent.click(screen.getByRole('button', { name: '追加する' }))
+    await waitFor(() => expect(client.createAccount).toHaveBeenCalledWith(expect.objectContaining({ name: '楽天', accountKind: 'LIABILITY', accountSubtype: 'CREDIT_CARD', ownershipKind: 'HOUSEHOLD', visibility: 'SHARED' })))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: '名前' })).toHaveValue(''))
+    fireEvent.click(screen.getByRole('button', { name: '食費' }))
+    fireEvent.change(screen.getByRole('textbox', { name: '新しい名前' }), { target: { value: 'ごはん' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(client.renameAccount).toHaveBeenCalledWith({ householdId: 'h', accountId: 'food', name: 'ごはん' }))
   })
 })

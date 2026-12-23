@@ -3591,5 +3591,14 @@
   "固定費を見直す": "Review fixed costs",
   "値上がりした支払いを確認": "Spot payments that went up",
   "家族で使う": "Use it as a family",
-  "だれが使ったかを分ける": "See who spent what"
+  "だれが使ったかを分ける": "See who spent what",
+  "名前を変える、増やす": "Rename or add",
+  "バックアップ": "Backup",
+  "データを守る、元に戻す": "Keep your data safe, or restore it",
+  "ふだん使わない設定": "Rarely used settings",
+  "アプリの更新、外部サービス、書き出し、点検": "App updates, external services, exports, checks",
+  "口座とカード": "Accounts and cards",
+  "名前": "Name",
+  "電子マネー": "E-money",
+  "支出カテゴリー": "Spending category"
 }
