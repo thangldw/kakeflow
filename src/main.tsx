@@ -8,6 +8,7 @@ import './features/simple/simpleMode.css'
 import './refresh.css'
 import './look.css'
 import './features/simple/friendly.css'
+import './dark.css'
 
 const runtimeRoot = lazy(() => import('@runtime-root'))
 const runtimeElement = <Suspense fallback={null}>{createElement(runtimeRoot)}</Suspense>

@@ -1,6 +1,6 @@
 import type { AccountDto, PostingDecisionDto } from '../../platform'
-import { accountKindLabel, canonicalAccountName } from '../../displayLabels'
-import { localize, useI18n } from '../../i18n'
+import { accountKindLabel } from '../../displayLabels'
+import { localize, localizeName, useI18n } from '../../i18n'
 import { validatePostingDecision } from './receiptSplitPosting'
 
 const MAX_ENTRIES = 128
@@ -61,7 +61,7 @@ export function PostingEntryEditor({ candidateId, candidateAmountJpy, decision, 
           <option value="DEBIT">{localize("借方")}</option><option value="CREDIT">{localize("貸方")}</option>
         </select>
         <select aria-label={localize(`${candidateId}の${index + 1}行目の口座`)} value={entry.accountId} onChange={(event) => updateEntry(entry.id, { accountId: event.target.value })}>
-          <option value="">{text('口座を選択')}</option>{accounts.map((account) => <option key={account.id} value={account.id}>{canonicalAccountName(account, text)}（{accountKindLabel(account.accountKind, text)}）</option>)}
+          <option value="">{text('口座を選択')}</option>{accounts.map((account) => <option key={account.id} value={account.id}>{localizeName(account.name)}（{accountKindLabel(account.accountKind, text)}）</option>)}
         </select>
         <input aria-label={localize(`${candidateId}の${index + 1}行目の金額`)} type="number" min="1" step="1" inputMode="numeric" value={entry.amountJpy || ''} onChange={(event) => updateEntry(entry.id, { amountJpy: event.target.value === '' ? 0 : Number(event.target.value) })} />
         <button type="button" className="mini-btn" aria-label={localize(`${candidateId}の${index + 1}行目を削除`)} disabled={decision.entries.length <= 2} onClick={() => removeEntry(entry.id)}>{localize("削除")}</button>

@@ -1498,7 +1498,7 @@ pub struct UpdatePostedTransactionInput {
     pub entries: Vec<ManualJournalEntryInput>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TransactionJournalEntryDto {
     pub id: String,
@@ -1932,7 +1932,6 @@ pub fn update_posted_transaction(
                 .zip(&input.entries)
                 .all(|(stored, submitted)| {
                     stored.id == submitted.id
-                        && stored.account_id == submitted.account_id
                         && stored.side == submitted.side.as_sql_value()
                         && stored.amount_jpy == submitted.amount_jpy
                 });
@@ -1940,6 +1939,36 @@ pub fn update_posted_transaction(
             return Err(RepositoryError::InvalidInput(
                 "Card-linked transactions must be changed through reconciliation",
             ));
+        }
+        // The statement match rests on the card side, the date and the amount. Which spending
+        // category the other side belongs to is the household's own choice and stays editable.
+        for (stored, submitted) in current.entries.iter().zip(&input.entries) {
+            if stored.account_id == submitted.account_id {
+                continue;
+            }
+            let both_expense: bool = transaction
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM accounts
+                              WHERE id = ?1 AND household_id = ?3 AND account_kind = 'EXPENSE')
+                        AND EXISTS(SELECT 1 FROM accounts
+                              WHERE id = ?2 AND household_id = ?3 AND account_kind = 'EXPENSE'
+                                AND is_archived = 0 AND currency = 'JPY')",
+                    params![stored.account_id, submitted.account_id, input.household_id],
+                    |row| row.get(0),
+                )
+                .map_err(map_database_error)?;
+            if !both_expense {
+                return Err(RepositoryError::InvalidInput(
+                    "Card-linked transactions must be changed through reconciliation",
+                ));
+            }
+            transaction
+                .execute(
+                    "UPDATE journal_entries SET account_id = ?1
+                     WHERE id = ?2 AND transaction_id = ?3",
+                    params![submitted.account_id, stored.id, input.transaction_id],
+                )
+                .map_err(map_database_error)?;
         }
         transaction
             .execute(
@@ -6220,6 +6249,33 @@ mod tests {
         let toggled = update_posted_transaction(&connection, &target_only).unwrap();
         assert!(!toggled.calculation_target);
         assert_eq!(toggled.entries.len(), 2);
+
+        let mut recategorised = update_from_manual(&original);
+        recategorised.entries[0].account_id = "family-other-expense".into();
+        let moved = update_posted_transaction(&connection, &recategorised).unwrap();
+        assert_eq!(moved.entries[0].account_id, "family-other-expense");
+        assert_eq!(moved.entries[1], toggled.entries[1]);
+
+        let mut wrong_kind = update_from_manual(&original);
+        wrong_kind.entries[0].account_id = "family-bank".into();
+        let mut other_card = recategorised.clone();
+        other_card.entries[1].account_id = "family-other-expense".into();
+        let mut other_amount = recategorised.clone();
+        for entry in &mut other_amount.entries {
+            entry.amount_jpy = 900;
+        }
+        for refused in [wrong_kind, other_card, other_amount] {
+            assert!(matches!(
+                update_posted_transaction(&connection, &refused),
+                Err(RepositoryError::InvalidInput(_))
+            ));
+        }
+        assert_eq!(
+            get_transaction_detail(&connection, "family", "linked")
+                .unwrap()
+                .entries,
+            moved.entries
+        );
         assert_eq!(
             connection
                 .query_row(
