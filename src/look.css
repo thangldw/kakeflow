@@ -97,6 +97,11 @@ html[data-theme='dark'] .app-shell .secondary-btn { border-color: var(--hairline
 .app-shell .transaction-ledger-row, .app-shell .transaction-ledger-head { grid-template-columns: 70px minmax(180px, 1fr) 112px 132px 98px 112px 30px; }
 .app-shell .transaction-ledger-head:has(> :nth-child(8)) { grid-template-columns: 40px 70px minmax(180px, 1fr) 112px 132px 98px 112px 30px; }
 
+.tx-shop { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.tx-shop > .cat-icon { width: 30px; height: 30px; border-radius: 9px; }
+/* In full mode the bar above already has this button; it hides itself in narrow windows, and simple mode records elsewhere. */
+@media (min-width: 981px) { html body .app-shell:not(.app-shell--simple) .page-manual-entry { display: none; } }
+
 /* Settings rows that open */
 .app-shell .settings-disclosure { margin: 0; padding: 0; }
 .app-shell .settings-disclosure[open] > summary .cat-icon svg { transform: none; }

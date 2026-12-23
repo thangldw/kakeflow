@@ -1234,6 +1234,22 @@ describe('KakeFlow desktop read models', () => {
     await waitFor(() => expect(desktop.queryTransactions).toHaveBeenCalledWith(expect.objectContaining({ page: 2, pageSize: 25 })))
   })
 
+  it('reads the month and the amount out of a typed search', async () => {
+    render(<App />)
+    await screen.findByText('生協')
+    fireEvent.click(screen.getByRole('button', { name: '取引' }))
+    expect(screen.getAllByRole('search')).toHaveLength(1)
+
+    const field = screen.getByLabelText('台帳を検索')
+    fireEvent.change(field, { target: { value: '八百屋 2025年3月 5000円以上' } })
+    fireEvent.submit(field)
+    await waitFor(() => expect(desktop.queryTransactions).toHaveBeenCalledWith(expect.objectContaining({ search: '八百屋', fromDate: '2025-03-01', toDate: '2025-03-31', pageSize: 100 })))
+    expect(field).toHaveValue('八百屋')
+
+    fireEvent.click(await screen.findByRole('button', { name: /¥5,000 –/ }))
+    await waitFor(() => expect(desktop.queryTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ search: '八百屋', pageSize: 25 })))
+  })
+
   it('searches the persisted ledger and posts a balanced manual transaction', async () => {
     desktop.listHouseholdMembers.mockResolvedValue([
       { id: 'taro', householdId: 'family', displayName: '太郎', relationshipLabel: '父', status: 'ACTIVE', sortOrder: 0, createdAt: '2026-07-01', updatedAt: '2026-07-01' },
