@@ -166,7 +166,7 @@ export function ConnectorControlCenter({ summaries, loading, error, onConfigure,
               const refreshLabel = summary.health === 'RETRY_BACKOFF' && summary.capabilities.includes('RETRY') ? text('再試行') : text('更新')
               return <ConnectorControlCard
                 key={`${summary.connectorKind}:${summary.connectionKey}`}
-                label={summary.displayLabel}
+                label={text(summary.displayLabel)}
                 primaryState={primaryState}
                 stateLabel={text(stateLabel[primaryState])}
                 actions={<>
