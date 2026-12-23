@@ -54,9 +54,13 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
     const outcomes: FileOutcome[] = []
     jobs.forEach((job) => patch(job.id, 'WAITING'))
     const work = queue.current.then(async () => {
-      let history: readonly TransactionRowDto[] = []
-      // Without the past the app still books the file; it only guesses less well.
-      try { history = await loadAllRows(client.queryTransactions, householdId) } catch { /* keep going */ }
+      let history: readonly TransactionRowDto[]
+      // Without the past the app could book a transfer a second time, so it books nothing and offers another try.
+      try {
+        // Card bills only show in the cash view; without them a bank file that overlaps would pay a card twice.
+        const [ledger, cash] = await Promise.all([loadAllRows(client.queryTransactions, householdId), loadAllRows(client.queryTransactions, householdId, {}, 'CASH')])
+        history = [...ledger, ...cash.filter((row) => row.transactionType === 'CARD_PAYMENT')]
+      } catch { jobs.forEach((job) => patch(job.id, { kind: 'FAILED' })); return }
       let changed = false
       for (const { id, source, ...answer } of jobs) {
         patch(id, 'WORKING')

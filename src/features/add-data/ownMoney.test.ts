@@ -53,6 +53,10 @@ describe('withoutKnownTransfers', () => {
     expect(keep([line('PayPay', 'OUT', 5000, '2026-07-30'), line('PayPay', 'OUT', 5000, '2026-08-01')], history)).toEqual(['2026-08-01'])
     expect(keep([line('PayPay', 'OUT', 5000, '2026-08-01')], history)).toEqual(['2026-08-01'])
   })
+  it('does not pay a card twice when bank files overlap', () => {
+    const bill = { ...moved('ラクテンカードサービス', 'card', 'bank', 50000, '2026-07-27'), transactionType: 'CARD_PAYMENT' }
+    expect(keep([line('ラクテンカードサービス', 'OUT', 50000, '2026-07-27')], [bill])).toEqual([])
+  })
   it('never drops a payment', () => {
     expect(keep([line('テスト商店', 'OUT', 5000, '2026-07-01')], [moved('PayPay', 'wallet', 'bank', 5000, '2026-07-01')])).toEqual(['2026-07-01'])
   })
