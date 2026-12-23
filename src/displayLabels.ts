@@ -56,13 +56,6 @@ export const DISPLAY_LABEL_SOURCES = [...new Set([
   ...Object.values(MEMBER_ROLE_LABELS),
 ])]
 
-export function canonicalAccountName(account: Pick<AccountDto, 'id' | 'name'>, text: Translate): string {
-  const suffix = Object.keys(CANONICAL_ACCOUNT_NAMES)
-    .sort((left, right) => right.length - left.length)
-    .find((candidate) => account.id.endsWith(`-${candidate}`))
-  return text(suffix ? CANONICAL_ACCOUNT_NAMES[suffix] : account.name)
-}
-
 export function accountKindLabel(kind: AccountDto['accountKind'], text: Translate): string {
   return text(ACCOUNT_KIND_LABELS[kind])
 }
