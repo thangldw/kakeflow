@@ -156,3 +156,9 @@ html[data-theme='dark'] .app-shell--simple { --flat-page: var(--canvas); }
 .import-simple .candidate-review-row { border-radius: 16px; }
 .import-simple .review-category { min-height: 42px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--surface2); color: var(--text); font-size: 14px; }
 .import-simple .review-detail { min-height: 36px; border: 0; background: none; color: var(--text2); font-size: 13px; text-decoration: underline; cursor: pointer; }
+.simple-name-form { padding-left: 0; }
+.simple-name-form input { flex: 1 1 160px; }
+.simple-envelope em { font-style: normal; }
+/* One narrow column for settings, and a calmer top bar: search lives on the list pages. */
+.app-shell--simple .workspace-content:has(.preferences-panel) { width: 100%; max-width: 860px; margin-inline: auto; }
+.app-shell--simple .topbar .global-search { display: none; }

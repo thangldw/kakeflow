@@ -3568,5 +3568,17 @@
   "ファイルごとの詳しい設定": "Details per file",
   "三井住友カード": "Sumitomo Mitsui Card",
   "銀行の明細": "Bank statement",
-  "くわしく": "More"
+  "くわしく": "More",
+  "毎月の固定費（直近3か月の平均）": "Fixed costs per month (last three months)",
+  "1年にすると": "Per year",
+  "くり返している支払い": "Repeating payments",
+  "まだ見つかりません。記録が数か月たまると表示されます。": "None found yet. They appear after a few months of records.",
+  "値上がり": "Price up",
+  "くわしい分析を見る": "See the detailed analysis",
+  "家族でつかう": "Use it as a family",
+  "家族を追加すると、支払いごとに「だれのお金か」を選べます。": "Add family members to say whose money each payment is.",
+  "名前を変える": "Rename",
+  "新しい名前": "New name",
+  "家族の名前": "Family member’s name",
+  "端末間の共有など、くわしい設定": "Sharing between devices and more"
 }
