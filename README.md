@@ -27,7 +27,7 @@ flowchart LR
 - **Planning:** monthly category budgets with envelope carry-over, covering overspending from the
   unassigned pool or another category, card-payment envelopes, a spend-until-month-end figure, a
   month-end checklist, reminders and what-if look-backs.
-- **Simple mode home:** Kake-chan the piggy-bank mascot (tap her for a money-habit tip), what is left to
+- **Simple mode home:** Kake-chan the cat (tap her for a money-habit tip), what is left to
   spend this month, a within-budget streak, and savings goals with milestones.
 - **Read-only checks:** ledger integrity, duplicate charges, balance reconciliation and backup
   verification.

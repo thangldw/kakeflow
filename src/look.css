@@ -1,5 +1,5 @@
-/* Desktop look, for both Simple and Full mode. It follows the Macinity app (apps/macinity/DESIGN.md): warm cream canvas,
-   a sidebar with deep icon tiles, large bold page titles, opaque white cards with a thin warm border, system font.
+/* Desktop look, for both Simple and Full mode. It follows the Macinity app (apps/macinity/DESIGN.md): cool blue-white canvas,
+   a sidebar with deep icon tiles, large bold page titles, opaque white cards with a thin cool border, system font.
    The colours themselves are the tokens in theme.css. */
 .app-shell {
   --top-offset: 32px; --r-card: 20px; --r-ctl: 12px; --shadow-soft: 0 1px 1px rgb(0 0 0 / 4%); --nav-active: var(--navsel);
@@ -14,7 +14,7 @@
 @media (min-width: 981px) {
   html body .app-shell .sidebar {
     inset: var(--top-offset) auto 0 0; flex-direction: column; align-items: stretch; gap: 0; width: 240px; height: auto; padding: 22px 16px 16px;
-    border-right: 1px solid var(--hairline); border-bottom: 0; background: var(--surface2); box-shadow: none;
+    border-right: 1px solid var(--hairline); border-bottom: 0; background: var(--surface); box-shadow: none;
   }
   html body .app-shell .main-shell { margin: var(--top-offset) 0 0 240px; height: calc(100vh - var(--top-offset)); }
   .app-shell .sidebar .brand { padding: 0 8px 16px; font-size: 21px; font-weight: 700; letter-spacing: -.01em; }

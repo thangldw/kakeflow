@@ -3,30 +3,33 @@ import { localize } from '../../i18n'
 import type { RemainingToSpend } from './homeMath'
 import { KAKE_CHAN_TIPS, kakeChanLine, kakeChanMood, type KakeChanMood } from './kakeChanMood'
 
-/** Her face alone, also used on empty pages. */
+const INK = '#33264a'
+
+/** Her face alone, also used on empty pages. The cat of the app's logo, with a soft outline so she shows on white. */
 export function KakeChanFace({ mood }: { readonly mood: KakeChanMood }) {
   return (
     <svg className="kake-chan-face" viewBox="0 0 64 56" aria-hidden="true">
-      <rect x="27" y="3" width="10" height="3" rx="1.5" fill="#c98aa0" />
-      <path d="M14 14 L10 4 L22 10Z" fill="#f4a7bd" />
-      <path d="M50 14 L54 4 L42 10Z" fill="#f4a7bd" />
-      <ellipse cx="32" cy="30" rx="24" ry="20" fill="#f8bccd" />
-      <ellipse cx="32" cy="34" rx="9" ry="6.5" fill="#f19bb3" />
-      <circle cx="29" cy="34" r="1.6" fill="#b5566f" />
-      <circle cx="35" cy="34" r="1.6" fill="#b5566f" />
+      <g fill="#fff" stroke="#b9c6e6" strokeWidth="1.6" strokeLinejoin="round">
+        <path d="M8.5 25C7 12 8.5 3.5 12 3S22 8 25.5 11.500ZM55.5 25C57 12 55.5 3.5 52 3S42 8 38.5 11.500Z" />
+        <path d="M32 9.500C49 9.5 60 18 60 30.500S49 49.5 32 49.5 4 43 4 30.5 15 9.5 32 9.500Z" />
+      </g>
       {mood === 'happy'
-        ? <><path d="M19 24 Q22 20 25 24" stroke="#4a2a33" strokeWidth="2.2" fill="none" strokeLinecap="round" /><path d="M39 24 Q42 20 45 24" stroke="#4a2a33" strokeWidth="2.2" fill="none" strokeLinecap="round" /></>
-        : <><circle cx="22" cy="24" r="2.6" fill="#4a2a33" /><circle cx="42" cy="24" r="2.6" fill="#4a2a33" /><circle cx="22.8" cy="23.2" r=".8" fill="#fff" /><circle cx="42.8" cy="23.2" r=".8" fill="#fff" /></>}
-      {mood === 'worried' && <><path d="M17 18 L25 20" stroke="#4a2a33" strokeWidth="1.8" strokeLinecap="round" /><path d="M47 18 L39 20" stroke="#4a2a33" strokeWidth="1.8" strokeLinecap="round" /><path d="M50 22 Q52 27 50 29 Q48 27 50 22Z" fill="#7fc3ff" /></>}
-      <circle cx="15" cy="32" r="3.2" fill="#ff8fab" opacity=".55" />
-      <circle cx="49" cy="32" r="3.2" fill="#ff8fab" opacity=".55" />
-      <rect x="18" y="47" width="6" height="7" rx="2.5" fill="#f4a7bd" />
-      <rect x="40" y="47" width="6" height="7" rx="2.5" fill="#f4a7bd" />
+        ? <path d="M15.5 31.500Q19.5 25.5 23.5 31.500M40.5 31.500Q44.5 25.5 48.5 31.5" stroke={INK} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        : <><ellipse cx="19.5" cy="30" rx="4" ry="4.7" fill={INK} /><ellipse cx="44.5" cy="30" rx="4" ry="4.7" fill={INK} /><circle cx="21" cy="28" r="1.6" fill="#fff" /><circle cx="46" cy="28" r="1.6" fill="#fff" /><circle cx="18.2" cy="32" r=".8" fill="#fff" /><circle cx="43.2" cy="32" r=".8" fill="#fff" /></>}
+      <ellipse cx="12.5" cy="37" rx="4" ry="2.5" fill="#ffb3c0" /><ellipse cx="51.5" cy="37" rx="4" ry="2.5" fill="#ffb3c0" />
+      <path d="M30 33.500H34L32 35.800Z" fill="#ff7f93" stroke="#ff7f93" strokeWidth="1.2" strokeLinejoin="round" />
+      {mood === 'worried'
+        ? <><path d="M28.5 41Q32 37.8 35.5 41" stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" /><path d="M14 22.500L22 20M50 22.500L42 20" stroke={INK} strokeWidth="1.9" strokeLinecap="round" /><path d="M55 14Q58.5 19.5 55 21.5 51.5 19.5 55 14Z" fill="#6bb8f5" /></>
+        : mood === 'happy'
+          ? <path d="M27 37.800Q32 45 37 37.800Z" fill="#e2504b" stroke={INK} strokeWidth="1.7" strokeLinejoin="round" />
+          : <path d="M27.5 37.500C28.5 40 31 40 32 37.8 33 40 35.5 40 36.5 37.5" stroke={INK} strokeWidth="1.7" fill="none" strokeLinecap="round" />}
+      <path d="M17 47.500Q32 53.5 47 47.5" stroke="#e2453c" strokeWidth="3.6" fill="none" strokeLinecap="round" />
+      <circle cx="32" cy="50.8" r="4.3" fill="#ffc53d" stroke="#e59c1f" strokeWidth="1.2" />
     </svg>
   )
 }
 
-/** "Kake-chan", a small piggy bank who comments on the month. Decorative: the figures below carry the information. */
+/** "Kake-chan", the cat who comments on the month. Decorative: the figures below carry the information. */
 export function KakeChan({ remaining, today }: { readonly remaining: RemainingToSpend; readonly today: string }) {
   const mood = kakeChanMood(remaining)
   // tapping her cycles through habit tips; the first line of the day comes back after the last tip

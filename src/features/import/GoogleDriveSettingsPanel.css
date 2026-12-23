@@ -1,7 +1,7 @@
 .google-drive-settings { display: grid; gap: 14px; }
 .google-drive-settings .panel-head h2 { display: flex; align-items: center; gap: 7px; }
 .drive-state { align-self: start; padding: 5px 9px; border-radius: 999px; font-size: 11px; white-space: nowrap; }
-.drive-state-CONNECTED { color: #315a3d; background: #e5f1e7; }
+.drive-state-CONNECTED { color: #315a3d; background: #eef1f8; }
 .drive-state-AUTH_REQUIRED { color: #8a4f32; background: #fbe8de; }
 .drive-state-AUTHORIZING,.drive-state-SELECTING_FOLDER,.drive-state-SELECTING_LABEL { color: #775d24; background: #fff0d5; }
 .drive-state-DISCONNECTED,.drive-state-UNAVAILABLE,.drive-state-LOADING { color: var(--muted); background: var(--soft); }

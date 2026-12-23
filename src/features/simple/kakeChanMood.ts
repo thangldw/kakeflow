@@ -14,7 +14,7 @@ export function kakeChanMood(remaining: RemainingToSpend): KakeChanMood {
 
 // Japanese source strings; localize() looks each up in the en/vi catalogs.
 const LINES: Record<KakeChanMood, readonly string[]> = {
-  happy: ['今月はいいペースです！', 'その調子、貯金箱がよろこんでいます', 'ゆとりがありますね。目標に回すのもおすすめです'],
+  happy: ['今月はいいペースです！', 'その調子、カケちゃんもごきげんです', 'ゆとりがありますね。目標に回すのもおすすめです'],
   calm: ['あと少し、ていねいに使っていきましょう', '大きな出費の前に、残りを確認しましょう', '月末まで一緒にがんばりましょう'],
   worried: ['少し使いすぎかも。他のカテゴリーから補えます', 'だいじょうぶ、来月また立て直せます', '予算を見直すと楽になるかもしれません'],
 }

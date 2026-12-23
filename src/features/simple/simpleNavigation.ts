@@ -1,4 +1,4 @@
-import { Goal, Home, MoreHorizontal, PiggyBank, WalletCards, type LucideIcon } from 'lucide-react'
+import { Goal, Home, MoreHorizontal, Coins, WalletCards, type LucideIcon } from 'lucide-react'
 import type { PageId } from '../../types'
 
 export type SimpleTab = 'today' | 'transactions' | 'budget' | 'savings' | 'more'
@@ -20,7 +20,7 @@ export const SIMPLE_TAB_ICONS: Readonly<Record<SimpleTab, LucideIcon>> = {
   today: Home,
   transactions: WalletCards,
   budget: Goal,
-  savings: PiggyBank,
+  savings: Coins,
   more: MoreHorizontal,
 }
 
