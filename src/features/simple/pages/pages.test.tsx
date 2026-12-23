@@ -5,6 +5,7 @@ import type { AccountDto, HouseholdMemberDto, SavingsGoalDto, TransactionRowDto 
 import { FamilyCard } from './FamilyCard'
 import { SimpleBudget } from './SimpleBudget'
 import { SimpleLedger } from './SimpleLedger'
+import { SimpleReviewControls } from './SimpleReviewControls'
 import { SimpleSavings } from './SimpleSavings'
 
 const account = (id: string, name: string) => ({ id, name, accountKind: 'EXPENSE', accountSubtype: 'OTHER' }) as unknown as AccountDto
@@ -114,5 +115,21 @@ describe('FamilyCard', () => {
     const { container } = render(<FamilyCard householdId="h" month="2026-12" revision={0} members={[member('a', 'はな')]} client={client as never} />)
     expect(container).toBeEmptyDOMElement()
     expect(client.queryDashboard).not.toHaveBeenCalled()
+  })
+})
+
+describe('SimpleReviewControls', () => {
+  const decision = { candidateId: 'c', entries: [{ id: 'd', accountId: 'h-other-expense', side: 'DEBIT', amountJpy: 500 }, { id: 'k', accountId: 'card', side: 'CREDIT', amountJpy: 500 }] }
+  it('changes only the category side of the journal and leaves the card side alone', () => {
+    const onDecision = vi.fn(), onToggle = vi.fn()
+    render(<SimpleReviewControls decision={decision as never} accounts={accounts} name="八百屋" detailed={false} onDecision={onDecision} onToggle={onToggle} />)
+    fireEvent.change(screen.getByRole('combobox', { name: '八百屋 — カテゴリー' }), { target: { value: 'food' } })
+    expect(onDecision.mock.calls[0][0].entries.map((entry: { accountId: string }) => entry.accountId)).toEqual(['food', 'card'])
+    fireEvent.click(screen.getByRole('button', { name: 'くわしく' }))
+    expect(onToggle).toHaveBeenCalled()
+  })
+  it('asks no category for a movement between own accounts', () => {
+    render(<SimpleReviewControls decision={{ entries: [{ id: 'd', accountId: 'bank' }] } as never} accounts={accounts} name="x" detailed onDecision={vi.fn()} onToggle={vi.fn()} />)
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 })
