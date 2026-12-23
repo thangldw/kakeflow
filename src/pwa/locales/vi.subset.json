@@ -14,6 +14,7 @@
   "かんたん": "Đơn giản",
   "かんたん表示に戻る": "Về chế độ Đơn giản",
   "くわしい一覧（書き出し・証憑）": "Danh sách chi tiết (xuất file, chứng từ)",
+  "くわしく": "Chi tiết",
   "このカテゴリーを追加": "Thêm",
   "このパスキーを無効にしますか？": "Tắt mở nhanh cho khóa truy cập này?",
   "このブラウザはタブ間で保管庫の変更を安全に調整できません。Web Locks に対応したブラウザを使ってください。": "Trình duyệt này không thể điều phối an toàn các thay đổi kho dữ liệu giữa các tab. Hãy dùng trình duyệt hỗ trợ Web Locks.",
@@ -288,6 +289,7 @@
   "過去3か月の使い方から用意しました。あとでいつでも変えられます。": "Chuẩn bị sẵn từ 3 tháng gần nhất. Bạn đổi lúc nào cũng được.",
   "過去の月の結果": "Kết quả các tháng trước",
   "達成": "Đã đạt",
+  "閉じる": "đóng",
   "食料品の買い物": "Thực phẩm",
   "＋ 家族を追加": "+ Thêm người nhà",
   "＋ 支出を記録": "+ Ghi chi tiêu"

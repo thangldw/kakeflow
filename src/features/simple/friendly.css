@@ -129,3 +129,30 @@ html[data-theme='dark'] :is(.simple-empty-face, .simple-family li > span) { back
 .import-advanced > summary { min-height: 40px; color: var(--text2); font-size: 14px; text-align: center; cursor: pointer; }
 /* The card below already says what to do; the header's title and second file button would repeat it. */
 .import-simple > :is(.page-heading, .page-header) { display: none; }
+
+/* Flat design: solid colour, no gradients or shadows, depth only from the tone of one surface on another. */
+.app-shell--simple { --r-card: 24px; --shadow-soft: none; --flat-page: oklch(0.965 0.008 270); }
+html[data-theme='dark'] .app-shell--simple { --flat-page: var(--canvas); }
+.app-shell--simple .main-shell > main, html[data-theme='dark'] .app-shell--simple .main-shell > main { background: var(--flat-page); }
+.app-shell--simple :is(.panel, .simple-card, .status-card, .table-panel) { border: 0; box-shadow: none; }
+.app-shell--simple :is(.simple-hero, .simple-budget-total) { background: var(--hero-bg); box-shadow: none; }
+.app-shell--simple .simple-hero.simple-hero-over, .app-shell--simple .simple-budget-total.is-over { background: var(--hero-over); }
+.app-shell--simple .simple-hero::after { display: none; }
+.app-shell--simple :is(.primary-btn, .simple-add-fab) { box-shadow: none; }
+.app-shell--simple .simple-attention { border: 0; }
+.app-shell--simple .kake-chan-bubble { border: 0; box-shadow: none; }
+.app-shell--simple .topbar { box-shadow: none; border-bottom: 0; }
+.app-shell--simple :is(.sidebar nav, .nav-item.active) { box-shadow: none; }
+.app-shell--simple .simple-choices button { background: var(--surface2); box-shadow: none; }
+.app-shell--simple .simple-choices button[aria-pressed='true'] { background: var(--navsel); }
+.app-shell--simple .simple-choices .simple-choice-add { background: none; }
+.app-shell--simple :is(.simple-search, .simple-chip) { border-color: transparent; }
+.app-shell--simple .simple-drop { border-style: solid; border-color: transparent; background: var(--surface2); }
+.app-shell--simple .simple-more-item { border: 0; box-shadow: none; }
+
+/* Review in Simple mode: what it was and how much; the bookkeeping stays behind "details". */
+.import-simple .candidate-review-row:not(.is-detailed) > :is(select:not(.review-category), .posting-entry-editor, .review-calculation, .classification-rule-suggestion, .classification-rule-notice) { display: none; }
+.import-simple .candidate-review-list { border: 0; }
+.import-simple .candidate-review-row { border-radius: 16px; }
+.import-simple .review-category { min-height: 42px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--surface2); color: var(--text); font-size: 14px; }
+.import-simple .review-detail { min-height: 36px; border: 0; background: none; color: var(--text2); font-size: 13px; text-decoration: underline; cursor: pointer; }

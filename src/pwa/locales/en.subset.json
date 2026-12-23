@@ -14,6 +14,7 @@
   "かんたん": "Simple",
   "かんたん表示に戻る": "Back to Simple",
   "くわしい一覧（書き出し・証憑）": "Detailed list (export, evidence)",
+  "くわしく": "More",
   "このカテゴリーを追加": "Add",
   "このパスキーを無効にしますか？": "Turn off this passkey?",
   "このブラウザはタブ間で保管庫の変更を安全に調整できません。Web Locks に対応したブラウザを使ってください。": "This browser cannot safely coordinate vault changes across tabs. Use a browser with Web Locks support.",
@@ -288,6 +289,7 @@
   "過去3か月の使い方から用意しました。あとでいつでも変えられます。": "Prepared from your last three months. You can change it any time.",
   "過去の月の結果": "Results of earlier months",
   "達成": "Reached",
+  "閉じる": "close",
   "食料品の買い物": "Groceries",
   "＋ 家族を追加": "+ Add family",
   "＋ 支出を記録": "+ Add spending"
