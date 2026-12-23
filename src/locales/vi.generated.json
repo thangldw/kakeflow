@@ -3554,5 +3554,18 @@
   "住まいの資金": "Quỹ nhà ở",
   "わたし": "Tôi",
   "家族の旅行": "Du lịch gia đình",
-  "学びの資金": "Quỹ học tập"
+  "学びの資金": "Quỹ học tập",
+  "明細を取り込む": "Nhập sao kê",
+  "明細ファイルをここに置く": "Thả file sao kê vào đây",
+  "カードやPayPay、銀行のCSV・PDFを、まとめて選べます。": "Chọn cùng lúc file CSV, PDF của thẻ, PayPay, ngân hàng.",
+  "読み取っています…": "Đang đọc…",
+  "先に「設定」で口座を追加してください。": "Hãy thêm tài khoản trong Cài đặt trước.",
+  "どの口座ですか？": "Tài khoản nào?",
+  "取り込み中…": "Đang nhập…",
+  "取り込む": "Nhập",
+  "口座を選ぶと取り込めます。": "Chọn tài khoản để nhập.",
+  "下で内容を確認して、台帳に反映してください。": "Kiểm tra bên dưới rồi ghi vào sổ.",
+  "ファイルごとの詳しい設定": "Thiết lập chi tiết từng file",
+  "三井住友カード": "Thẻ SMBC",
+  "銀行の明細": "Sao kê ngân hàng"
 }
