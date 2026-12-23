@@ -1,11 +1,32 @@
-import type { MonthlyCategoryBudgetDto, PlatformClient, SavingsGoalDto } from '../../platform/types'
+import type { DashboardExpenseCategoryDto, MonthlyCategoryBudgetDto, PlatformClient, SavingsGoalDto } from '../../platform/types'
 import { computeRemainingToSpend, previousMonths, tokyoDate, type RemainingToSpend } from './homeMath'
+import { isOtherExpenseId } from './quickAdd'
 
 export type HomeClient = Pick<PlatformClient, 'listBudgets' | 'queryDashboard' | 'listSavingsGoals' | 'updateSavingsGoal'>
 
 export interface SimpleHomeData {
   readonly remaining: RemainingToSpend
   readonly goal: SavingsGoalDto | null
+  readonly breakdown: SpendingBreakdown
+}
+
+/** Where the month's money went, largest first. */
+export interface SpendingBreakdown {
+  readonly totalJpy: number
+  readonly categories: readonly { readonly id: string; readonly name: string; readonly amountJpy: number; readonly ratio: number }[]
+  /** The part still sitting in the catch-all category (0–1). */
+  readonly uncategorisedRatio: number
+}
+
+export function spendingBreakdown(rows: readonly DashboardExpenseCategoryDto[]): SpendingBreakdown {
+  const positive = rows.filter((row) => Number.isFinite(row.amountJpy) && row.amountJpy > 0).sort((left, right) => right.amountJpy - left.amountJpy)
+  const totalJpy = positive.reduce((sum, row) => sum + row.amountJpy, 0)
+  const ratio = (amountJpy: number) => totalJpy === 0 ? 0 : amountJpy / totalJpy
+  return {
+    totalJpy,
+    categories: positive.map((row) => ({ id: row.accountId, name: row.name, amountJpy: row.amountJpy, ratio: ratio(row.amountJpy) })),
+    uncategorisedRatio: ratio(positive.filter((row) => isOtherExpenseId(row.accountId)).reduce((sum, row) => sum + row.amountJpy, 0)),
+  }
 }
 
 /** How many earlier months are searched for budgets when the month has none. */
@@ -47,7 +68,7 @@ export async function loadSimpleHome(client: HomeClient, householdId: string, mo
     expenseJpy: dashboard.expenseJpy,
     incomeJpy: dashboard.incomeJpy,
   })
-  return { remaining, goal: nearestActiveGoal(goals) }
+  return { remaining, goal: nearestActiveGoal(goals), breakdown: spendingBreakdown(dashboard.expenseCategories) }
 }
 
 /** Spending of one row: expenses and card purchases count, refunds take away; everything else is not spending. */

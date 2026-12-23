@@ -56,4 +56,12 @@ describe('local category suggestions', () => {
     expect(suggestLocalCategory({ merchant: 'JR東日本', description: null, transactionType: 'TRANSFER' }, [], accounts)).toBeNull()
     expect(suggestLocalCategory({ merchant: 'Unknown Store', description: null, transactionType: 'EXPENSE' }, [transaction('1', 'Different Store', 'food', '食費')], accounts)).toBeNull()
   })
+
+  it('recognises chains with high confidence, and picks the longer of two overlapping names', () => {
+    const suggest = (merchant: string) => suggestLocalCategory({ merchant, description: null, transactionType: 'EXPENSE' }, [], accounts)
+    expect(suggest('セブン-イレブン 芝公園1丁目')).toMatchObject({ categoryAccountId: 'food', confidenceBps: 9_300 })
+    expect(suggest('ガスト 川崎店')).toMatchObject({ categoryAccountId: 'food' })
+    expect(suggest('東京ガス')).toMatchObject({ categoryAccountId: 'utilities' })
+    expect(suggest('BANANA SHOP')).toBeNull()
+  })
 })

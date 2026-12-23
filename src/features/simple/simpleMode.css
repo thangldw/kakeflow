@@ -283,3 +283,12 @@ html[data-theme='dark'] .quick-add-backdrop { background: rgb(0 0 0 / 55%); }
 .simple-digest .simple-note { margin: 0; }
 .simple-near { border-color: var(--warn, #d9a441); background: var(--warn-bg, #fff6e0); }
 .simple-more-back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 12px; padding: 6px 12px 6px 6px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+
+.simple-breakdown ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.simple-breakdown li { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; align-items: baseline; gap: 4px 10px; }
+.simple-breakdown li strong, .simple-breakdown li small { text-align: right; font-variant-numeric: tabular-nums; }
+.simple-breakdown li small { color: var(--text2); }
+.simple-breakdown li i { grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 999px; background: var(--surface2); }
+.simple-breakdown li b { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+.simple-tidy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.simple-tidy p { flex: 1 1 220px; margin: 0; color: var(--text2); font-size: 14px; }

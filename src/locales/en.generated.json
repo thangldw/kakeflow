@@ -3507,5 +3507,21 @@
   "未判定をすべて両方残す": "Keep all undecided",
   "未判定をすべて除外": "Exclude all undecided",
   "一部のファイルを反映できませんでした。残りは確認待ちのままです。": "Some files could not be posted. The rest are still waiting for review.",
-  "残りは開始できませんでした。ファイルごとの「取込開始」で理由を確認してください。": "The rest could not be started. Use “Start import” on each file to see why."
+  "残りは開始できませんでした。ファイルごとの「取込開始」で理由を確認してください。": "The rest could not be started. Use “Start import” on each file to see why.",
+  "お店ごとに整理": "Sort by shop",
+  "お店を一度選ぶと、過去の支払いもまとめて分類します。": "Choose once per shop and all its past payments follow.",
+  "整理中": "Sorting",
+  "未整理の支払いはありません。": "Every payment has a category.",
+  "店の分類が分かりました": "shops recognised",
+  "提案どおりにまとめて整理": "Sort them all as suggested",
+  "カテゴリーを選ぶ": "Choose a category",
+  "整理する": "Apply",
+  "整理した取引": "Payments sorted",
+  "変更できなかった取引": "Could not be changed",
+  "途中で整理を続けられなくなりました。整理済みの分は保存されています。": "Sorting stopped part-way. What was already sorted is saved.",
+  "読み込み中…": "Loading…",
+  "何に使ったか": "Where the money went",
+  "そのほかのカテゴリー": "Other categories",
+  "分類されていない支払いが多く、内訳がまだ正確ではありません。": "Many payments have no category yet, so this breakdown is not accurate.",
+  "今月使った金額": "Spent this month"
 }

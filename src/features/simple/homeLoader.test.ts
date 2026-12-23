@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { DashboardMonthlyTotalsDto, MonthlyCategoryBudgetDto, SavingsGoalDto } from '../../platform/types'
-import { loadSimpleHome, type HomeClient } from './homeLoader'
+import { loadSimpleHome, spendingBreakdown, type HomeClient } from './homeLoader'
 
 const NOW = new Date('2026-11-14T03:00:00Z')
 
@@ -115,5 +115,17 @@ describe('spendingBetween', () => {
     ]
     expect(spendingBetween(rows, '2026-11-09', '2026-11-15')).toBe(3100)
     expect(spendingBetween([{ occurredOn: '2026-11-10', transactionType: 'REFUND', amountJpy: 5 }], '2026-11-09', '2026-11-15')).toBe(0)
+  })
+})
+
+describe('spendingBreakdown', () => {
+  it('ranks categories, drops refund-only ones and measures the catch-all share', () => {
+    const result = spendingBreakdown([
+      { accountId: 'daily', name: '日用品', amountJpy: 1_000 }, { accountId: 'family-other-expense', name: 'その他', amountJpy: 3_000 }, { accountId: 'wear', name: '衣服', amountJpy: -500 },
+    ])
+    expect(result.totalJpy).toBe(4_000)
+    expect(result.categories.map((row) => [row.id, row.ratio])).toEqual([['family-other-expense', 0.75], ['daily', 0.25]])
+    expect(result.uncategorisedRatio).toBe(0.75)
+    expect(spendingBreakdown([])).toEqual({ totalJpy: 0, categories: [], uncategorisedRatio: 0 })
   })
 })

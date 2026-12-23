@@ -4,7 +4,7 @@ import { localize, useI18n } from '../../i18n'
 import { formatMonthLabel } from '../../monthLabel'
 import type { SavingsGoalDto } from '../../platform/types'
 import { YenInput } from '../../ui/YenInput'
-import { loadSimpleHome, type HomeClient, type SimpleHomeData } from './homeLoader'
+import { loadSimpleHome, type HomeClient, type SimpleHomeData, type SpendingBreakdown } from './homeLoader'
 import { daysLeftInMonth, digestWeeks, goalMilestone, monthElapsedRatio, shiftMonth, tokyoDate, type RemainingToSpend } from './homeMath'
 import { BudgetStreakCard } from './BudgetStreakCard'
 import { KakeChan } from './KakeChan'
@@ -30,6 +30,8 @@ interface SimpleHomeProps {
   readonly monthArrows?: boolean
   /** Offered next to the budget action while the month has no figures yet. */
   readonly onOpenImport?: () => void
+  /** Opens the shop-by-shop filing of payments that have no real category yet. */
+  readonly onTidy?: () => void
   /** Total spent between two dates (inclusive); enables the Monday/Tuesday last-week digest. */
   readonly weekExpenseTotal?: (from: string, to: string) => Promise<number>
   /** The ledger client: the desktop app passes its platform client, the PWA its own adapter. */
@@ -46,7 +48,7 @@ type LoadState =
  * goal and at most one category that needs attention. Always reads the whole
  * household on the accrual basis.
  */
-export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, monthArrows = true, onOpenImport, weekExpenseTotal, client }: SimpleHomeProps) {
+export function SimpleHome({ householdId, householdName, month, revision, onSetLimit, onOpenBudgets, onOpenSavings, onGoToCurrentMonth, onShiftMonth, monthArrows = true, onOpenImport, onTidy, weekExpenseTotal, client }: SimpleHomeProps) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
   // The milestone each goal had when last shown in this session; a higher one after a save is celebrated.
@@ -91,7 +93,7 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
     </div>
   }
 
-  const { remaining, goal } = state.data
+  const { remaining, goal, breakdown } = state.data
   let celebrate: number | null = null
   if (goal) {
     const reached = goalMilestone(goal.savedJpy, goal.targetJpy), before = seenMilestones.current.get(goal.id)
@@ -110,6 +112,7 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
     <KakeChan remaining={remaining} today={tokyoDate()} />
     {weekExpenseTotal && <WeeklyDigest weekExpenseTotal={weekExpenseTotal} revision={revision} />}
     <RemainingCard remaining={remaining} month={month} onSetLimit={onSetLimit} onGoToCurrentMonth={onGoToCurrentMonth} onOpenImport={onOpenImport} />
+    {breakdown.categories.length > 0 && <BreakdownCard breakdown={breakdown} onTidy={onTidy} />}
     {remaining.nearLimit && !remaining.mostOver && <NearLimit name={remaining.nearLimit.name} usedPercent={remaining.nearLimit.usedPercent} leftJpy={remaining.nearLimit.leftJpy} onOpenBudgets={onOpenBudgets} />}
     {remaining.mostOver && <NeedsAttention name={remaining.mostOver.name} overJpy={remaining.mostOver.overJpy} onOpenBudgets={onOpenBudgets} />}
     {goal
@@ -117,6 +120,29 @@ export function SimpleHome({ householdId, householdName, month, revision, onSetL
       : <NoGoalCard onOpenSavings={onOpenSavings} />}
     <BudgetStreakCard client={client} householdId={householdId} month={month} />
   </div>
+}
+
+const BREAKDOWN_ROWS = 5
+/** Below this share the catch-all category is not worth interrupting for. */
+const TIDY_FROM_RATIO = 0.2
+
+/** Answers "where did the money go": the largest categories of the month as bars. */
+function BreakdownCard({ breakdown, onTidy }: { readonly breakdown: SpendingBreakdown; readonly onTidy?: () => void }) {
+  const id = useId()
+  const shown = breakdown.categories.slice(0, BREAKDOWN_ROWS)
+  const rest = breakdown.categories.slice(BREAKDOWN_ROWS).reduce((sum, row) => sum + row.amountJpy, 0)
+  return <section className="simple-card simple-breakdown" aria-labelledby={`${id}-title`}>
+    <h2 id={`${id}-title`} className="simple-card-label">{localize("何に使ったか")}</h2>
+    <ul>{shown.map((row) => <li key={row.id}>
+      <span>{localize(row.name)}</span><strong>{yen(row.amountJpy)}</strong><small>{percent(row.ratio)}</small>
+      <i aria-hidden="true"><b style={{ width: percent(row.ratio) }} /></i>
+    </li>)}</ul>
+    {rest > 0 && <p className="simple-note"><span>{localize("そのほかのカテゴリー")}</span> <strong>{yen(rest)}</strong></p>}
+    {onTidy && breakdown.uncategorisedRatio >= TIDY_FROM_RATIO && <div className="simple-tidy">
+      <p>{localize("分類されていない支払いが多く、内訳がまだ正確ではありません。")}</p>
+      <button type="button" className="primary-btn" onClick={onTidy}>{localize("お店ごとに整理")}</button>
+    </div>}
+  </section>
 }
 
 /** Swiping right shows the earlier month (-1), left the later one (1); mostly-vertical or short drags are ignored. */
@@ -169,6 +195,17 @@ function RemainingCard({ remaining, month, onSetLimit, onGoToCurrentMonth, onOpe
   const monthLine = otherMonth && <p className="simple-hero-month">{formatMonthLabel(month, localeCode)}</p>
   const backToThisMonth = otherMonth && onGoToCurrentMonth
     && <button type="button" className="secondary-btn simple-hero-action" onClick={onGoToCurrentMonth}>{localize("今月に戻る")}</button>
+
+  // Without any recorded income "income − spending" is just the spending with a minus sign, which reads like a debt.
+  if (remaining.basis === 'INCOME_MINUS_EXPENSE' && remaining.spentJpy > 0 && remaining.remainingJpy === -remaining.spentJpy) {
+    return <section className="simple-card simple-hero" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className="simple-hero-label">{otherMonth ? localize("使った金額") : localize("今月使った金額")}</h2>
+      {monthLine}
+      <p className="simple-hero-value">{yen(remaining.spentJpy)}</p>
+      <button type="button" className="primary-btn simple-hero-action" onClick={onSetLimit}>{localize("月の上限を決める")}</button>
+      {backToThisMonth}
+    </section>
+  }
 
   if (remaining.basis === 'INCOME_MINUS_EXPENSE') {
     return <section className="simple-card simple-hero" aria-labelledby={`${id}-title`}>
