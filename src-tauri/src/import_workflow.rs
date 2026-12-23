@@ -692,6 +692,16 @@ pub struct JournalEntryDecision {
     pub amount_jpy: i64,
 }
 
+/// One file that is already in the books, as offered for undo.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentImport {
+    pub run_id: String,
+    pub original_filename: String,
+    pub completed_at: Option<String>,
+    pub posted_count: u64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CommitSummary {
@@ -2593,6 +2603,163 @@ pub fn confirm_card_match(
         payment_id: payment_id.into(),
         reconciliation_status: reconciliation_status.into(),
     })
+}
+
+/// The newest files that added something to the books.
+pub fn recent_imports(connection: &Connection, household_id: &str) -> Result<Vec<RecentImport>> {
+    validate_id("household_id", household_id)?;
+    let mut statement = connection.prepare(
+        "SELECT ir.id, sd.original_filename, ir.completed_at, count(DISTINCT ts.transaction_id) \
+         FROM import_runs ir \
+         JOIN source_documents sd ON sd.import_run_id = ir.id \
+         JOIN source_records sr ON sr.source_document_id = sd.id \
+         JOIN candidate_sources cs ON cs.source_record_id = sr.id \
+         JOIN transaction_candidates tc ON tc.id = cs.candidate_id AND tc.review_status = 'POSTED' \
+         JOIN transaction_sources ts ON ts.candidate_id = tc.id \
+         WHERE ir.household_id = ?1 AND ir.status = 'POSTED' \
+         GROUP BY ir.id ORDER BY ir.completed_at DESC, ir.id LIMIT 20",
+    )?;
+    let rows = statement
+        .query_map([household_id], |row| {
+            Ok(RecentImport {
+                run_id: row.get(0)?,
+                original_filename: row.get(1)?,
+                completed_at: row.get(2)?,
+                posted_count: row.get(3)?,
+            })
+        })?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
+/// Takes one posted file back out of the books: the payments only it brought in, its card
+/// statement and its evidence. A payment that another file, receipt or statement also vouches
+/// for stays. Refused once a card payment built on this file has been confirmed.
+pub fn undo_import(connection: &Connection, run_id: &str) -> Result<u64> {
+    validate_id("run_id", run_id)?;
+    let tx = Transaction::new_unchecked(connection, TransactionBehavior::Immediate)?;
+    let status: String = tx
+        .query_row(
+            "SELECT status FROM import_runs WHERE id = ?1",
+            [run_id],
+            |row| row.get(0),
+        )
+        .optional()?
+        .ok_or(ImportWorkflowError::RunNotFound)?;
+    if status != "POSTED" {
+        return Err(ImportWorkflowError::Validation(
+            "only a posted import can be undone".into(),
+        ));
+    }
+    let transaction_ids = {
+        let mut statement = tx.prepare(
+            "SELECT DISTINCT ts.transaction_id FROM transaction_sources ts \
+             JOIN transaction_candidates tc ON tc.id = ts.candidate_id AND tc.review_status = 'POSTED' \
+             JOIN source_records sr ON sr.id = ts.source_record_id \
+             JOIN source_documents sd ON sd.id = sr.source_document_id \
+             WHERE sd.import_run_id = ?1 \
+               AND NOT EXISTS (SELECT 1 FROM transaction_sources other \
+                     JOIN source_records osr ON osr.id = other.source_record_id \
+                     JOIN source_documents osd ON osd.id = osr.source_document_id \
+                     WHERE other.transaction_id = ts.transaction_id AND osd.import_run_id != ?1) \
+               AND NOT EXISTS (SELECT 1 FROM receipt_candidate_links link \
+                     WHERE link.transaction_id = ts.transaction_id) \
+               AND NOT EXISTS (SELECT 1 FROM card_statement_transactions line \
+                     JOIN card_statements cs ON cs.id = line.statement_id \
+                     LEFT JOIN source_documents csd ON csd.id = cs.source_document_id \
+                     WHERE line.transaction_id = ts.transaction_id \
+                       AND csd.import_run_id IS NOT ?1) \
+             ORDER BY ts.transaction_id",
+        )?;
+        let ids = statement
+            .query_map([run_id], |row| row.get::<_, String>(0))?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        ids
+    };
+    let confirmed_on_statement: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM card_payments cp \
+           JOIN card_statements cs ON cs.id = cp.statement_id \
+           JOIN source_documents sd ON sd.id = cs.source_document_id \
+           WHERE sd.import_run_id = ?1 AND cp.confirmed_at IS NOT NULL)",
+        [run_id],
+        |row| row.get(0),
+    )?;
+    if confirmed_on_statement {
+        return Err(ImportWorkflowError::AlreadyPosted);
+    }
+    for transaction_id in &transaction_ids {
+        let confirmed: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM card_payments \
+              WHERE bank_transaction_id = ?1 AND confirmed_at IS NOT NULL)",
+            [transaction_id],
+            |row| row.get(0),
+        )?;
+        if confirmed {
+            return Err(ImportWorkflowError::AlreadyPosted);
+        }
+    }
+    tx.execute(
+        "UPDATE card_payments SET statement_id = NULL, match_score_bps = NULL, \
+                reconciliation_status = 'UNMATCHED' \
+         WHERE statement_id IN (SELECT cs.id FROM card_statements cs \
+           JOIN source_documents sd ON sd.id = cs.source_document_id WHERE sd.import_run_id = ?1)",
+        [run_id],
+    )?;
+    tx.execute(
+        "DELETE FROM card_statements WHERE source_document_id IN \
+           (SELECT id FROM source_documents WHERE import_run_id = ?1)",
+        [run_id],
+    )?;
+    for transaction_id in &transaction_ids {
+        tx.execute(
+            "DELETE FROM card_payments WHERE bank_transaction_id = ?1",
+            [transaction_id],
+        )?;
+        tx.execute("DELETE FROM transactions WHERE id = ?1", [transaction_id])?;
+    }
+    tx.execute(
+        "DELETE FROM transaction_sources WHERE source_record_id IN ( \
+           SELECT sr.id FROM source_records sr JOIN source_documents sd \
+           ON sd.id = sr.source_document_id WHERE sd.import_run_id = ?1)",
+        [run_id],
+    )?;
+    let candidate_ids = {
+        let mut statement = tx.prepare(
+            "SELECT DISTINCT cs.candidate_id FROM candidate_sources cs \
+             JOIN source_records sr ON sr.id = cs.source_record_id \
+             JOIN source_documents sd ON sd.id = sr.source_document_id \
+             WHERE sd.import_run_id = ?1",
+        )?;
+        let ids = statement
+            .query_map([run_id], |row| row.get::<_, String>(0))?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        ids
+    };
+    for candidate_id in candidate_ids {
+        tx.execute(
+            "DELETE FROM receipt_candidate_links WHERE candidate_id = ?1",
+            [&candidate_id],
+        )?;
+        tx.execute(
+            "DELETE FROM candidate_sources WHERE candidate_id = ?1",
+            [&candidate_id],
+        )?;
+        tx.execute(
+            "DELETE FROM transaction_candidates WHERE id = ?1",
+            [&candidate_id],
+        )?;
+    }
+    tx.execute(
+        "DELETE FROM source_documents WHERE import_run_id = ?1",
+        [run_id],
+    )?;
+    tx.execute(
+        "UPDATE import_runs SET status = 'ROLLED_BACK', \
+         completed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?1",
+        [run_id],
+    )?;
+    tx.commit()?;
+    Ok(transaction_ids.len() as u64)
 }
 
 /// Removes only staging owned by an unposted run and keeps a rolled-back audit row.
@@ -5150,6 +5317,130 @@ mod tests {
                 .unwrap(),
             1
         );
+    }
+
+    fn migrated_database() -> Connection {
+        let mut connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch("PRAGMA foreign_keys = ON;")
+            .unwrap();
+        crate::persistence::migrate(&mut connection).unwrap();
+        connection
+            .execute_batch(
+                "INSERT INTO households(id,name) VALUES('household','Home');
+                 INSERT INTO accounts(id,household_id,name,account_kind,account_subtype) VALUES
+                   ('bank','household','Bank','ASSET','BANK'),
+                   ('card','household','Card','LIABILITY','CREDIT_CARD'),
+                   ('expense','household','Expense','EXPENSE','OTHER');",
+            )
+            .unwrap();
+        connection
+    }
+
+    fn count(connection: &Connection, table: &str) -> i64 {
+        connection
+            .query_row(&format!("SELECT count(*) FROM {table}"), [], |row| {
+                row.get(0)
+            })
+            .unwrap()
+    }
+
+    fn card_statement_request(run: &str, sha: char) -> StartImport {
+        let mut input = request(run, &format!("{run}-doc"), sha);
+        input.candidates[0].account_id = Some("card".into());
+        input.card_statements = vec![StartCardStatement {
+            id: format!("{run}-statement"),
+            card_account_id: "card".into(),
+            issuer: "RAKUTEN_CARD".into(),
+            period_start: "2026-07-12".into(),
+            period_end: "2026-07-12".into(),
+            payment_due_on: None,
+            statement_amount_jpy: 1_000,
+            lines: vec![StartCardStatementLine {
+                candidate_id: format!("{run}-candidate"),
+                statement_line_number: 1,
+                billed_amount_jpy: 1_000,
+            }],
+        }];
+        input
+    }
+
+    fn card_purchase(run: &str) -> PostingDecision {
+        let mut posting = decision(run, 1_000);
+        posting.transaction_type = "CARD_PURCHASE".into();
+        posting.entries[1].account_id = "card".into();
+        posting
+    }
+
+    #[test]
+    fn undo_removes_a_posted_card_statement_and_lets_the_same_file_return() {
+        let connection = &migrated_database();
+        for attempt in ["first", "second"] {
+            start_import(
+                connection,
+                &card_statement_request(attempt, 'a'),
+                "vault://one",
+            )
+            .unwrap();
+            commit_import(connection, attempt, &[card_purchase(attempt)]).unwrap();
+            assert_eq!(count(connection, "card_statement_transactions"), 1);
+            let recent = recent_imports(connection, "household").unwrap();
+            assert_eq!(recent.len(), 1);
+            assert_eq!(
+                (recent[0].run_id.as_str(), recent[0].posted_count),
+                (attempt, 1)
+            );
+
+            assert_eq!(undo_import(connection, attempt).unwrap(), 1);
+            for table in [
+                "transactions",
+                "journal_entries",
+                "transaction_sources",
+                "card_statements",
+                "transaction_candidates",
+                "source_documents",
+                "source_records",
+            ] {
+                assert_eq!(count(connection, table), 0, "{table}");
+            }
+            assert!(recent_imports(connection, "household").unwrap().is_empty());
+            assert!(undo_import(connection, attempt).is_err());
+        }
+    }
+
+    #[test]
+    fn undo_keeps_a_payment_that_another_file_also_contains() {
+        let connection = &migrated_database();
+        start_import(
+            connection,
+            &dedup_request("first", "first-doc", 'a'),
+            "vault://one",
+        )
+        .unwrap();
+        commit_import(connection, "first", &[decision("first", 1_000)]).unwrap();
+        start_import(
+            connection,
+            &dedup_request("again", "again-doc", 'd'),
+            "vault://two",
+        )
+        .unwrap();
+        let mut linked = decision("again", 1_000);
+        linked.duplicate_resolution = Some("LINK".into());
+        commit_import(connection, "again", &[linked]).unwrap();
+        assert_eq!(count(connection, "transactions"), 1);
+
+        assert_eq!(undo_import(connection, "first").unwrap(), 0);
+        assert_eq!(count(connection, "transactions"), 1);
+        assert_eq!(count(connection, "journal_entries"), 2);
+        assert_eq!(count(connection, "source_documents"), 1);
+    }
+
+    #[test]
+    fn undo_refuses_an_import_that_was_never_posted() {
+        let connection = &migrated_database();
+        start_import(connection, &request("run", "doc", 'a'), "vault://one").unwrap();
+        assert!(undo_import(connection, "run").is_err());
+        assert_eq!(count(connection, "transaction_candidates"), 1);
     }
 
     #[test]

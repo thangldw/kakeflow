@@ -148,6 +148,9 @@ import { SimpleBudget } from './features/simple/pages/SimpleBudget'
 import { SimpleReviewControls } from './features/simple/pages/SimpleReviewControls'
 import { SimpleFamily } from './features/simple/pages/SimpleFamily'
 import { SimpleFixed } from './features/simple/pages/SimpleFixed'
+import type { PdfReader } from './features/add-data/addData'
+import { AddDataPage } from './features/add-data/AddDataPage'
+import { EMPTY_ADD_DATA, type AddDataState } from './features/add-data/addDataState'
 import { SimpleImport } from './features/simple/pages/SimpleImport'
 import { SimpleLedger } from './features/simple/pages/SimpleLedger'
 import { SimpleSavings } from './features/simple/pages/SimpleSavings'
@@ -173,6 +176,13 @@ const aggregateAssetHistoryPlatform = createAggregateAssetHistoryPlatform()
 const watchedFolderDiscoveryPlatform = createWatchedFolderDiscoveryPlatform()
 const sourceImagePreviewPlatform = createSourceImagePreviewPlatform()
 const protectedPdfPlatform = createProtectedPdfPlatform()
+const addDataPdf: PdfReader = {
+  extract: protectedPdfPlatform.extract,
+  ocr: async (bytes, password) => {
+    const attempt = await protectedPdfPlatform.renderForOcr(bytes, password)
+    return attempt.status === 'SUCCESS' ? paddleOcrRenderedPdfPages(attempt.pages) : null
+  },
+}
 const accountGroupExportPlatform = createAccountGroupExportPlatform()
 const financialCalendarPlatform = createFinancialCalendarPlatform()
 const forecastActionPlatform = createForecastActionPlatform()
@@ -3666,6 +3676,9 @@ function App() {
   useI18n()
   const [requestedPage, setPage] = useState<PageId>('overview')
   const [reportsInitialView, setReportsInitialView] = useState<ReportView>('CALENDAR')
+  // The detailed import screen opens only for what the automatic one cannot do.
+  const [detailedImport, setDetailedImport] = useState(false)
+  const [addData, setAddData] = useState<AddDataState>(EMPTY_ADD_DATA)
   const [importInitialView, setImportInitialView] = useState<'LOCAL' | 'CONNECTORS'>('LOCAL')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => globalThis.localStorage?.getItem('kakeflow.sidebar-collapsed') === 'true')
@@ -4067,8 +4080,15 @@ function App() {
     })
   }
 
-  const openImportPage = (initialView: 'LOCAL' | 'CONNECTORS' = 'LOCAL') => {
+  const openImportPage = () => {
     setSavingsActive(false)
+    setDetailedImport(false)
+    setImportInitialView('LOCAL')
+    setPage('import')
+  }
+  const openDetailedImport = (initialView: 'LOCAL' | 'CONNECTORS' = 'LOCAL') => {
+    setSavingsActive(false)
+    setDetailedImport(true)
     setImportInitialView(initialView)
     setPage('import')
   }
@@ -4131,8 +4151,8 @@ function App() {
     globalThis.setTimeout(() => globalThis.dispatchEvent(new CustomEvent('kakeflow:manual-entry')), 0)
   }
   const openConnectorConfiguration = (destination: ConfigurationDestinationDto) => {
-    if (destination === 'WATCHED_FOLDER_SETTINGS') openImportPage('CONNECTORS')
-    else if (destination === 'IMPORT_INBOX') openImportPage()
+    if (destination === 'WATCHED_FOLDER_SETTINGS') openDetailedImport('CONNECTORS')
+    else if (destination === 'IMPORT_INBOX') openDetailedImport()
     globalThis.setTimeout(() => revealConnectorDestination(destination), 0)
   }
   const toggleSidebar = () => setSidebarCollapsed((current) => {
@@ -4185,10 +4205,14 @@ function App() {
         setMember={(id, attributedMemberId) => editTransactions([id], { attributedMemberId })}
         onChanged={ledgerChanged} onAdd={() => setQuickAddOpen(true)} onImport={() => openImportPage()} onTidy={openTidy} onOpenFamily={() => navigateToPage('family')} onOpenDetailed={() => setDetailedLedger(true)} />
       : <TransactionsPage key={`tidy-${tidyRequest}`} tidyRequest={tidyRequest} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} accountGroups={simple ? [] : accountGroups} onAccountGroupChange={selectAccountGroup} attributionScope={effectiveAttributionScope} revision={ledgerRevision} month={selectedMonth} basis={workspaceBasis === 'CASH' ? 'CASH' : 'ACCRUAL'} onBasisChange={setWorkspaceBasis} accounts={accounts} members={householdMembers} onChanged={() => setLedgerRevision((value) => value + 1)} />,
-    import: <ImportPage previews={importPreviews} setPreviews={setImportPreviews} householdId={activeHouseholdId} accounts={accounts} members={householdMembers} summary={importCounts} onChanged={() => setLedgerRevision((value) => value + 1)} folderInbox={{ items: folderInboxItems, counts: folderInboxCounts, autoScan: folderAutoScan, busy: folderInboxBusy, setAutoScan: setFolderAutoScan, refresh: refreshFolderInbox, retry: retryFolderInboxItem, ignore: ignoreFolderInboxItem }} initialView={importInitialView} simple={simplePages} />,
-    capture: <CaptureInboxWorkspace householdId={activeHouseholdId} accounts={accounts} onOpenImport={() => openImportPage()} onChanged={() => setLedgerRevision((value) => value + 1)} onInboxCountChanged={setCapturePendingCount} />,
+    import: !detailedImport && platformClient.runtime === 'tauri' && activeHouseholdId ? <AddDataPage householdId={activeHouseholdId} client={platformClient} pdf={addDataPdf} accounts={accounts} state={addData} setState={setAddData}
+      waitingFiles={importCounts?.reviewRequired ?? 0} onChanged={ledgerChanged}
+      onOpenDetailed={(files) => { if (files.length > 0) setImportPreviews((current) => [...files, ...current.filter((item) => !files.some((file) => file.id === item.id))]); openDetailedImport() }}
+      onOpenConnectors={() => openDetailedImport('CONNECTORS')} onOpenReceipts={() => navigateToPage('capture')} onOpenTransactions={() => navigateToPage('transactions')} onOpenTidy={openTidy} />
+      : <ImportPage previews={importPreviews} setPreviews={setImportPreviews} householdId={activeHouseholdId} accounts={accounts} members={householdMembers} summary={importCounts} onChanged={() => setLedgerRevision((value) => value + 1)} folderInbox={{ items: folderInboxItems, counts: folderInboxCounts, autoScan: folderAutoScan, busy: folderInboxBusy, setAutoScan: setFolderAutoScan, refresh: refreshFolderInbox, retry: retryFolderInboxItem, ignore: ignoreFolderInboxItem }} initialView={importInitialView} simple={simplePages} />,
+    capture: <CaptureInboxWorkspace householdId={activeHouseholdId} accounts={accounts} onOpenImport={() => openDetailedImport()} onChanged={() => setLedgerRevision((value) => value + 1)} onInboxCountChanged={setCapturePendingCount} />,
     cards: <CardsPage cards={liveCards} householdId={activeHouseholdId} accounts={accounts} revision={ledgerRevision} onChanged={() => setLedgerRevision((value) => value + 1)} month={selectedMonth} />,
-    investments: <InvestmentsPage householdId={activeHouseholdId} revision={ledgerRevision} openImport={() => openImportPage()} />,
+    investments: <InvestmentsPage householdId={activeHouseholdId} revision={ledgerRevision} openImport={() => openDetailedImport()} />,
     reports: <ReportsPage householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} attributionScope={effectiveAttributionScope} accountGroups={accountGroups} onGroupsChanged={replaceAccountGroups} accounts={accounts} month={selectedMonth} revision={ledgerRevision} initialView={reportsInitialView} openPage={navigateToPage} />,
     budgets: simplePages
       ? savingsActive
@@ -4202,7 +4226,7 @@ function App() {
     family: simplePages && !detailedLedger
       ? <SimpleFamily householdId={activeHouseholdId} members={householdMembers} client={platformClient} onChanged={reloadMembers} onOpenDetailed={() => setDetailedLedger(true)} />
       : <FamilyPage householdId={activeHouseholdId} members={householdMembers} accounts={accounts} onMembersChanged={async () => { if (activeHouseholdId) { const next = await platformClient.listHouseholdMembers(activeHouseholdId); setHouseholdMembers(next); if (activeAttributionScope.kind === 'MEMBER' && !next.some((member) => member.id === activeAttributionScope.memberId)) selectAttributionScope(ALL_ATTRIBUTION_SCOPE) } }} />,
-    audit: <AuditReadinessPage counts={importCounts} onOpenImport={() => openImportPage()} onOpenTransactions={() => setPage('transactions')} />,
+    audit: <AuditReadinessPage counts={importCounts} onOpenImport={() => openDetailedImport()} onOpenTransactions={() => setPage('transactions')} />,
     settings: <SettingsPage householdId={activeHouseholdId} accounts={accounts} members={householdMembers} preferences={dashboardPreferences} onPreferencesChanged={updateDashboardPreferences} onAccountsChanged={async () => { if (activeHouseholdId) setAccounts(await platformClient.listAccounts(activeHouseholdId)) }} uiMode={uiMode} onUiModeChange={changeUiMode} simple={simplePages} openAccounts={accountsRequested}
       integrationControl={<SettingsConnectorControl householdId={activeHouseholdId} onConfigure={openConnectorConfiguration} />}
       updates={<AppUpdatePanel enabled={platformClient.runtime === 'tauri'} />}

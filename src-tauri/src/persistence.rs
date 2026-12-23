@@ -335,7 +335,7 @@ fn configure_connection(connection: &Connection) -> Result<(), PersistenceError>
     Ok(())
 }
 
-fn migrate(connection: &mut Connection) -> Result<(), PersistenceError> {
+pub(crate) fn migrate(connection: &mut Connection) -> Result<(), PersistenceError> {
     Migrations::new(MIGRATIONS.to_vec()).to_latest(connection)?;
     Ok(())
 }

@@ -4607,6 +4607,32 @@ fn import_commit(
 }
 
 #[tauri::command]
+fn recent_imports_list(
+    state: tauri::State<'_, AppState>,
+    household_id: String,
+) -> Result<Vec<import_workflow::RecentImport>, String> {
+    workflow_result(&state, |connection| {
+        import_workflow::recent_imports(connection, &household_id)
+    })
+}
+
+#[tauri::command]
+fn import_undo(
+    state: tauri::State<'_, AppState>,
+    vault: tauri::State<'_, DocumentVault>,
+    run_id: String,
+) -> Result<u64, String> {
+    let hash = workflow_result(&state, |connection| {
+        import_workflow::preview_import(connection, &run_id).map(|preview| preview.source.sha256)
+    })?;
+    let removed = workflow_result(&state, |connection| {
+        import_workflow::undo_import(connection, &run_id)
+    })?;
+    delete_unreferenced_source(&state, &vault, &hash)?;
+    Ok(removed)
+}
+
+#[tauri::command]
 fn import_rollback(
     state: tauri::State<'_, AppState>,
     vault: tauri::State<'_, DocumentVault>,
@@ -4618,17 +4644,25 @@ fn import_rollback(
     workflow_result(&state, |connection| {
         import_workflow::rollback_import(connection, &run_id)
     })?;
+    delete_unreferenced_source(&state, &vault, &hash)
+}
+
+fn delete_unreferenced_source(
+    state: &AppState,
+    vault: &DocumentVault,
+    hash: &str,
+) -> Result<(), String> {
     let still_referenced = state
         .with_connection(|connection| {
             Ok(connection.query_row(
                 "SELECT EXISTS(SELECT 1 FROM source_documents WHERE sha256 = ?1)",
-                [&hash],
+                [hash],
                 |row| row.get::<_, bool>(0),
             )?)
         })
         .map_err(|_| "Import cleanup status failed".to_owned())?;
     if !still_referenced {
-        let _ = vault.delete(&hash);
+        let _ = vault.delete(hash);
     }
     Ok(())
 }
@@ -5677,6 +5711,8 @@ pub fn run() {
             pending_review_list,
             import_commit,
             import_rollback,
+            import_undo,
+            recent_imports_list,
             backup_create,
             backup_restore_stage,
             backup_verify,
