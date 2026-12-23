@@ -53,7 +53,7 @@ export default defineConfig({
         scope: '/kakeflow/app/',
         display: 'standalone',
         background_color: '#f4f1e9',
-        theme_color: '#165c3a',
+        theme_color: '#3f57d1',
         categories: ['finance', 'productivity'],
         icons: [
           { src: 'pwa/icon-192.png', sizes: '192x192', type: 'image/png' },
