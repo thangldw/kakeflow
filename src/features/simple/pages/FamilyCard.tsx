@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PersonIcon } from '../categoryLook'
 import { memberName } from '../memberName'
 import { localize } from '../../../i18n'
 import type { HouseholdMemberDto, PlatformClient } from '../../../platform/types'
@@ -20,9 +21,9 @@ export function FamilyCard({ householdId, month, revision, members, client }: { 
   }, [client, householdId, ids, key, month, revision])
   if (active.length < 2 || spent?.key !== key || spent.each.every((amount) => amount === 0)) return null
   const shared = Math.max(0, spent.total - spent.each.reduce((sum, amount) => sum + amount, 0))
-  const rows = [...active.map((member, index) => ({ id: member.id, face: '🙂', name: memberName(member.displayName), amount: spent.each[index] })), { id: 'shared', face: '🏡', name: localize("家族みんな"), amount: shared }]
+  const rows = [...active.map((member, index) => ({ id: member.id, name: memberName(member.displayName), amount: spent.each[index] })), { id: 'shared', name: localize("家族みんな"), amount: shared }]
   return <section className="simple-card simple-family" aria-label={localize("だれが使ったか")}>
     <h2 className="simple-card-label">{localize("だれが使ったか")}</h2>
-    <ul>{rows.map((row) => <li key={row.id}><span aria-hidden="true">{row.face}</span><strong>{row.name}</strong><b>{yen(row.amount)}</b></li>)}</ul>
+    <ul>{rows.map((row) => <li key={row.id}><PersonIcon everybody={row.id === 'shared'} /><strong>{row.name}</strong><b>{yen(row.amount)}</b></li>)}</ul>
   </section>
 }

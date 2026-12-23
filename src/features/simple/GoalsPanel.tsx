@@ -1,9 +1,11 @@
+import { GraduationCap, House, LifeBuoy, Plane } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { goalPace } from '../../domain/goalPace'
 import { localize, useI18n } from '../../i18n'
 import { formatDateLabel } from '../../monthLabel'
 import type { SavingsGoalDto } from '../../platform/types'
 import { YenInput } from '../../ui/YenInput'
+import { IconTile } from './categoryLook'
 import { isCalendarDate } from './quickAdd'
 
 const yen = (value: number) => `¥${value.toLocaleString('ja-JP')}`
@@ -93,8 +95,10 @@ function GoalItem({ goal, onUpdateSaved }: { readonly goal: SavingsGoalDto; read
   </section>
 }
 
-const GOAL_IDEAS = ['✈️', '🎓', '🛟', '🏠'] as const
-const ideaLabel = (idea: (typeof GOAL_IDEAS)[number]) => idea === '✈️' ? localize("家族の旅行") : idea === '🎓' ? localize("学びの資金") : idea === '🛟' ? localize("もしものときの備え") : localize("住まいの資金")
+const GOAL_IDEAS = [
+  { id: 'trip', icon: Plane, tone: 'sky' }, { id: 'school', icon: GraduationCap, tone: 'violet' }, { id: 'rainy', icon: LifeBuoy, tone: 'rose' }, { id: 'home', icon: House, tone: 'blue' },
+] as const
+const ideaLabel = (id: (typeof GOAL_IDEAS)[number]['id']) => id === 'trip' ? localize("家族の旅行") : id === 'school' ? localize("学びの資金") : id === 'rainy' ? localize("もしものときの備え") : localize("住まいの資金")
 
 type NewGoalError = 'name' | 'target' | 'date' | 'failed'
 
@@ -131,7 +135,7 @@ function NewGoalForm({ onCreate }: { readonly onCreate: GoalsPanelProps['onCreat
 
   return <form className="simple-card simple-add-form" aria-labelledby={`${id}-title`} noValidate onSubmit={(event) => { void create(event) }}>
     <h2 id={`${id}-title`} className="simple-panel-title">{localize("新しい目標を作る")}</h2>
-    <div className="simple-choices" role="group" aria-label={localize("よくある目標")}>{GOAL_IDEAS.map((idea) => { const label = ideaLabel(idea); return <button key={idea} type="button" aria-pressed={name === label} onClick={() => { setName(label); setError(null) }}>{idea} {label}</button> })}</div>
+    <div className="simple-choices" role="group" aria-label={localize("よくある目標")}>{GOAL_IDEAS.map((idea) => { const label = ideaLabel(idea.id); return <button key={idea.id} type="button" aria-pressed={name === label} onClick={() => { setName(label); setError(null) }}><IconTile icon={idea.icon} tone={idea.tone} />{label}</button> })}</div>
     <label className="simple-field">
       <span>{localize("目標の名前")}</span>
       <input type="text" autoComplete="off" maxLength={NAME_MAX_LENGTH} value={name} aria-invalid={error === 'name'} onChange={(event) => { setName(event.target.value); setError(null) }} />

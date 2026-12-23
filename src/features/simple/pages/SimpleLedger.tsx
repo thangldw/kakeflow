@@ -4,7 +4,7 @@ import { KakeChanFace } from '../KakeChan'
 import { localize, useI18n } from '../../../i18n'
 import type { AccountDto, HouseholdMemberDto, TransactionRowDto } from '../../../platform/types'
 import { normalizeMerchant } from '../../classification/localCategorySuggestion'
-import { CategoryIcon } from '../categoryLook'
+import { CategoryIcon, PersonIcon } from '../categoryLook'
 import { spendingOf } from '../homeLoader'
 import { isOtherExpenseId } from '../quickAdd'
 
@@ -57,8 +57,8 @@ export function SimpleLedger({ month, revision, accounts, members, loadRows, set
   return <div className="simple-page">
     <div className="simple-page-tools">
       <input type="search" className="simple-search" aria-label={localize("お店やカテゴリーで探す")} placeholder={localize("お店やカテゴリーで探す")} value={query} onChange={(event) => setQuery(event.target.value)} />
-      {otherCount > 0 && <button type="button" className="simple-chip" aria-pressed={onlyOther} onClick={() => setOnlyOther((value) => !value)}>🧺 {localize("未分類だけ")} {otherCount}</button>}
-      {otherCount > 0 && <button type="button" className="simple-chip" onClick={onTidy}>✨ {localize("お店ごとに整理")}</button>}
+      {otherCount > 0 && <button type="button" className="simple-chip" aria-pressed={onlyOther} onClick={() => setOnlyOther((value) => !value)}>{localize("未分類だけ")} {otherCount}</button>}
+      {otherCount > 0 && <button type="button" className="simple-chip" onClick={onTidy}>{localize("お店ごとに整理")}</button>}
     </div>
     {failed ? <div className="simple-card simple-empty" role="alert"><p>{localize("取引を読み込めませんでした。")}</p><button type="button" className="secondary-btn" onClick={() => void reload()}>{localize("再読み込み")}</button></div>
       : loaded?.month !== month ? <div className="simple-card simple-empty" role="status"><p>{localize("読み込み中…")}</p></div>
@@ -130,8 +130,8 @@ function LedgerItem({ row, open, sameShop: alike, accounts, members, onToggle, s
       </>}
       <p>{localize("だれのお金ですか？")}</p>
       <div className="simple-choices">
-        <button type="button" aria-pressed={row.attributedMemberId === null} disabled={busy} onClick={() => { if (row.attributedMemberId !== null) void save(() => setMember(row.id, null)) }}>🏡 {localize("家族みんな")}</button>
-        {active.map((member) => <button key={member.id} type="button" aria-pressed={row.attributedMemberId === member.id} disabled={busy} onClick={() => { if (row.attributedMemberId !== member.id) void save(() => setMember(row.id, member.id)) }}>🙂 {memberName(member.displayName)}</button>)}
+        <button type="button" aria-pressed={row.attributedMemberId === null} disabled={busy} onClick={() => { if (row.attributedMemberId !== null) void save(() => setMember(row.id, null)) }}><PersonIcon everybody />{localize("家族みんな")}</button>
+        {active.map((member) => <button key={member.id} type="button" aria-pressed={row.attributedMemberId === member.id} disabled={busy} onClick={() => { if (row.attributedMemberId !== member.id) void save(() => setMember(row.id, member.id)) }}><PersonIcon />{memberName(member.displayName)}</button>)}
         <button type="button" className="simple-choice-add" onClick={onOpenFamily}>{localize("＋ 家族を追加")}</button>
       </div>
       {failed && <p className="simple-error-text" role="alert">{localize("変更できませんでした")}</p>}

@@ -3580,5 +3580,16 @@
   "名前を変える": "Đổi tên",
   "新しい名前": "Tên mới",
   "家族の名前": "Tên người nhà",
-  "端末間の共有など、くわしい設定": "Chia sẻ giữa các máy và thiết lập khác"
+  "端末間の共有など、くわしい設定": "Chia sẻ giữa các máy và thiết lập khác",
+  "何をしますか？": "Bạn muốn làm gì?",
+  "支出を記録する": "Ghi một khoản chi",
+  "金額とカテゴリーだけで完了": "Chỉ cần số tiền và danh mục",
+  "カード・PayPay・銀行のファイル": "File thẻ, PayPay, ngân hàng",
+  "お店を分類する": "Phân loại cửa hàng",
+  "一度選べば過去の分もまとめて": "Chọn một lần cho cả các khoản cũ",
+  "カテゴリーごとの残り": "Còn lại của từng danh mục",
+  "固定費を見直す": "Xem lại chi phí cố định",
+  "値上がりした支払いを確認": "Xem khoản nào tăng giá",
+  "家族で使う": "Dùng cùng gia đình",
+  "だれが使ったかを分ける": "Tách xem ai đã chi"
 }

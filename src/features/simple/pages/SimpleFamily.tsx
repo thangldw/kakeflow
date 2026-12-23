@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { localize } from '../../../i18n'
 import type { HouseholdMemberDto, PlatformClient } from '../../../platform/types'
+import { PersonIcon } from '../categoryLook'
 import { KakeChanFace } from '../KakeChan'
 import { memberName } from '../memberName'
 
@@ -48,7 +49,7 @@ export function SimpleFamily({ householdId, members, client, onChanged, onOpenDe
     <section className="simple-card">
       <ul className="simple-envelopes">{active.map((member) => <li key={member.id}>
         <button type="button" className="simple-envelope" aria-expanded={editing === member.id} onClick={() => { setEditing(editing === member.id ? null : member.id); setDraft(memberName(member.displayName)) }}>
-          <span className="cat-icon" aria-hidden="true">🙂</span><span><strong>{memberName(member.displayName)}</strong></span><small>{localize("名前を変える")}</small>
+          <PersonIcon /><span><strong>{memberName(member.displayName)}</strong></span><small>{localize("名前を変える")}</small>
         </button>
         {editing === member.id && <form className="simple-budget-form simple-name-form" onSubmit={(event) => rename(event, member)}>
           <input aria-label={localize("新しい名前")} maxLength={60} value={draft} onChange={(event) => setDraft(event.target.value)} />
