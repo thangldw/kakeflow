@@ -167,6 +167,15 @@ describe('SimpleHome', () => {
     expect(within(hero).getByRole('button', { name: '今月に戻る' })).toBeInTheDocument()
   })
 
+  it('shows plain spending when no income is recorded, and offers filing while most of it has no category', async () => {
+    const onTidy = vi.fn()
+    renderHome(fakeClient({ budgets: {}, dashboard: dashboard({ incomeJpy: 0, expenseJpy: 5_000, expenseCategories: [{ accountId: 'family-other-expense', name: 'その他', amountJpy: 5_000 }] }) }), { onTidy })
+    const hero = (await screen.findByText('今月使った金額')).closest('section')!
+    expect(within(hero).getByText('¥5,000')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'お店ごとに整理' }))
+    expect(onTidy).toHaveBeenCalled()
+  })
+
   it('shows overspending as an over-budget amount, never as a negative hero number', async () => {
     const { container } = renderHome(fakeClient({ dashboard: dashboard({ expenseJpy: 170_000 }) }))
     const hero = (await screen.findByText('予算を超えています')).closest('section')!

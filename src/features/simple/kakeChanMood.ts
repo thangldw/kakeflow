@@ -4,6 +4,8 @@ export type KakeChanMood = 'happy' | 'calm' | 'worried'
 
 /** The mascot's mood from this month's figures: over budget worries her, more than half left makes her happy. */
 export function kakeChanMood(remaining: RemainingToSpend): KakeChanMood {
+  // No budget and no recorded income: nothing to compare the spending with, so nothing to worry about.
+  if (remaining.basis === 'INCOME_MINUS_EXPENSE' && remaining.remainingJpy === -remaining.spentJpy) return 'calm'
   if (remaining.overByJpy > 0 || remaining.remainingJpy < 0) return 'worried'
   if (remaining.basis === 'BUDGET' && remaining.usedRatio <= 0.5) return 'happy'
   if (remaining.basis === 'INCOME_MINUS_EXPENSE' && remaining.remainingJpy > 0) return 'happy'

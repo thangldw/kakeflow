@@ -3507,5 +3507,21 @@
   "未判定をすべて両方残す": "Giữ tất cả mục chưa chọn",
   "未判定をすべて除外": "Loại tất cả mục chưa chọn",
   "一部のファイルを反映できませんでした。残りは確認待ちのままです。": "Một số tệp chưa ghi được. Phần còn lại vẫn đang chờ duyệt.",
-  "残りは開始できませんでした。ファイルごとの「取込開始」で理由を確認してください。": "Các tệp còn lại chưa bắt đầu được. Bấm “bắt đầu nhập” ở từng tệp để xem lý do."
+  "残りは開始できませんでした。ファイルごとの「取込開始」で理由を確認してください。": "Các tệp còn lại chưa bắt đầu được. Bấm “bắt đầu nhập” ở từng tệp để xem lý do.",
+  "お店ごとに整理": "Sắp xếp theo cửa hàng",
+  "お店を一度選ぶと、過去の支払いもまとめて分類します。": "Chọn một lần cho mỗi cửa hàng, mọi khoản cũ sẽ được xếp theo.",
+  "整理中": "Đang sắp xếp",
+  "未整理の支払いはありません。": "Mọi khoản chi đều đã có danh mục.",
+  "店の分類が分かりました": "cửa hàng đã nhận ra",
+  "提案どおりにまとめて整理": "Xếp tất cả theo gợi ý",
+  "カテゴリーを選ぶ": "Chọn danh mục",
+  "整理する": "Áp dụng",
+  "整理した取引": "Số khoản đã xếp",
+  "変更できなかった取引": "Không đổi được",
+  "途中で整理を続けられなくなりました。整理済みの分は保存されています。": "Việc sắp xếp dừng giữa chừng. Phần đã xếp vẫn được lưu.",
+  "読み込み中…": "Đang tải…",
+  "何に使ったか": "Tiền đã tiêu vào đâu",
+  "そのほかのカテゴリー": "Các danh mục khác",
+  "分類されていない支払いが多く、内訳がまだ正確ではありません。": "Nhiều khoản chưa có danh mục nên phần này chưa chính xác.",
+  "今月使った金額": "Đã tiêu tháng này"
 }

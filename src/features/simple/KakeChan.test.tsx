@@ -12,6 +12,7 @@ describe('Kake-chan', () => {
     expect(kakeChanMood({ ...base, usedRatio: 0.8, remainingJpy: 20_000 })).toBe('calm')
     expect(kakeChanMood({ ...base, usedRatio: 1.2, remainingJpy: 0, overByJpy: 20_000 })).toBe('worried')
     expect(kakeChanMood({ ...base, basis: 'INCOME_MINUS_EXPENSE', remainingJpy: -5 })).toBe('worried')
+    expect(kakeChanMood({ ...base, basis: 'INCOME_MINUS_EXPENSE', spentJpy: 30_000, remainingJpy: -30_000, overByJpy: 30_000 })).toBe('calm')
   })
 
   it('says one line per day and labels itself as a note', () => {

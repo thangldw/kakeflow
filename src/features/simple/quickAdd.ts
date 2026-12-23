@@ -35,7 +35,7 @@ function usageCount(usage: QuickAddUsage, categoryId: string): number {
 }
 
 /** The catch-all expense category: `<household>-other-expense` in the desktop chart, `expense-other` in the PWA's. */
-function isOtherExpenseId(id: string): boolean {
+export function isOtherExpenseId(id: string): boolean {
   return /(?:^|-)other-expense$/.test(id) || id === 'expense-other'
 }
 

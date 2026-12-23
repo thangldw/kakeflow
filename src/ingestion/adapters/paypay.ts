@@ -18,6 +18,10 @@ function parseFunding(value: string): WalletFundingLegCandidate[] {
   return result
 }
 
+function isPointsRow(type: string): boolean {
+  return /points|ポイント/i.test(type.normalize('NFKC'))
+}
+
 export const payPayAdapter: ImportAdapter<WalletEventCandidate> = {
   id: 'paypay-history-v1',
   detect(input) {
@@ -31,12 +35,16 @@ export const payPayAdapter: ImportAdapter<WalletEventCandidate> = {
     const csv = tokenizeCsv(input.text); const issues: ParseIssue[] = [...csv.issues]
     if (!csv.rows[0]) return { adapterId: this.id, records: [], issues: [{ code: 'EMPTY_FILE', message: 'CSV is empty.', severity: 'error' }], metadata: {} }
     const headers = csv.rows[0].fields.map(normalizeHeader)
-    const groups = new Map<string, { date: string; counterparty: string; types: string[]; legs: WalletEventCandidate['legs'][number][] }>()
+    const groups = new Map<string, { date: string; counterparty: string; named: boolean; types: string[]; legs: WalletEventCandidate['legs'][number][] }>()
     for (const row of csv.rows.slice(1)) {
       const value = rowObject(headers, row); const id = find(value, ALIASES.id)
       if (!id) { issues.push({ code: 'PAYPAY_ID_MISSING', message: 'Row has no Transaction ID.', severity: 'warning', row: row.sourceRow }); continue }
       const type = find(value, ALIASES.type); const option = find(value, ALIASES.option)
-      const current = groups.get(id) ?? { date: find(value, ALIASES.date), counterparty: find(value, ALIASES.counterparty), types: [], legs: [] }
+      const current = groups.get(id) ?? { date: find(value, ALIASES.date), counterparty: find(value, ALIASES.counterparty), named: false, types: [], legs: [] }
+      // The points row of a payment often comes first and names only the chain ("Store", "Olympic") or nothing ("-").
+      // The row that moved the money carries the real shop, so its name wins.
+      const name = find(value, ALIASES.counterparty)
+      if (!isPointsRow(type) && name && name !== '-' && !current.named) { current.counterparty = name; current.named = true }
       current.types.push(type)
       current.legs.push({ lineage: row, transactionType: type, outgoingAmount: parseJapaneseAmount(find(value, ALIASES.outgoing)), incomingAmount: parseJapaneseAmount(find(value, ALIASES.incoming)), paymentOption: option, funding: parseFunding(option) })
       groups.set(id, current)

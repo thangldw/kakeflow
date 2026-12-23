@@ -1,0 +1,16 @@
+.tidy-panel { display: grid; gap: 14px; margin-bottom: 16px; padding: 18px; }
+.tidy-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.tidy-head h2, .tidy-head p, .tidy-notice { margin: 0; }
+.tidy-head p, .tidy-panel small { color: var(--muted); }
+.tidy-all { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface2, transparent); }
+.tidy-all strong { font-size: 20px; }
+.tidy-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.tidy-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 200px) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.tidy-list li > div { display: grid; gap: 2px; min-width: 0; }
+.tidy-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tidy-list select { min-height: 38px; }
+.tidy-more { justify-self: center; }
+.tidy-progress { position: relative; height: 22px; overflow: hidden; border-radius: 999px; background: var(--surface2, #eee); }
+.tidy-progress span { position: absolute; inset: 0 auto 0 0; background: var(--brand); opacity: .35; }
+.tidy-progress small { position: absolute; inset: 0; display: grid; place-items: center; }
+@media (max-width: 640px) { .tidy-list li { grid-template-columns: minmax(0, 1fr) auto; } .tidy-list li > div { grid-column: 1 / -1; } }
