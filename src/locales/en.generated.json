@@ -3554,5 +3554,18 @@
   "住まいの資金": "Home fund",
   "わたし": "Me",
   "家族の旅行": "Family trip",
-  "学びの資金": "Education fund"
+  "学びの資金": "Education fund",
+  "明細を取り込む": "Import statements",
+  "明細ファイルをここに置く": "Drop your statement files here",
+  "カードやPayPay、銀行のCSV・PDFを、まとめて選べます。": "Choose card, PayPay and bank CSV or PDF files, all at once.",
+  "読み取っています…": "Reading…",
+  "先に「設定」で口座を追加してください。": "Add an account in Settings first.",
+  "どの口座ですか？": "Which account?",
+  "取り込み中…": "Importing…",
+  "取り込む": "Import",
+  "口座を選ぶと取り込めます。": "Choose an account to import.",
+  "下で内容を確認して、台帳に反映してください。": "Check them below, then add them to your records.",
+  "ファイルごとの詳しい設定": "Details per file",
+  "三井住友カード": "Sumitomo Mitsui Card",
+  "銀行の明細": "Bank statement"
 }

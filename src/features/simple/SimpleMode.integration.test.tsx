@@ -20,6 +20,7 @@ const desktop = vi.hoisted(() => ({
   getTransactionDetail: vi.fn(),
   listTransactionSourceRecords: vi.fn(),
   getDashboardPreferences: vi.fn(),
+  listConnectorBindings: vi.fn().mockResolvedValue([]),
 }))
 const nativeInvoke = vi.hoisted(() => vi.fn())
 const accountGroups = vi.hoisted(() => ({ groups: [] as unknown[] }))
@@ -113,6 +114,7 @@ beforeEach(() => {
   accountGroups.groups = []
   nativeInvoke.mockReset().mockImplementation(async (command: string) => {
     if (command === 'account_groups_list') return accountGroups.groups
+    if (command === 'delimited_parser_profiles_list') return []
     throw new Error(`unexpected native command ${command}`)
   })
 })
@@ -380,6 +382,24 @@ describe('Simple mode in the app shell', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'すべての取引' })).toBeInTheDocument()
     fireEvent.click(within(tabBar()).getByRole('button', { name: '取引一覧' }))
     expect(await screen.findByRole('heading', { name: 'この月の記録はまだありません' })).toBeInTheDocument()
+  })
+
+  it('imports in Simple with one account choice per kind of statement', async () => {
+    setUpDesktop()
+    desktop.listAccounts.mockResolvedValue([...ACCOUNTS, account('family-wallet', 'ウォレット', 'ASSET', 'WALLET')])
+    storeMode({ family: 'simple' })
+    render(<App />)
+    await screen.findByRole('heading', { name: '今月あと使える金額' })
+    fireEvent.click(within(document.querySelector<HTMLElement>('.topbar')!).getByRole('button', { name: 'ファイル取り込み' }))
+    const card = await screen.findByRole('region', { name: '明細を取り込む' })
+    expect(screen.queryByRole('tab', { name: 'コネクタ' })).not.toBeInTheDocument()
+    const csv = 'Date & Time,Amount Outgoing (Yen),Amount Incoming (Yen),Transaction Type,Business Name,Method,Transaction ID\n2026/07/01 10:00:00,"1,000",-,Payment,八百屋,PayPay Balance,'
+    fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File([`${csv}1`], 'a.csv', { type: 'text/csv' }), new File([`${csv}2`], 'b.csv', { type: 'text/csv' })] } })
+    const select = await within(card).findByRole('combobox', { name: 'PayPay — どの口座ですか？' })
+    expect(within(card).getByText(/2ファイル/)).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: /取り込む \(/ })).not.toBeInTheDocument()
+    fireEvent.change(select, { target: { value: 'family-wallet' } })
+    expect(await within(card).findByRole('button', { name: '取り込む (2)' })).toBeEnabled()
   })
 
   it('leaves More for the Full Home when the household switched to is in Full mode', async () => {

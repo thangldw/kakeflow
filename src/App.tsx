@@ -180,6 +180,7 @@ import { FOLD_REVIEWS_ABOVE, ImportBatchToolbar, REVIEW_ROWS_PER_STEP, type Impo
 import { changeTransactions } from './features/transactions/ledgerEdits'
 import { FamilyCard } from './features/simple/pages/FamilyCard'
 import { SimpleBudget } from './features/simple/pages/SimpleBudget'
+import { SimpleImport } from './features/simple/pages/SimpleImport'
 import { SimpleLedger } from './features/simple/pages/SimpleLedger'
 import { SimpleSavings } from './features/simple/pages/SimpleSavings'
 import { TidyPanel } from './features/tidy/TidyPanel'
@@ -1435,7 +1436,7 @@ function ImportInboxDemo({ inputRef, onPick, busy, processFiles }: { inputRef: R
   return <><PageHeader eyebrow={localize("データ取り込み")} title={localize("インポート Inbox")} description={localize("ファイルから読み取った候補を確認して台帳へ反映します。")}><button className="primary-btn" disabled={busy} onClick={onPick}><Import size={17} /> {busy ? localize("解析中…") : localize("ファイルを選択")}</button><input ref={inputRef} aria-label={localize("取込ファイルを選択")} className="visually-hidden" type="file" multiple onChange={(event) => { const files = takeFileInputSelection(event.currentTarget); void processFiles(files) }} /></PageHeader><div className="import-stage-strip" aria-label={localize("インポート処理段階")}><strong>{localize("処理段階:")}</strong>{[localize("検出"), localize("抽出中"), localize("プレビュー"), localize("マッピング必要"), localize("レビュー必要"), localize("転記可能"), localize("転記済み")].map((label, index) => <span className={index === 6 ? 'complete' : ''} key={label}>{label}{index < 6 && <ArrowRight size={11} />}</span>)}</div><section className="import-master-detail"><aside className="panel import-file-column"><div className="panel-head"><div><h2>{localize("ファイル")}</h2><p>{localize("自動転記は行いません")}</p></div><b>{importItems.length}</b></div><button className="mini-drop-zone" onClick={onPick} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); void processFiles(event.dataTransfer.files) }}><Import size={16} /> {localize("ファイルを追加")}</button>{importItems.map((item) => <button key={item.file} className={`import-file-card${selected === item.file ? ' active' : ''}`} onClick={() => setSelected(item.file)}><strong>{item.file}</strong><small>{item.source} ・ {item.records}{localize("行 ・")} {item.time}</small><b className={posted.has(item.file) ? 'posted' : item.state}>{posted.has(item.file) ? localize("✓ 転記済み") : item.state === 'review' ? localize("◐ レビュー必要") : item.state === 'ready' ? localize("◇ プレビュー可") : item.state === 'matched' ? localize("◐ マッピング必要") : localize("✓ 転記済み")}</b></button>)}<p>{localize("新規ファイルが自動転記されることはありません。必ず候補を確認してください。")}</p></aside><div className="import-review-column"><article className="panel import-candidate-review"><div className="panel-head"><div><h2>{active.file}</h2><p>{active.source} {localize("・ 解析信頼度 0.98")}</p></div><b className={isPosted ? 'posted' : 'review'}>{isPosted ? localize("✓ 転記済み") : localize("◐ レビュー必要")}</b></div>{active.state === 'matched' && !isPosted && <div className="import-state-banner review">{localize("◐ マッピング必要 — 取込先口座を選択してください。")}<select aria-label={localize("取込先口座")}><option>{localize("三井住友銀行・家計")}</option><option>{localize("PayPay残高")}</option></select></div>}{!isPosted && <div className="import-candidate-table"><div className="import-candidate-head"><span>{localize("日付")}</span><span>{localize("元の摘要")}</span><span>{localize("カテゴリ案")}</span><span>{localize("金額")}</span><span>{localize("提案・警告")}</span></div>{demoImportCandidates.map((candidate) => <div key={candidate.date + candidate.description}><code>{candidate.date}</code><strong>{candidate.description}</strong><span>{candidate.category}</span><b>{yen(candidate.amount)}</b><em className={candidate.tone}>{candidate.suggestion}</em></div>)}</div>}{isPosted ? <div className="import-posted-state"><Check size={28} /><div><strong>{localize("台帳へ転記済み")}</strong><span>{active.records}{localize("件の確認済み候補")}</span></div><button className="secondary-btn" onClick={() => setPosted((current) => { const next = new Set(current); next.delete(active.file); return next })}>{localize("ロールバック")}</button></div> : <div className="review-actions"><span>{localize("提案は未確定です。候補を確認してから転記します。")}</span><button className="secondary-btn">{localize("行を除外")}</button><button className="primary-btn" onClick={() => setPosted((current) => new Set([...current, active.file]))}>{localize("レビュー確定して転記")}</button></div>}</article><article className="panel source-preview"><div className="panel-head"><div><h2>{localize("ソースビューア")}</h2><p>{localize("原本は不変")}</p></div><FileText size={18} /></div><pre><span>{localize("2026-07-22,コンビニ,1280")}</span>{'\n'}<mark>{localize("2026-07-23,成城石井,13876")}</mark>{'\n'}<span>2026-07-24,JR EAST,2180</span></pre><p>{localize("原本は不変 — 正規化値の編集は原本を変更しません。")}</p></article></div></section></>
 }
 
-export function ImportPage({ previews, setPreviews, householdId, accounts, members, summary, onChanged, folderInbox, initialView = 'LOCAL' }: { previews: ImportPreview[]; setPreviews: React.Dispatch<React.SetStateAction<ImportPreview[]>>; householdId: string | null; accounts: readonly AccountDto[]; members: readonly HouseholdMemberDto[]; summary: ImportRunCountsDto | null; onChanged: () => void; folderInbox: DurableFolderInboxView; initialView?: 'LOCAL' | 'CONNECTORS' }) {
+export function ImportPage({ previews, setPreviews, householdId, accounts, members, summary, onChanged, folderInbox, initialView = 'LOCAL', simple = false }: { simple?: boolean; previews: ImportPreview[]; setPreviews: React.Dispatch<React.SetStateAction<ImportPreview[]>>; householdId: string | null; accounts: readonly AccountDto[]; members: readonly HouseholdMemberDto[]; summary: ImportRunCountsDto | null; onChanged: () => void; folderInbox: DurableFolderInboxView; initialView?: 'LOCAL' | 'CONNECTORS' }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [importView, setImportView] = useState<'LOCAL' | 'CONNECTORS'>(initialView)
   const [busy, setBusy] = useState(false)
@@ -2362,20 +2363,49 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
     }
   }
 
+  // Simple mode: reading a PDF changes nothing in the ledger, so it does not wait for a button.
+  const readAttemptsRef = useRef(new Set<string>())
+  const unread = previews.filter((item) => item.status === 'extractable' && !item.mediaType?.startsWith('image/') && !pdfOcrRequiredIds.has(item.id))
+  useEffect(() => {
+    if (!simple || activeRun !== null || protectedPdf) return
+    const next = unread.find((item) => !readAttemptsRef.current.has(item.id))
+    if (!next) return
+    readAttemptsRef.current.add(next.id)
+    void extractDocument(next)
+  })
+  const isStandard = (item: ImportPreview) => item.status === 'ready' && item.detectedAdapterId != null && STANDARD_IMPORT_ACCOUNT_REQUIREMENTS[item.detectedAdapterId] != null
+  const groupKeys = [...new Set(previews.filter((item) => isStandard(item) && !staged[item.id]).map((item) => item.detectedAdapterId!))]
+  const importGroups = groupKeys.map((key) => {
+    const files = previews.filter((item) => isStandard(item) && !staged[item.id] && item.detectedAdapterId === key)
+    const requirement = STANDARD_IMPORT_ACCOUNT_REQUIREMENTS[key]!
+    const chosen = files.map((item) => effectiveReviewAccountId(item, standardImportAccounts[item.id]))
+    return {
+      key, label: statementLabel(key), files: files.length, payments: files.reduce((sum, item) => sum + item.recordCount, 0),
+      accounts: reviewAccountOptionsFor(files[0]).filter((account) => account.accountKind === requirement.kind && account.accountSubtype === requirement.subtype),
+      accountId: chosen.every((id) => id !== '' && id === chosen[0]) ? chosen[0] : '',
+    }
+  })
+  const chooseGroupAccount = (key: string, accountId: string) => {
+    if (householdId) rememberImportAccount(householdId, key, accountId)
+    setStandardImportAccounts((current) => ({ ...current, ...Object.fromEntries(previews.filter((item) => item.detectedAdapterId === key).map((item) => [item.id, accountId])) }))
+  }
+  // Formats with their own questions (several institutions, securities accounts, custom columns, passwords) need the full panel.
+  const needsAdvanced = protectedPdf !== null || previews.some((item) => !staged[item.id] && (item.status === 'ready' ? !isStandard(item) : item.status === 'unsupported' || (item.status === 'extractable' && (item.mediaType?.startsWith('image/') || pdfOcrRequiredIds.has(item.id)))))
+
   const stagedReviews = Object.values(staged)
   const foldReviews = stagedReviews.length > 1 && stagedReviews.reduce((sum, item) => sum + item.candidates.length, 0) > FOLD_REVIEWS_ABOVE
 
   if (String(platformClient.runtime) === 'web') return <ImportInboxDemo inputRef={inputRef} onPick={() => inputRef.current?.click()} busy={busy} processFiles={processFiles} />
 
-  return <>
+  return <div className={simple ? 'import-simple' : 'import-classic'}>
     <PageHeader eyebrow={localize("データ取り込み")} title={localize("インポート Inbox")} description={localize("ファイルから読み取った候補を確認して台帳へ反映します。")} headingId={importView === 'CONNECTORS' ? 'connector-settings-watched-folder' : 'connector-import-inbox'}>
       {importView === 'CONNECTORS' && platformClient.runtime === 'tauri' && <button className="secondary-btn" disabled={folderBusy !== null} onClick={() => void connectIcloudFolder()}>{folderBusy === 'icloud' ? localize("iCloud Drive を接続中…") : localize("iCloud Drive を接続")}</button>}
       {importView === 'CONNECTORS' && platformClient.runtime === 'tauri' && <button className="secondary-btn" disabled={folderBusy !== null} onClick={() => void addWatchedFolder()}>{folderBusy === 'select' ? localize("選択中…") : localize("同期フォルダーを追加")}</button>}
       {importView === 'LOCAL' && <button className="primary-btn" disabled={busy} onClick={() => inputRef.current?.click()}><Import size={17} /> {busy ? localize("解析中…") : localize("ファイルを選択")}</button>}
       <input ref={inputRef} aria-label={localize("CSV、TSV、Excel、PDF、レシート画像、ゆうちょ公式ZIP、EMLを選択")} className="visually-hidden" type="file" accept=".csv,.tsv,.xlsx,.pdf,.png,.jpg,.jpeg,.zip,.eml,.ofx,.qfx,.qif,text/csv,text/tab-separated-values,application/zip,application/x-zip-compressed,application/pdf,image/png,image/jpeg,message/rfc822,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple onChange={(event) => { const files = takeFileInputSelection(event.currentTarget); void processFiles(files) }} />
     </PageHeader>
-    <div className="workspace-tabs import-source-tabs" role="tablist" aria-label={localize("インポート元")}><button role="tab" aria-selected={importView === 'LOCAL'} className={importView === 'LOCAL' ? 'active' : ''} onClick={() => setImportView('LOCAL')}>{localize("ローカル")}</button><button role="tab" aria-selected={importView === 'CONNECTORS'} className={importView === 'CONNECTORS' ? 'active' : ''} onClick={() => setImportView('CONNECTORS')}>{localize("コネクタ")}</button><span>{localize("どの経路もレビュー確定まで台帳へ反映しません")}</span></div>
-    <div className="import-stage-strip" aria-label={localize("インポート処理段階")} hidden={importView !== 'LOCAL'}>
+    {!simple && <div className="workspace-tabs import-source-tabs" role="tablist" aria-label={localize("インポート元")}><button role="tab" aria-selected={importView === 'LOCAL'} className={importView === 'LOCAL' ? 'active' : ''} onClick={() => setImportView('LOCAL')}>{localize("ローカル")}</button><button role="tab" aria-selected={importView === 'CONNECTORS'} className={importView === 'CONNECTORS' ? 'active' : ''} onClick={() => setImportView('CONNECTORS')}>{localize("コネクタ")}</button><span>{localize("どの経路もレビュー確定まで台帳へ反映しません")}</span></div>}
+    <div className="import-stage-strip" aria-label={localize("インポート処理段階")} hidden={simple || importView !== 'LOCAL'}>
       <strong>{localize("処理段階:")}</strong>
       {[localize("検出"), localize("抽出中"), localize("プレビュー"), localize("マッピング必要"), localize("レビュー必要"), localize("転記可能"), localize("転記済み")].map((label, index) => <span className={index === 6 ? 'complete' : ''} key={label}>{label}{index < 6 && <ArrowRight size={11} aria-hidden="true" />}</span>)}
     </div>
@@ -2384,7 +2414,7 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
     {(recoveryBusy || recoveryError) && <div className="import-notice" role={recoveryError ? 'alert' : 'status'}><span>{recoveryError || localize("保存済みの確認待ちインポートを復元しています…")}</span>{recoveryError && <button className="text-btn" onClick={() => setRecoveryRevision((value) => value + 1)}>{localize("再試行")}</button>}</div>}
     {!recoveryBusy && !recoveryError && recoveredReviewCount > 0 && bindingInvalidRunIds.size === 0 && <div className="import-notice" role="status"><span>{localize("再起動前からの確認待ちを")} {recoveredReviewCount} {localize("件復元しました。台帳へは自動反映しません。")}</span><button className="text-btn" onClick={() => setRecoveryRevision((value) => value + 1)}>{localize("確認待ちを更新")}</button></div>}
     {importView === 'CONNECTORS' && <section className="panel import-connectors-overview" aria-label={localize("接続済みコネクタ")}><article><div><strong>Google Drive</strong><span className="review-pill">{localize("テストユーザー限定")}</span><small>{driveInboxItems.length}{localize("件を検出")}</small></div><button className="secondary-btn" disabled={driveInboxBusy} onClick={() => void refreshGoogleDriveInbox(true)}>{localize("取り込む候補を確認")}</button></article><article><div><strong>Gmail</strong><span className="review-pill">{localize("テストユーザー限定")}</span><small>{gmailInboxItems.length}{localize("件を検出")}</small></div><button className="secondary-btn" disabled={gmailInboxBusy} onClick={() => void refreshGmailInbox(true)}>{localize("取り込む候補を確認")}</button></article><article><div><strong>{localize("iCloud / 同期フォルダー")}</strong><span className="review-pill">{localize("ローカル同期")}</span><small>{watchedFolders.length}{localize("フォルダー")}</small></div><button className="secondary-btn" disabled={folderInbox.busy} onClick={() => void folderInbox.refresh(true)}>{localize("取り込む候補を確認")}</button></article></section>}
-    <section className="status-grid import-status-summary" hidden={importView !== 'LOCAL'}>
+    <section className="status-grid import-status-summary" hidden={simple || importView !== 'LOCAL'}>
       {[
         [localize("取込済み"), String(summary?.posted ?? (platformClient.runtime === 'web' ? 79 : 0)), localize(`${summary?.sourceDocuments ?? 0}原本`)],
         [localize("確認待ち"), String(summary?.reviewRequired ?? (platformClient.runtime === 'web' ? 6 : 0)), localize(`${summary?.readyCandidates ?? 0}候補`)],
@@ -2392,7 +2422,7 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
         [localize("ソース行"), String(summary?.sourceRecords ?? (platformClient.runtime === 'web' ? 4 : 0)), localize("監査証跡")],
       ].map((x, i) => <article className="status-card" key={x[0]}><span className={`status-orb s${i}`} /><div><strong>{x[1]}</strong><span>{x[0]}</span><small>{x[2]}</small></div></article>)}
     </section>
-    <div hidden={importView !== 'LOCAL'}><PendingImportHandoffPanel householdId={householdId} accounts={accounts} members={members} pendingRuns={pendingReviewRuns} onApplied={() => { setRecoveryRevision((value) => value + 1); onChanged() }} /></div>
+    <div hidden={simple || importView !== 'LOCAL'}><PendingImportHandoffPanel householdId={householdId} accounts={accounts} members={members} pendingRuns={pendingReviewRuns} onApplied={() => { setRecoveryRevision((value) => value + 1); onChanged() }} /></div>
     <div hidden={importView !== 'CONNECTORS'}>
     {platformClient.runtime === 'tauri' && gmailInboxItems.length > 0 && <section className="panel watched-folders" aria-labelledby="gmail-inbox-title"><div className="panel-head"><div><h2 id="gmail-inbox-title">Gmail Inbox</h2><p>{localize("ラベル同期したEML原本と添付をプレビューします。レビューで承認するまで台帳へ反映しません。")}</p></div><button className="secondary-btn" disabled={gmailInboxBusy} onClick={() => void refreshGmailInbox(true)}>{gmailInboxBusy ? localize("更新中…") : localize("Inbox を更新")}</button></div><div className="watched-folder"><div><strong>{localize("添付メールの原本")}</strong><span>{gmailInboxItems.length}{localize("件 ・ Gmail 読み取り専用")}</span></div>{gmailInboxItems.filter((item) => item.state !== 'REMOVED').map((item) => { const emailPreview = previews.find((preview) => preview.gmailInboxItemId === item.id); const previewFailed = emailPreview?.status === 'error' || emailPreview?.status === 'unsupported'; return <div className="watched-file" key={item.id}><FileCheck2 size={15} /><span><strong>{item.fileName}</strong><small>Gmail ・ {item.estimatedByteSize === null ? localize("サイズ未取得") : `${(item.estimatedByteSize / 1024).toFixed(1)} KB`} ・ {new Date(item.internalDateMs).toLocaleDateString('ja-JP')}</small></span><b className={!previewFailed && ['READY', 'STAGED'].includes(item.state) ? 'ready' : 'review'}>{previewFailed ? localize("プレビューで確認が必要") : gmailInboxStateLabel(item.state)}</b><span className="folder-inbox-actions">{previewFailed && <button className="mini-btn" disabled={gmailInboxBusy} onClick={() => void repreviewGmailInboxItem(item.id)}>{localize("再プレビュー")}</button>}{item.state === 'FAILED' && <button className="mini-btn" disabled={gmailInboxBusy} onClick={() => void retryGmailInboxItem(item.id)}>{localize("再試行")}</button>}{['DISCOVERED', 'READY', 'NEEDS_MAPPING', 'FAILED'].includes(item.state) && <button className="text-btn" disabled={gmailInboxBusy} onClick={() => void ignoreGmailInboxItem(item.id)}>{localize("無視")}</button>}</span>{item.lastErrorCode && <small className="folder-inbox-error">{item.lastErrorCode}</small>}</div> })}</div></section>}
     {platformClient.runtime === 'tauri' && driveInboxItems.length > 0 && <section className="panel watched-folders" aria-labelledby="google-drive-inbox-title"><div className="panel-head"><div><h2 id="google-drive-inbox-title">Google Drive Inbox</h2><p>{localize("同期済みの原本世代を端末内でプレビューします。取引はレビューで承認するまで台帳へ反映しません。")}</p></div><button className="secondary-btn" disabled={driveInboxBusy} onClick={() => void refreshGoogleDriveInbox(true)}>{driveInboxBusy ? localize("更新中…") : localize("Inbox を更新")}</button></div><div className="watched-folder"><div><strong>{localize("接続フォルダーの原本")}</strong><span>{driveInboxItems.length}{localize("件 ・ Google Drive 読み取り専用")}</span></div>{driveInboxItems.filter((item) => item.state !== 'REMOVED').map((item) => {
@@ -2404,6 +2434,10 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
     {platformClient.runtime === 'tauri' && watchedFolders.length > 0 && <section className="panel watched-folders"><div className="panel-head"><div><h2>{localize("同期フォルダー")}</h2><p>{localize("変更履歴と処理状態は端末内データベースに保持され、再起動後も復元されます。")}</p></div><label className="auto-scan-toggle"><input type="checkbox" checked={folderInbox.autoScan} onChange={(event) => folderInbox.setAutoScan(event.target.checked)} /><span>{localize("自動プレビュー")}</span></label></div>{watchedFolders.map((folder) => <div className="watched-folder" key={folder.id}><div><strong>{folder.label}</strong><span>{folder.provider === 'ICLOUD' ? 'iCloud Drive' : localize("ローカル同期")} ・ {folder.displayName}</span></div><button className="secondary-btn" disabled={folderBusy === folder.id} onClick={() => void scanWatchedFolder(folder)}>{folderBusy === folder.id ? localize("スキャン中…") : localize("新しいファイルを確認")}</button><button className="text-btn" disabled={folderBusy === folder.id} onClick={() => void removeWatchedFolder(folder)}>{localize("解除")}</button>{folderInbox.items.filter((item) => item.watchedFolderId === folder.id && item.state !== 'REMOVED').map((item) => { const stateLabel = { DISCOVERED: localize("検出済み"), PROCESSING: localize("解析中"), READY: localize("プレビュー完了"), NEEDS_MAPPING: localize("形式の対応付けが必要"), STAGED: localize("取込処理に接続済み"), FAILED: localize("失敗"), IGNORED: localize("無視"), REMOVED: localize("削除済み") }[item.state]; return <div className="watched-file" key={item.id}><FileCheck2 size={15} /><span><strong>{item.fileName}</strong><small>{item.provider === 'ICLOUD' ? 'iCloud Drive' : localize("ローカル同期")} ・ {(item.byteSize / 1024).toFixed(1)} {localize("KB ・ 試行")} {item.attemptCount}</small></span><b className={item.state === 'READY' || item.state === 'STAGED' ? 'ready' : 'review'}>{stateLabel}</b><span className="folder-inbox-actions">{(item.state === 'FAILED' || item.state === 'IGNORED') && <button className="mini-btn" onClick={() => void folderInbox.retry(item.id)}>{localize("再試行")}</button>}{['DISCOVERED', 'READY', 'NEEDS_MAPPING', 'FAILED'].includes(item.state) && <button className="text-btn" onClick={() => void folderInbox.ignore(item.id)}>{localize("無視")}</button>}</span>{item.lastErrorCode && <small className="folder-inbox-error">{item.lastErrorCode}</small>}</div> })}</div>)}</section>}
     </div>
     <div className="import-production-master-detail" hidden={importView !== 'LOCAL'}>
+    {simple && <SimpleImport total={previews.length} groups={importGroups} reading={unread.length} ready={previews.filter(canStageAll).length} waiting={Object.keys(staged).length}
+      problems={previews.filter((item) => item.status === 'error').map((item) => ({ id: item.id, filename: item.filename, message: item.issues.map((issue) => localize(issue.message)).join(' / ') }))}
+      busy={busy || activeRun !== null} onPick={() => inputRef.current?.click()} onDrop={(files) => void processFiles(files)} onChoose={chooseGroupAccount} onStart={() => void stageAllImports()} />}
+    <ImportAdvanced folded={simple} open={needsAdvanced}>
     <section className="panel import-panel">
       {previews.some(reviewSelectionNeedsRemapping) && <p className="import-notice" role="status">{localize("選択内容が利用できなくなりました。新しい対応付けを明示的に選択してください。")}</p>}
       <div className="panel-head"><div><h2>{localize("最近のファイル")}</h2><p>{localize("ローカル、Google Drive、Gmail Inbox のプレビュー")}</p></div></div>
@@ -2453,16 +2487,36 @@ export function ImportPage({ previews, setPreviews, householdId, accounts, membe
       {protectedPdf && (() => { const item = previews.find((preview) => preview.id === protectedPdf.itemId); return item ? <PdfPasswordPrompt filename={item.filename} status={protectedPdf.status} onSubmit={(ephemeralPassword) => extractDocument(item, ephemeralPassword, protectedPdf.operation)} onCancel={() => setProtectedPdf(null)} /> : null })()}
       {rescuePreviewId && householdId && (() => { const item = previews.find((preview) => preview.id === rescuePreviewId); return item?.fileBytes ? <CustomParserRescueDialog householdId={householdId} filename={item.filename} bytes={item.fileBytes} accounts={reviewAccountOptionsFor(item)} returnFocus={rescueTriggerRef.current} onCancel={() => setRescuePreviewId(null)} onSaved={(profile, accountId) => { setParserProfiles((current) => [...current.filter((candidate) => candidate.id !== profile.id), profile]); setSelectedParserProfiles((current) => ({ ...current, [item.id]: profile.id })); setSelectedParserProfileVersions((current) => ({ ...current, [item.id]: profile.version })); applyCustomParserProfile(item, profile, accountId); setRescuePreviewId(null) }} /> : null })()}
     </section>
+    </ImportAdvanced>
     <div className="import-production-review-column">
     {notice && <div className="import-notice" role="status">{notice}</div>}
     {Object.keys(staged).map((previewId) => { const source = previews.find((item) => item.id === previewId); return source && hasRakutenStatementMismatch(source) ? <div className="import-notice" role="status" key={`statement-mismatch:${previewId}`}>{localize("請求額と明細合計に差があります。原本PDFは保持したまま、返金行は「返金」、調整行は「調整」に変更し、仕訳を確認してから承認してください。")}</div> : null })}
     {Object.keys(reviewHandles).length > 1 && <ImportBatchToolbar handles={Object.values(reviewHandles)} busy={batchPosting || activeRun !== null} onPostReady={() => void commitReadyRuns()} />}
     {householdId && Object.entries(staged).map(([previewId, stagedImport]) => <DuplicateReviewGate key={`duplicate:${stagedImport.summary.runId}`} preview={stagedImport} onResolution={(candidateId, resolution) => setDuplicateResolution(previewId, candidateId, resolution)} />)}
     {householdId && Object.entries(staged).map(([previewId, stagedImport]) => <ImportReviewSection key={stagedImport.summary.runId} stagedImport={stagedImport} accounts={accounts} householdId={householdId} busy={batchPosting || activeRun === stagedImport.summary.runId} foldable={foldReviews} onHandle={registerReviewHandle} isReceipt={receiptStagedIds.has(previewId) || recoveredReceiptRunIds.has(stagedImport.summary.runId)} recovered={previewId.startsWith('recovered:')} sourceCompletionBlocked={sourceResumeRequiredRunIds.has(stagedImport.summary.runId)} bindingValid={stagedReviewBindingValid(previewId, stagedImport)} onRollback={() => void rollbackRun(previewId, stagedImport.summary.runId)} onCommit={(decisions) => void commitRun(previewId, stagedImport, decisions)} onReceiptLinked={() => refreshAfterReceiptLink(previewId, stagedImport.summary.runId)} />)}
-    {Object.keys(staged).length === 0 && <section className="panel import-review-placeholder"><FileCheck2 size={24} /><strong>{localize("レビューするファイルを選択")}</strong><span>{localize("左のファイルで「取込開始」を選ぶと、候補・重複・原本をここで確認できます。")}</span></section>}
+    {!simple && Object.keys(staged).length === 0 && <section className="panel import-review-placeholder"><FileCheck2 size={24} /><strong>{localize("レビューするファイルを選択")}</strong><span>{localize("左のファイルで「取込開始」を選ぶと、候補・重複・原本をここで確認できます。")}</span></section>}
     </div>
     </div>
-  </>
+  </div>
+}
+
+/** Simple mode folds the full file panel away; it opens by itself when a file needs it. */
+function ImportAdvanced({ folded, open, children }: { folded: boolean; open: boolean; children: React.ReactNode }) {
+  const [chosen, setChosen] = useState(false)
+  if (!folded) return <>{children}</>
+  return <details className="import-advanced" open={open || chosen} onToggle={(event) => setChosen(event.currentTarget.open)}><summary>{localize("ファイルごとの詳しい設定")}</summary>{children}</details>
+}
+
+/** The statement's name as people know it, not the parser's identifier. */
+function statementLabel(adapterId: string): string {
+  if (adapterId.startsWith('paypay-history')) return 'PayPay'
+  if (adapterId.startsWith('paypay-card')) return localize("PayPayカード")
+  if (adapterId.startsWith('rakuten')) return localize("楽天カード")
+  if (adapterId.startsWith('amazon')) return 'Amazon Mastercard'
+  if (adapterId.startsWith('jcb')) return 'JCB'
+  if (adapterId.startsWith('smbc')) return localize("三井住友カード")
+  if (adapterId.startsWith('aeon')) return localize("イオンカード")
+  return localize("銀行の明細")
 }
 
 function CardsPage({ cards, householdId, accounts, revision, onChanged, month }: { cards: readonly CardSettlementDto[]; householdId: string | null; accounts: readonly AccountDto[]; revision: number; onChanged: () => void; month: string }) {
@@ -4138,7 +4192,7 @@ function App() {
         setMember={(id, attributedMemberId) => editTransactions([id], { attributedMemberId })}
         onChanged={ledgerChanged} onAdd={() => setQuickAddOpen(true)} onImport={() => openImportPage()} onTidy={openTidy} onOpenFamily={() => navigateToPage('family')} onOpenDetailed={() => setDetailedLedger(true)} />
       : <TransactionsPage key={`tidy-${tidyRequest}`} tidyRequest={tidyRequest} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} accountGroups={simple ? [] : accountGroups} onAccountGroupChange={selectAccountGroup} attributionScope={effectiveAttributionScope} revision={ledgerRevision} month={selectedMonth} basis={workspaceBasis === 'CASH' ? 'CASH' : 'ACCRUAL'} onBasisChange={setWorkspaceBasis} accounts={accounts} members={householdMembers} onChanged={() => setLedgerRevision((value) => value + 1)} />,
-    import: <ImportPage previews={importPreviews} setPreviews={setImportPreviews} householdId={activeHouseholdId} accounts={accounts} members={householdMembers} summary={importCounts} onChanged={() => setLedgerRevision((value) => value + 1)} folderInbox={{ items: folderInboxItems, counts: folderInboxCounts, autoScan: folderAutoScan, busy: folderInboxBusy, setAutoScan: setFolderAutoScan, refresh: refreshFolderInbox, retry: retryFolderInboxItem, ignore: ignoreFolderInboxItem }} initialView={importInitialView} />,
+    import: <ImportPage previews={importPreviews} setPreviews={setImportPreviews} householdId={activeHouseholdId} accounts={accounts} members={householdMembers} summary={importCounts} onChanged={() => setLedgerRevision((value) => value + 1)} folderInbox={{ items: folderInboxItems, counts: folderInboxCounts, autoScan: folderAutoScan, busy: folderInboxBusy, setAutoScan: setFolderAutoScan, refresh: refreshFolderInbox, retry: retryFolderInboxItem, ignore: ignoreFolderInboxItem }} initialView={importInitialView} simple={simplePages} />,
     capture: <CaptureInboxWorkspace householdId={activeHouseholdId} accounts={accounts} onOpenImport={() => openImportPage()} onChanged={() => setLedgerRevision((value) => value + 1)} onInboxCountChanged={setCapturePendingCount} />,
     cards: <CardsPage cards={liveCards} householdId={activeHouseholdId} accounts={accounts} revision={ledgerRevision} onChanged={() => setLedgerRevision((value) => value + 1)} month={selectedMonth} />,
     investments: <InvestmentsPage householdId={activeHouseholdId} revision={ledgerRevision} openImport={() => openImportPage()} />,
