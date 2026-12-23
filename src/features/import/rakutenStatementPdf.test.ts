@@ -44,6 +44,22 @@ describe('parseRakutenStatementPdf', () => {
     })
   })
 
+  it('reads which instalment a line is from the line printed above it', () => {
+    const result = parseRakutenStatementPdf(extracted([
+      ...header,
+      '分割\t2\t回払い\t(1\t回目\t)',
+      '2025/08/30\tSHOP A\t本人\t*\t2,000\t0\t2,000\t1,000\t1,000',
+      '１回目\u3000\t25/09\t1,000\t円',
+      '分割\t2\t回払い\t(2\t回目\t)',
+      '2025/07/30\tSHOP B\t本人\t2,000\t0\t2,000\t1,000\t0',
+      '2025/08/31\tSHOP C\t本人\t*\t1\t回払い\t1,000\t0\t1,000\t1,000\t0',
+    ]))
+    expect(result?.parsed.issues).toEqual([])
+    expect(result?.parsed.records[0].transactions.map((item) => [item.merchant, item.paymentMethod, item.billingAmount])).toEqual([
+      ['SHOP A', '分割2回払い(1回目)', 1000], ['SHOP B', '分割2回払い(2回目)', 1000], ['SHOP C', '1回払い', 1000],
+    ])
+  })
+
   it('keeps mismatched statement lines reviewable without treating the source PDF as editable', () => {
     const result = parseRakutenStatementPdf(extracted([
       ...header,
