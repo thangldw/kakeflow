@@ -3568,5 +3568,17 @@
   "ファイルごとの詳しい設定": "Thiết lập chi tiết từng file",
   "三井住友カード": "Thẻ SMBC",
   "銀行の明細": "Sao kê ngân hàng",
-  "くわしく": "Chi tiết"
+  "くわしく": "Chi tiết",
+  "毎月の固定費（直近3か月の平均）": "Chi phí cố định mỗi tháng (TB 3 tháng)",
+  "1年にすると": "Tính cả năm",
+  "くり返している支払い": "Khoản chi lặp lại",
+  "まだ見つかりません。記録が数か月たまると表示されます。": "Chưa thấy. Sẽ hiện khi có vài tháng ghi chép.",
+  "値上がり": "Tăng giá",
+  "くわしい分析を見る": "Xem phân tích chi tiết",
+  "家族でつかう": "Dùng cùng gia đình",
+  "家族を追加すると、支払いごとに「だれのお金か」を選べます。": "Thêm người nhà để chọn mỗi khoản chi là của ai.",
+  "名前を変える": "Đổi tên",
+  "新しい名前": "Tên mới",
+  "家族の名前": "Tên người nhà",
+  "端末間の共有など、くわしい設定": "Chia sẻ giữa các máy và thiết lập khác"
 }

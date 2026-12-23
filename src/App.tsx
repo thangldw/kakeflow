@@ -181,6 +181,8 @@ import { changeTransactions } from './features/transactions/ledgerEdits'
 import { FamilyCard } from './features/simple/pages/FamilyCard'
 import { SimpleBudget } from './features/simple/pages/SimpleBudget'
 import { SimpleReviewControls } from './features/simple/pages/SimpleReviewControls'
+import { SimpleFamily } from './features/simple/pages/SimpleFamily'
+import { SimpleFixed } from './features/simple/pages/SimpleFixed'
 import { SimpleImport } from './features/simple/pages/SimpleImport'
 import { SimpleLedger } from './features/simple/pages/SimpleLedger'
 import { SimpleSavings } from './features/simple/pages/SimpleSavings'
@@ -4182,6 +4184,8 @@ function App() {
   const editTransactions = async (ids: readonly string[], change: Parameters<typeof changeTransactions>[3]) => activeHouseholdId ? changeTransactions(platformClient, activeHouseholdId, ids, change) : { updated: 0, skipped: ids.length }
   // The browser preview has no ledger, so it keeps showing the demo pages.
   const simplePages = simple && platformClient.runtime === 'tauri' && activeHouseholdId !== null
+  const loadFixedCosts = useCallback(() => queryFixedCostReview(tauriInvoke, { householdId: activeHouseholdId ?? '', accountGroupId: null, attributionScope: ALL_ATTRIBUTION_SCOPE, asOf: periodFromMonth(selectedMonth).toDate }), [activeHouseholdId, selectedMonth])
+  const reloadMembers = async () => { if (activeHouseholdId) setHouseholdMembers(await platformClient.listHouseholdMembers(activeHouseholdId)) }
   const displayedHouseholdName = activeHousehold?.name ?? (platformClient.runtime === 'web' ? localize("田中家") : localize("家計"))
   const pageContent = {
     overview: simple
@@ -4204,9 +4208,13 @@ function App() {
         ? <SimpleSavings householdId={activeHouseholdId} revision={ledgerRevision} client={platformClient} onChanged={ledgerChanged} />
         : <SimpleBudget householdId={activeHouseholdId} month={selectedMonth} revision={ledgerRevision} accounts={accounts} client={platformClient} onChanged={ledgerChanged} />
       : <BudgetsPage householdId={activeHouseholdId} accounts={accounts} month={selectedMonth} revision={ledgerRevision} onChanged={() => setLedgerRevision((value) => value + 1)} focusGoalsRequest={savingsActive ? goalsFocusRequest : 0} />,
-    recurring: <RecurringPage householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} attributionScope={effectiveAttributionScope} month={selectedMonth} revision={ledgerRevision} openTransactions={() => setPage('transactions')} />,
+    recurring: simplePages && !detailedLedger
+      ? <SimpleFixed load={loadFixedCosts} revision={ledgerRevision} onOpenDetailed={() => setDetailedLedger(true)} />
+      : <RecurringPage householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} attributionScope={effectiveAttributionScope} month={selectedMonth} revision={ledgerRevision} openTransactions={() => setPage('transactions')} />,
     rules: <RulesPage householdId={activeHouseholdId} accounts={accounts} />,
-    family: <FamilyPage householdId={activeHouseholdId} members={householdMembers} accounts={accounts} onMembersChanged={async () => { if (activeHouseholdId) { const next = await platformClient.listHouseholdMembers(activeHouseholdId); setHouseholdMembers(next); if (activeAttributionScope.kind === 'MEMBER' && !next.some((member) => member.id === activeAttributionScope.memberId)) selectAttributionScope(ALL_ATTRIBUTION_SCOPE) } }} />,
+    family: simplePages && !detailedLedger
+      ? <SimpleFamily householdId={activeHouseholdId} members={householdMembers} client={platformClient} onChanged={reloadMembers} onOpenDetailed={() => setDetailedLedger(true)} />
+      : <FamilyPage householdId={activeHouseholdId} members={householdMembers} accounts={accounts} onMembersChanged={async () => { if (activeHouseholdId) { const next = await platformClient.listHouseholdMembers(activeHouseholdId); setHouseholdMembers(next); if (activeAttributionScope.kind === 'MEMBER' && !next.some((member) => member.id === activeAttributionScope.memberId)) selectAttributionScope(ALL_ATTRIBUTION_SCOPE) } }} />,
     audit: <AuditReadinessPage counts={importCounts} onOpenImport={() => openImportPage()} onOpenTransactions={() => setPage('transactions')} />,
     settings: <><SettingsPage householdId={activeHouseholdId} accounts={accounts} members={householdMembers} preferences={dashboardPreferences} onPreferencesChanged={updateDashboardPreferences} onAccountsChanged={async () => { if (activeHouseholdId) setAccounts(await platformClient.listAccounts(activeHouseholdId)) }} uiMode={uiMode} onUiModeChange={changeUiMode} /><SettingsConnectorControl householdId={activeHouseholdId} onConfigure={openConnectorConfiguration} /><AppUpdatePanel enabled={platformClient.runtime === 'tauri'} /><SettingsDisclosure title={localize("コネクタ")} description={localize("Drive、Gmail、iCloud、モバイル・デスクトップリレー")}><IcloudDriveInboxSettingsPanel householdId={activeHouseholdId} /><GoogleDriveSettingsPanel householdId={activeHouseholdId} /><GmailSettingsPanel householdId={activeHouseholdId} /><SyncSettingsPanels householdId={activeHouseholdId} members={householdMembers} /></SettingsDisclosure><SettingsDisclosure title={localize("口座グループ・出力")} description={localize("保存済みスコープと台帳エクスポートを管理")}><AccountGroupsExportPanel householdId={activeHouseholdId} accounts={accounts} month={selectedMonth} groups={accountGroups} selectedAccountGroupId={activeAccountGroupId} attributionScope={activeAttributionScope} onGroupsChanged={replaceAccountGroups} /></SettingsDisclosure>{platformClient.runtime === 'tauri' && <SettingsDisclosure title={localize("パーサープロファイル")} description={localize("未対応CSVの区切り・文字コード・列対応を管理")}><DelimitedParserProfilesPanel householdId={activeHouseholdId} /></SettingsDisclosure>}</>,
     // Simple mode's More page; Full mode never links here, so it simply renders the same list.

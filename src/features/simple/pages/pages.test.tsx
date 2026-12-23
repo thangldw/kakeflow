@@ -3,6 +3,8 @@ import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { AccountDto, HouseholdMemberDto, SavingsGoalDto, TransactionRowDto } from '../../../platform/types'
 import { FamilyCard } from './FamilyCard'
+import { SimpleFamily } from './SimpleFamily'
+import { SimpleFixed } from './SimpleFixed'
 import { SimpleBudget } from './SimpleBudget'
 import { SimpleLedger } from './SimpleLedger'
 import { SimpleReviewControls } from './SimpleReviewControls'
@@ -131,5 +133,31 @@ describe('SimpleReviewControls', () => {
   it('asks no category for a movement between own accounts', () => {
     render(<SimpleReviewControls decision={{ entries: [{ id: 'd', accountId: 'bank' }] } as never} accounts={accounts} name="x" detailed onDecision={vi.fn()} onToggle={vi.fn()} />)
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+})
+
+describe('SimpleFamily', () => {
+  it('adds a person by name and renames one, keeping their other details', async () => {
+    const client = { createHouseholdMember: vi.fn().mockResolvedValue({}), updateHouseholdMember: vi.fn().mockResolvedValue({}) }
+    const onChanged = vi.fn().mockResolvedValue(undefined)
+    render(<SimpleFamily householdId="h" members={[{ ...member('m', 'Primary member'), relationshipLabel: '母', sortOrder: 0 }]} client={client as never} onChanged={onChanged} onOpenDetailed={vi.fn()} />)
+    fireEvent.change(screen.getByRole('textbox', { name: '家族の名前' }), { target: { value: ' はな ' } })
+    fireEvent.click(screen.getByRole('button', { name: '追加する' }))
+    await waitFor(() => expect(client.createHouseholdMember).toHaveBeenCalledWith(expect.objectContaining({ householdId: 'h', displayName: 'はな' })))
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: /わたし/ }))
+    fireEvent.change(screen.getByRole('textbox', { name: '新しい名前' }), { target: { value: 'けん' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(client.updateHouseholdMember).toHaveBeenCalledWith({ householdId: 'h', memberId: 'm', displayName: 'けん', relationshipLabel: '母', sortOrder: 0 }))
+  })
+})
+
+describe('SimpleFixed', () => {
+  it('shows the monthly total and flags a payee that became more expensive', async () => {
+    const payee = { normalizedPayee: 'net', displayPayee: 'ネット回線', expenseCategoryNames: ['通信費'], cadence: 'MONTHLY', typicalAmountJpy: 3000, latestAmountJpy: 3500, occurrenceCount: 6 }
+    render(<SimpleFixed revision={0} onOpenDetailed={vi.fn()} load={vi.fn().mockResolvedValue({ totals: { recentThreeAverageJpy: 12_000, annualizedJpy: 144_000 }, segments: [{ topPayees: [payee] }] })} />)
+    expect(await screen.findByText('¥12,000')).toBeInTheDocument()
+    expect(screen.getByText('ネット回線')).toBeInTheDocument()
+    expect(screen.getByText(/値上がり/)).toHaveTextContent('+¥500')
   })
 })
