@@ -3492,5 +3492,8 @@
   "提案できる支出がまだありません。": "There is no spending to base a suggestion on yet.",
   "予算を提案できませんでした。": "Could not prepare budget suggestions.",
   "提案した予算を保存しました。": "The suggested budgets were saved.",
-  "この内容で予算を設定": "Set budgets as suggested"
+  "この内容で予算を設定": "Set budgets as suggested",
+  "取り込みと記録": "Import and capture",
+  "お金の管理": "Managing money",
+  "家族と設定": "Family and settings"
 }
