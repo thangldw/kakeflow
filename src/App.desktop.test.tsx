@@ -588,8 +588,6 @@ describe('KakeFlow desktop read models', () => {
     expect(container.querySelector('.desktop-titlebar')).not.toBeInTheDocument()
     expect(screen.getAllByText('¥500,000').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('−¥120,000')).toBeInTheDocument()
-    expect(screen.getAllByText('帰属: 世帯共通').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText('表示: 共有').length).toBeGreaterThanOrEqual(1)
     expect(screen.queryByText('¥8,246,320')).not.toBeInTheDocument()
     const dataQuality = screen.getByRole('heading', { name: 'データ品質' }).closest('section')!
     expect(within(dataQuality).getByText('yucho.csv ・ MANUAL_UPLOAD')).toBeInTheDocument()

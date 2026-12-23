@@ -105,3 +105,98 @@ html[data-theme='dark'] .app-shell .secondary-btn { border-color: var(--hairline
 .app-shell .settings-disclosure > summary strong { font-size: 15px; }
 .app-shell .settings-disclosure > summary small { font-size: 13px; }
 .app-shell .settings-disclosure-content { gap: 16px; padding: 20px; }
+
+/* Full mode home: four plain figures, what to do, then two columns of cards */
+html body .app-shell .kpi-grid { gap: 14px; margin-bottom: 16px; }
+html body .app-shell .kpi-grid > .kpi-card:nth-child(n) { min-height: 0; padding: 18px 20px; border: 1px solid var(--hairline); background: var(--surface); }
+.app-shell .kpi-grid > .kpi-card .kpi-head { display: flex; align-items: center; gap: 10px; color: var(--text2); font-size: 13px; font-weight: 600; }
+.app-shell .kpi-grid > .kpi-card .kpi-head > span { min-width: 0; font-size: 13px; line-height: 1.35; }
+html body .app-shell .kpi-grid > .kpi-card .kpi-icon { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #5a6072 !important; color: #fff; }
+.app-shell .kpi-grid > .kpi-card .kpi-icon:has(.lucide-arrow-down-left) { background: #2e7d46 !important; }
+.app-shell .kpi-grid > .kpi-card .kpi-icon:has(.lucide-arrow-up-right) { background: #b04a4a !important; }
+.app-shell .kpi-grid > .kpi-card .kpi-icon:has(.lucide-trending-up) { background: #3f57d1 !important; }
+.app-shell .kpi-grid > .kpi-card .kpi-icon:has(.lucide-circle-dollar-sign) { background: #8f6512 !important; }
+html body .app-shell .kpi-grid > .kpi-card > strong { margin: 14px 0 4px; color: var(--text); font: 700 26px/1.2 var(--font-ui); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.app-shell .kpi-grid > .kpi-card .kpi-meta { min-height: 0; color: var(--text2); font-size: 12px; }
+
+html body .app-shell .dashboard-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 16px; }
+.app-shell .overview .panel { padding: 20px 22px; }
+.app-shell .overview .panel-head { align-items: center; margin-bottom: 14px; }
+.app-shell .overview .panel-head h2 { font-size: 16px; }
+.app-shell .overview .panel-head p { font-size: 12.5px; }
+.app-shell .overview .panel-head .text-btn { flex: none; white-space: nowrap; }
+.app-shell :is(.trend-panel, .recent-panel) { min-height: 0; }
+.app-shell .chart-bars { height: 274px; }
+.app-shell .bar-month small { font-family: var(--font-ui); font-size: 12px; }
+.app-shell .bar-pair span { width: min(20px, 34%); min-height: 0; border-radius: 6px 6px 0 0; }
+.app-shell .bar-expense, .app-shell .chart-legend .expense::before { background: #3f57d1; }
+html[data-theme='dark'] .app-shell .bar-expense { background: #7f90ea; }
+
+.app-shell .category-bars { gap: 14px; }
+.app-shell .category-bars button { grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: center; }
+html body .app-shell .category-bars button > .cat-icon { display: inline-grid; place-content: center; grid-row: 1 / span 2; width: 34px; height: 34px; border-radius: 10px; }
+.app-shell .category-bars button > .cat-icon svg { width: 18px; height: 18px; }
+.app-shell .category-bars button > span:not(.cat-icon) { font-size: 14px; }
+.app-shell .category-bars strong { font: 600 14px/1.3 var(--font-ui); font-variant-numeric: tabular-nums; }
+.app-shell .category-bars button > i { height: 6px; background: var(--surface2); }
+.app-shell .category-bars button > i > b { background: var(--brand); }
+
+.home-rows { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.home-rows li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.home-rows li > span:not(.cat-icon) { display: grid; gap: 2px; min-width: 0; }
+.home-rows strong { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.home-rows small { color: var(--text2); font-size: 12px; }
+.home-rows b { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Things to do: one calm line each, the whole line opens the page */
+.app-shell .home-action-center { margin-bottom: 16px; }
+.app-shell .home-action-center .home-action-context { display: none; }
+.app-shell .home-action-center .action-center { padding: 18px 10px 10px; border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-soft); }
+.app-shell .home-action-center .action-center > header { margin: 0 12px 6px; }
+.app-shell .home-action-center .action-center > header h2 { font-size: 16px; }
+.app-shell .home-action-center .action-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+html body .app-shell .home-action-center .action-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; }
+html body .app-shell .home-action-center .action-item:hover { background: var(--surface2); }
+.app-shell .home-action-center .action-item .action-badges { display: none; }
+.app-shell .home-action-center .action-copy { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.app-shell .home-action-center .action-copy h3 { position: relative; margin: 0; padding-left: 20px; font-size: 14px; font-weight: 600; }
+.app-shell .home-action-center .action-copy h3::before { position: absolute; top: 50%; left: 2px; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--warn); content: ''; }
+.app-shell .home-action-center .action-item--critical h3::before { background: var(--err); }
+.app-shell .home-action-center .action-meta { display: flex; flex: none; gap: 14px; margin: 0; color: var(--text2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.app-shell .home-action-center .action-meta b { color: var(--text); }
+html body .app-shell .home-action-center .action-item > button::before { position: absolute; inset: 0; content: ''; }
+.app-shell .home-action-all { margin: 8px 0 0 auto; color: var(--primary); font-size: 13px; }
+
+.home-currency { margin-top: 16px; }
+.home-currency > summary { width: max-content; min-height: 32px; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; }
+
+/* Every control on a Full-mode page has the same height and shape; WebKit draws bare selects as thin native pop-ups. */
+.app-shell:not(.app-shell--simple) .workspace-content select {
+  min-height: 38px; padding: 0 34px 0 12px; border: 1px solid var(--hairline); border-radius: var(--r-ctl); appearance: none; color: var(--text); font-size: 14px;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23808594' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E") no-repeat right 12px center;
+}
+.app-shell:not(.app-shell--simple) .workspace-content :is(input[type='text'], input[type='number'], input[type='password'], input[type='date'], input:not([type])) { min-height: 38px; border-radius: var(--r-ctl); font-size: 14px; }
+.app-shell .workspace-content :is(.primary-btn, .secondary-btn) { width: auto; max-width: 100%; white-space: nowrap; }
+.app-shell .report-segmented button { white-space: nowrap; }
+.app-shell .workspace-content :is(.search, .table-search, .ledger-search) input { min-height: 0; border: 0; background: none; }
+.app-shell { --font-mono: var(--font-ui); }
+.app-shell :is(pre, code) { font-family: 'SFMono-Regular', Menlo, monospace; }
+.app-shell :is(.tx-date, .tx-amount, .table-summary strong) { font-size: 13px; }
+.app-shell .transaction-ledger-row .tx-amount.amount-expense { color: var(--text); }
+.app-shell .tx-description strong { font-size: 14px; }
+.app-shell .tx-account { font-size: 12px; }
+
+/* Calendar: quiet entries, so the day total is what stands out */
+.app-shell .calendar-event { border: 0; border-radius: 8px; background: var(--surface2); color: var(--text); }
+.app-shell .calendar-event > span { display: none; }
+.app-shell .calendar-event > :is(strong, em) { font-size: 11px; }
+.app-shell .calendar-event--cash_inflow { background: var(--ok-bg); }
+.app-shell .calendar-event:is(.calendar-event--card_payment, .calendar-event--card_payment_due, .calendar-event--card_closing) { background: var(--info-bg); }
+.app-shell .calendar-day { border-color: var(--hairline); background: var(--surface); }
+.app-shell .calendar-day--empty { border-color: transparent; background: none; }
+.app-shell .calendar-day--no-spend { background: var(--ok-bg); }
+.app-shell .calendar-day-totals .calendar-expense { color: var(--text); }
+
+.import-handoff { margin: 0 0 16px; }
+.import-handoff > summary { width: max-content; min-height: 32px; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; }
+.app-shell .report-view-head h2::first-letter { text-transform: uppercase; }

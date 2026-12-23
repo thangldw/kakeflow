@@ -56,7 +56,7 @@ const copy = {
     turnOn: 'Bật',
     field: 'Cụm mật khẩu của kho dữ liệu',
     next: 'Tiếp tục',
-    cancel: 'Hủy bỏ',
+    cancel: 'Hủy',
     confirm: 'Xác nhận bằng vân tay, khuôn mặt hoặc mã PIN',
     wrong: 'Cụm mật khẩu không đúng.',
     short: 'Hãy dùng cụm mật khẩu dài ít nhất 12 ký tự',

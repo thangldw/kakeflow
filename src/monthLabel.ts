@@ -7,9 +7,10 @@ export function formatMonthLabel(month: string, localeCode: string): string {
 }
 
 /**
- * A "YYYY-MM-DD" calendar date in the medium style of the app locale: "Jun 30, 2027", "30 thg 6, 2027", "2027/06/30".
+ * A "YYYY-MM-DD" calendar date in the medium style of the app locale: "Jun 30, 2027", "30/6/2027", "2027/06/30".
  * The date is read and written in UTC, so no local time zone can move it to another day.
  */
 export function formatDateLabel(date: string, localeCode: string): string {
-  return new Intl.DateTimeFormat(localeCode, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+  const style = localeCode.startsWith('vi') ? { day: 'numeric', month: 'numeric', year: 'numeric' } as const : { dateStyle: 'medium' } as const
+  return new Intl.DateTimeFormat(localeCode, { ...style, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 }
