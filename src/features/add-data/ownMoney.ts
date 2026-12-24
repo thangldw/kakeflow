@@ -1,12 +1,16 @@
 import { localize } from '../../i18n'
 import type { AccountDto, StartImportDto } from '../../platform/types'
-import { mentionsRakutenBank, mentionsSecurities, ownAccountFor, ownBankFor } from '../import/bankMovements'
+import { mentionsRakutenBank, mentionsSecurities, ownAccountFor, ownBankFor, rakutenBroker } from '../import/bankMovements'
 
 type Candidate = StartImportDto['candidates'][number]
 /** Transfers this large to one person are worth a question even when nothing came back. */
 const LARGE_JPY = 300_000
 
-export interface OwnMoneyQuestion { readonly name: string; readonly outJpy: number; readonly inJpy: number }
+export interface OwnMoneyQuestion {
+  /** The line names Rakuten Bank, which may only have passed the money on to Rakuten Securities. */
+  readonly maybeBroker?: true
+  readonly name: string; readonly outJpy: number; readonly inJpy: number
+}
 
 /** What the answer "not mine" is remembered under; an account made for "mine" is remembered there too, so no other bank's file is put into it. */
 export const ownMoneyKey = (name: string) => `own:${name}`
@@ -33,6 +37,13 @@ export function ownMoneyQuestion(candidates: readonly Candidate[], accounts: rea
   const [first] = [...groups.values()]
     .filter((group) => group.sure || (group.outJpy > 0 && group.inJpy > 0) || group.outJpy >= LARGE_JPY)
     .sort((left, right) => right.outJpy + right.inJpy - left.outJpy - left.inJpy)
-  return first ? { name: first.name, outJpy: first.outJpy, inJpy: first.inJpy } : null
+  return first ? { name: first.name, outJpy: first.outJpy, inJpy: first.inJpy, ...first.sure ? { maybeBroker: true as const } : {} } : null
+}
+
+/** Money that went through Rakuten Bank to the securities account is a transfer. The ledger refuses a transfer that counts. */
+export function markBrokerMoney(candidates: readonly Candidate[], accounts: readonly AccountDto[], answers: Readonly<Record<string, string>>): readonly Candidate[] {
+  const broker = rakutenBroker(accounts)
+  if (!broker || answers[ownMoneyKey(localize("楽天銀行"))] !== broker.id) return candidates
+  return candidates.map((item) => mentionsRakutenBank(item.merchantRaw ?? '') ? { ...item, suggestedTransactionType: 'TRANSFER' as const, calculationTarget: false } : item)
 }
 

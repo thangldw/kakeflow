@@ -109,11 +109,26 @@ describe('files of a bank and of a securities company', () => {
     const remembered: Record<string, string> = {}
     const run = async (more: Partial<AddFileContext> = {}) => addFile(await file(text, 'bank.csv'), { ...ctx, remembered: { ...remembered }, remember: (key, id) => { remembered[key] = id }, ...more })
     expect(await run()).toEqual({ kind: 'ASK_OWN_MONEY', name: 'テスト ハナコ', outJpy: 200000, inJpy: 50000 })
-    expect(await run({ ownMoney: { name: 'テスト ハナコ', own: true } })).toEqual({ kind: 'ASK_OWN_MONEY', name: '楽天銀行', outJpy: 100000, inJpy: 0 })
+    expect(await run({ ownMoney: { name: 'テスト ハナコ', own: true } })).toEqual({ kind: 'ASK_OWN_MONEY', name: '楽天銀行', outJpy: 100000, inJpy: 0, maybeBroker: true })
     expect(ctx.client.startImport).not.toHaveBeenCalled()
     expect(await run({ ownMoney: { name: '楽天銀行', own: false } })).toMatchObject({ kind: 'ADDED', accountId: 'main' })
     expect(await run()).toMatchObject({ kind: 'ADDED', accountId: 'main' })
     expect(ctx.client.createAccount).toHaveBeenCalledTimes(1)
+  })
+  it('takes money sent through Rakuten Bank for a transfer to Rakuten Securities when told so, and asks again when that account is gone', async () => {
+    const text = '日付,摘要,摘要内容,支払い金額,預かり金額,差引残高,メモ,未資金化区分,入払区分\n2026/7/2,PE/IN,ラクテンギンコウカブシキカ,"100,000",,"800,000",,,振替支払い\n2026/7/3,振込1,ラクテンギンコウ,,"50,000","850,000",,,振替入金'
+    const own = [account('main', '三菱UFJ銀行', 'ASSET', 'BANK'), ...base.slice(1), broker]
+    const ctx = context(own)
+    const remembered: Record<string, string> = {}
+    const run = async (more: Partial<AddFileContext> = {}) => addFile(await file(text, 'bank.csv'), { ...ctx, remembered: { ...remembered }, remember: (key, id) => { remembered[key] = id }, ...more })
+    expect(await run()).toMatchObject({ kind: 'ASK_OWN_MONEY', maybeBroker: true })
+    expect(await run({ ownMoney: { name: '楽天銀行', own: 'BROKER' } })).toMatchObject({ kind: 'ADDED' })
+    expect(ctx.client.createAccount).not.toHaveBeenCalled()
+    const lines = vi.mocked(ctx.client.startImport).mock.calls[0][0].candidates
+    expect(lines.map((item) => [item.suggestedTransactionType, item.calculationTarget])).toEqual([['TRANSFER', false], ['TRANSFER', false]])
+    expect(lines.map((item) => suggestedPosting({ ...item, duplicateMatch: null } as never, own, 'h').entries.map((entry) => entry.accountId))).toEqual([['broker', 'main'], ['main', 'broker']])
+    remembered['own:楽天銀行'] = 'archived'
+    expect(await run()).toMatchObject({ kind: 'ASK_OWN_MONEY' })
   })
   it('keeps trades with the investments and opens the account by itself', async () => {
     const ctx = context(base)

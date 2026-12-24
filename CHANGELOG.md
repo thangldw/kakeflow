@@ -7,6 +7,7 @@
 - Add data: when a bank file shows money going to Rakuten Bank or back and forth with one person, KakeFlow asks once whether that is another account of yours; if so it is a transfer, not spending or income.
 - Add data: a bank file with running balances also sets what the account held before its first line, so the account shows the bank's own balance. The entry is outside income and spending, and moves back when an older file is added.
 - Add data: a PayPay Card bill at the bank is no longer counted as spending when the PayPay history already lists those payments (the bill is about what the wallet paid the month before).
+- Add data: lines that name Rakuten Bank can be answered with "Rakuten Securities", which receives deposits through that bank.
 - Overview (desktop): net assets count securities at the value of the latest holdings file instead of the money sent to the broker.
 - Home: the finished month in three lines from Kake-chan; money waiting for a refund (marked in the payment's details), matched by itself when it comes back and flagged after 30 days; and which statements should be ready, with a system notification at most twice a month while the app is open.
 - Settings: one column under Kake-chan, drawn choices for theme and mode, four features as tiles and the five rarely used ones folded away; the bar above no longer shows month, search and import there.

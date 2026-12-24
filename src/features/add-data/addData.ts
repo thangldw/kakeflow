@@ -11,8 +11,8 @@ import { addSecurities, isSecuritiesFile, type SecuritiesClient } from './securi
 import { markWalletCardBills } from './walletCardBills'
 import { withoutKnownTransfers } from './knownTransfers'
 import { settleOpeningBalance, statementBalance, type OpeningBalanceClient } from './openingBalance'
-import { ownMoneyKey, ownMoneyQuestion, type OwnMoneyQuestion } from './ownMoney'
-import { mentionsSecurities } from '../import/bankMovements'
+import { markBrokerMoney, ownMoneyKey, ownMoneyQuestion, type OwnMoneyQuestion } from './ownMoney'
+import { mentionsSecurities, rakutenBroker } from '../import/bankMovements'
 import { isOtherExpenseId } from '../simple/quickAdd'
 
 export type AddDataClient = Pick<PlatformClient, 'listAccounts' | 'createAccount' | 'listClassificationRules' | 'startImport' | 'previewImport' | 'commitImport' | 'rollbackImport' | 'suggestReceiptMatches' | 'confirmReceiptMatch'> & OpeningBalanceClient
@@ -122,7 +122,7 @@ export interface AddFileContext {
   readonly remember: (adapterId: string, accountId: string) => void
   readonly accountId?: string
   readonly password?: string
-  readonly ownMoney?: { readonly name: string; readonly own: boolean }
+  readonly ownMoney?: { readonly name: string; readonly own: boolean | 'BROKER' }
   /** What the user read off a receipt the app could not read. */
   readonly receipt?: ReceiptFacts
 }
@@ -252,12 +252,16 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
       const pick = pickAccount(mapping.request.candidates.some((candidate) => mentionsSecurities(candidate.merchantRaw ?? '') && /楽天|ラクテン/.test((candidate.merchantRaw ?? '').normalize('NFKC'))) ? 'rakuten-securities-trade-history-v2' : 'japanese-brokerage-transactions-v1', accounts, undefined)
       if (pick.kind === 'CREATE') await create(pick)
     }
+    const answers = { ...context.remembered }
     if (accounts.find((account) => account.id === accountId)?.accountSubtype === 'BANK') {
-      const settled = new Set(Object.keys(context.remembered))
+      // An answer that points to an account that is gone is no answer any more.
+      const settled = new Set(Object.keys(answers).filter((item) => answers[item] === 'NO' || accounts.some((account) => account.id === answers[item])))
       if (context.ownMoney) {
         const { name, own } = context.ownMoney
         const there = accounts.find((account) => account.accountSubtype === 'BANK' && account.name === name)
-        context.remember(ownMoneyKey(name), own ? there?.id ?? await create({ kind: 'CREATE', name, accountKind: 'ASSET', accountSubtype: 'BANK' }) : 'NO')
+        answers[ownMoneyKey(name)] = own === 'BROKER' ? rakutenBroker(accounts)?.id ?? await create({ kind: 'CREATE', name: localize("楽天証券"), accountKind: 'ASSET', accountSubtype: 'SECURITIES' })
+          : own ? there?.id ?? await create({ kind: 'CREATE', name, accountKind: 'ASSET', accountSubtype: 'BANK' }) : 'NO'
+        context.remember(ownMoneyKey(name), answers[ownMoneyKey(name)])
         settled.add(ownMoneyKey(name))
       }
       const question = ownMoneyQuestion(mapping.request.candidates, accounts, settled)
@@ -274,7 +278,8 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
       const changed = statement !== null && await settleOpeningBalance(client, householdId, accountId!, statement, accounts).catch(() => false)
       return changed ? { balance: { on: statement.to, amountJpy: statement.closingJpy } } : {}
     }
-    const candidates = withoutKnownTransfers(markWalletCardBills(mapping.request.candidates, accounts, context.history), accounts, householdId, context.history)
+    const marked = markBrokerMoney(markWalletCardBills(mapping.request.candidates, accounts, context.history), accounts, answers)
+    const candidates = withoutKnownTransfers(marked, accounts, householdId, context.history)
     if (candidates.length === 0) return { kind: 'KNOWN', ...await settle() }
 
     const started = await client.startImport({ ...mapping.request, candidates }, source.fileBytes)

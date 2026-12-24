@@ -1,4 +1,4 @@
-import { cardFor, isPayPayCardBill, looksLikeCardBill, ownAccountFor, ownBankFor, payPayWallet } from './bankMovements'
+import { cardFor, isPayPayCardBill, looksLikeCardBill, ownAccountFor, mentionsRakutenBank, ownBankFor, payPayWallet, rakutenBroker } from './bankMovements'
 import { localize } from '../../i18n'
 import type { LocalCategorySuggestion } from '../classification/localCategorySuggestion'
 import type { AccountDto, ClassificationRuleDto, PostingDecisionDto, PreviewCandidateDto } from '../../platform/types'
@@ -21,7 +21,8 @@ export function suggestedPosting(candidate: PreviewCandidateDto, accounts: reado
   let creditAccount: AccountDto | undefined
   if (isTransfer) {
     transactionType = 'TRANSFER'
-    const counterpart = ownAccount ?? (fromBank && isPayPayCardBill(text) ? payPayWallet(accounts) : null) ?? (isWalletTransfer ? accounts.find((account) => account.accountKind === 'ASSET' && account.accountSubtype === 'BANK') : undefined)
+    const counterpart = ownAccount ?? (fromBank && isPayPayCardBill(text) ? payPayWallet(accounts) : null)
+      ?? (fromBank && mentionsRakutenBank(candidate.merchantRaw ?? '') ? rakutenBroker(accounts) : null) ?? (isWalletTransfer ? accounts.find((account) => account.accountKind === 'ASSET' && account.accountSubtype === 'BANK') : undefined)
       ?? accounts.find((account) => account.id !== source.id && (account.accountKind === 'ASSET' || account.accountKind === 'LIABILITY'))
     if (candidate.direction === 'OUT') { debitAccount = counterpart; creditAccount = source }
     else { debitAccount = source; creditAccount = counterpart }

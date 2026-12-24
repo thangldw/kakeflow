@@ -40,6 +40,9 @@ export function ownAccountFor(text: string, accounts: readonly AccountDto[]): Ac
 /** Only the bank's own name, cut short as statements do: with a branch or a person behind it, the money went to somebody. */
 export const mentionsRakutenBank = (payee: string) => /^(?:MHF\))?(?:楽天銀行(?:株式会社)?|ラクテンギンコウ?(?:カブシキ\S*)?)$/.test(plain(payee).trim())
 
+/** Rakuten Securities takes deposits through Rakuten Bank, so its customers see the bank's name too. */
+export const rakutenBroker = (accounts: readonly AccountDto[]) => accounts.find((account) => isAsset(account, 'SECURITIES') && /楽天|rakuten/i.test(account.name)) ?? null
+
 /** Another bank account of the household: Rakuten Bank, or the one opened under the name its owner transfers to. */
 export function ownBankFor(payee: string, accounts: readonly AccountDto[]): AccountDto | null {
   const name = plain(payee).trim()

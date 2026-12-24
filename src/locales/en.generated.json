@@ -3780,5 +3780,6 @@
   "はい、自分の口座": "Yes, it is mine",
   "いいえ、ほかの人": "No, someone else's",
   "開始残高": "Opening balance",
-  "銀行の残高に合わせました": "Balance matched to the bank:"
+  "銀行の残高に合わせました": "Balance matched to the bank:",
+  "楽天証券への入出金": "Deposits to or from Rakuten Securities"
 }
