@@ -1435,16 +1435,7 @@ main { overflow-x: auto; padding: 20px 22px 28px; background: var(--canvas); }
 .bar-expense { background: var(--expense); }
 .primary-btn { color: var(--primary-fg); background: var(--primary); border-color: var(--primary); }
 .primary-btn:hover { filter: brightness(.94); }
-.preferences-panel { margin-bottom: 14px; }
-.preference-row { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 8px 0; border-top: 1px solid var(--hairline); }
-.preference-row > span { display: flex; flex-direction: column; }
-.preference-row small { color: var(--text2); font-size: 10px; }
-.workspace-content:has(> .preferences-panel) { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(320px,.85fr); align-items: start; gap: 12px; }
-.workspace-content:has(> .preferences-panel) > .page-header { grid-column: 1 / -1; }
-.workspace-content:has(> .preferences-panel) > .account-settings { grid-column: 1; grid-row: 2; margin: 0; }
-.workspace-content:has(> .preferences-panel) > .preferences-panel { grid-column: 2; grid-row: 2; margin: 0; }
-.workspace-content:has(> .preferences-panel) > :not(.page-header):not(.account-settings):not(.preferences-panel) { grid-column: 1 / -1; }
-.preferences-panel,.account-settings { border-radius: 8px; }
+.account-settings { border-radius: 8px; }
 .snapshot-selector { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 14px; }
 .snapshot-selector > div { display: flex; flex-direction: column; }
 .snapshot-selector small { color: var(--text2); font-size: 10.5px; }

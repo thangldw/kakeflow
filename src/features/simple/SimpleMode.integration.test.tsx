@@ -391,7 +391,7 @@ describe('Simple mode in the app shell', () => {
     await screen.findByRole('heading', { level: 1, name: '設定' })
     const rows = [...document.querySelectorAll<HTMLDetailsElement>('.workspace-content > details')]
     expect(rows.map((row) => [row.querySelector('summary strong')?.textContent, row.open])).toEqual([['口座・カテゴリー', false], ['バックアップ', false], ['ふだん使わない設定', false]])
-    expect(document.querySelectorAll('.workspace-content > section')).toHaveLength(1)
+    expect(document.querySelectorAll('.workspace-content > section')).toHaveLength(2)
     // Nothing was dropped: the connectors are still inside the last row.
     expect(rows[2].textContent).toContain('コネクタ')
   })

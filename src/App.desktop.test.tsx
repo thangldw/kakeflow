@@ -4071,7 +4071,7 @@ describe('KakeFlow desktop read models', () => {
     fireEvent.click(screen.getByRole('button', { name: '設定' }))
     const rows = [...document.querySelectorAll<HTMLDetailsElement>('.workspace-content > details')]
     expect(rows.map((row) => [row.querySelector('summary strong')?.textContent, row.open])).toEqual([['口座・カテゴリー', false], ['バックアップ', false], ['書類と書き出し', false], ['外部サービスとファイル', false], ['アプリの更新', false]])
-    expect(document.querySelectorAll('.workspace-content > section')).toHaveLength(2)
+    expect(document.querySelectorAll('.workspace-content > section')).toHaveLength(3)
     expect([...document.querySelectorAll<HTMLDetailsElement>('.account-row')].some((row) => row.open)).toBe(false)
 
     const bank = screen.getByLabelText('銀行の口座名')

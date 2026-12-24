@@ -78,7 +78,7 @@ html body .app-shell .primary-btn { border-color: #3f57d1; background: #3f57d1; 
   .app-shell .sidebar--collapsed .household-trigger { display: grid; }
   /* Full mode has more controls: title and actions first, search and scope below */
   html body .app-shell:not(.app-shell--simple) .topbar { flex-basis: auto; flex-wrap: wrap; height: auto; padding: 20px 32px 6px; gap: 12px; }
-  html body .app-shell:not(.app-shell--simple) .topbar-context { flex: 1 1 50%; }
+  html body .app-shell:not(.app-shell--simple) .topbar-context { flex: 1 1 calc(100% - 420px); }
   .app-shell:not(.app-shell--simple) .gemini-quick-actions { order: 1; }
   .app-shell:not(.app-shell--simple) .global-search { order: 2; flex: 1 1 280px; max-width: none; }
   .app-shell:not(.app-shell--simple) .top-actions { order: 3; }

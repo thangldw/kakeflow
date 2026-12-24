@@ -9,6 +9,7 @@ import type {
   WalletEventCandidate,
   WalletEventLegCandidate,
 } from '../../ingestion/types'
+import { bankPayee } from './bankMovements'
 
 const MAX_PAYLOAD_JSON_BYTES = 1_048_576
 const encoder = new TextEncoder()
@@ -207,7 +208,7 @@ async function mapBank(record: BankTransactionCandidate, context: MappingContext
   return [candidate(context, {
     occurredOn: date, postedOn: null, amountJpy: outgoing ?? incoming!, direction: outgoing == null ? 'IN' : 'OUT',
     descriptionRaw: [record.description, record.descriptionDetail].filter(Boolean).join(' ') || null,
-    merchantRaw: record.description || null, externalTransactionId: record.externalTransactionId || null,
+    merchantRaw: bankPayee(record.description, record.descriptionDetail) || null, externalTransactionId: record.externalTransactionId || null,
     evidence: [{ sourceRecordId: evidence.id, role: 'PRIMARY' }],
   })]
 }

@@ -24,10 +24,10 @@ export function monthRange(month: string): { readonly fromDate: string; readonly
 }
 
 /** Every posted row of the household (optionally within some dates), read page by page. */
-export async function loadAllRows(query: (request: TransactionPageRequestDto) => Promise<TransactionPageDto>, householdId: string, range: { readonly fromDate?: string; readonly toDate?: string } = {}): Promise<readonly TransactionRowDto[]> {
+export async function loadAllRows(query: (request: TransactionPageRequestDto) => Promise<TransactionPageDto>, householdId: string, range: { readonly fromDate?: string; readonly toDate?: string } = {}, accountingBasis: TransactionPageRequestDto['accountingBasis'] = 'ACCRUAL'): Promise<readonly TransactionRowDto[]> {
   const rows: TransactionRowDto[] = []
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const result = await query({ householdId, attributionScope: { kind: 'ALL' }, accountingBasis: 'ACCRUAL', ...range, page, pageSize: PAGE_SIZE })
+    const result = await query({ householdId, attributionScope: { kind: 'ALL' }, accountingBasis, ...range, page, pageSize: PAGE_SIZE })
     rows.push(...result.items)
     if (page >= result.totalPages) break
   }

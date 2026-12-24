@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleHelp, Clock3, FileText, FileWarning, Receipt, Smartphone, Undo2, Upload } from 'lucide-react'
+import { CheckCircle2, CircleHelp, Clock3, FileText, FileWarning, Receipt, Smartphone, TrendingUp, Undo2, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { localize, localizeName } from '../../i18n'
 import type { AccountDto, PlatformClient } from '../../platform/types'
@@ -150,8 +150,18 @@ function FileLine({ row, accounts, onUndo, onAnswer, onOpenDetailed }: { readonl
       const parts = [account && localizeName(account.name), `+${outcome.added.toLocaleString('ja-JP')}${localize("件")}`, outcome.alreadyThere > 0 && `${localize("すでにある支払い")} ${outcome.alreadyThere.toLocaleString('ja-JP')}`]
       return line(CheckCircle2, 'green', parts.filter(Boolean).join(' · '), <UndoButton count={outcome.added} name={row.source.filename} onUndo={() => onUndo(outcome.runId)} />)
     }
+    case 'INVESTMENT': {
+      const account = accounts.find((item) => item.id === outcome.accountId)
+      const parts = [account && localizeName(account.name), outcome.trades > 0 ? `+${outcome.trades.toLocaleString('ja-JP')} ${localize("件の売買")}` : `${outcome.holdings.toLocaleString('ja-JP')} ${localize("銘柄")}`, outcome.valueJpy !== null && yen(outcome.valueJpy), outcome.skipped > 0 && `${localize("読み取れなかった行")} ${outcome.skipped.toLocaleString('ja-JP')}`]
+      return line(TrendingUp, 'green', parts.filter(Boolean).join(' · '))
+    }
     case 'KNOWN': return line(CheckCircle2, 'slate', localize("このファイルはもう取り込んであります"))
     case 'ASK_ACCOUNT': return line(CircleHelp, 'mustard', localize("どの口座のファイルですか？"), <span className="add-data-choices">{outcome.options.map((account) => <button key={account.id} type="button" className="secondary-btn" onClick={() => onAnswer({ accountId: account.id })}>{localizeName(account.name)}</button>)}</span>)
+    case 'ASK_OWN_MONEY': return line(CircleHelp, 'mustard', `${outcome.name} · ${localize("これは自分の別の口座ですか？")}`, <span className="add-data-choices">
+      <small>{[outcome.outJpy > 0 && `${localize("出金")} ${yen(outcome.outJpy)}`, outcome.inJpy > 0 && `${localize("入金")} ${yen(outcome.inJpy)}`].filter(Boolean).join(' · ')}</small>
+      <button type="button" className="secondary-btn" onClick={() => onAnswer({ ownMoney: { name: outcome.name, own: true } })}>{localize("はい、自分の口座")}</button>
+      <button type="button" className="secondary-btn" onClick={() => onAnswer({ ownMoney: { name: outcome.name, own: false } })}>{localize("いいえ、ほかの人")}</button>
+    </span>)
     case 'ASK_PASSWORD': return line(CircleHelp, 'mustard', outcome.wrong ? localize("パスワードが違います") : localize("このPDFにはパスワードが必要です"), <form className="add-data-choices" onSubmit={submitPassword}>
       <input type="password" autoComplete="off" aria-label={localize("PDFのパスワード")} value={password} onChange={(event) => setPassword(event.target.value)} />
       <button type="submit" className="secondary-btn" disabled={!password}>{localize("開く")}</button>

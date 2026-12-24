@@ -5,6 +5,7 @@ import { loadRememberedImportAccounts, rememberImportAccount } from '../import/r
 import { loadAllRows } from '../tidy/tidyMerchants'
 import { addFile, type AddDataClient, type AddFileContext, type DocumentReader, type FileOutcome } from './addData'
 import { EMPTY_ADD_DATA, outcomeOf, type AddDataState, type FileRow } from './addDataState'
+import { securitiesPlatform } from './securities'
 import { readablePhoto } from './photo'
 
 export type UseAddDataClient = AddDataClient & Pick<PlatformClient, 'queryTransactions' | 'undoImport' | 'listRecentImports' | 'listWatchedFolders' | 'scanWatchedFolder' | 'readWatchedFile' | 'listWatchedFileInbox' | 'ignoreWatchedFileInboxItem' | 'selectIcloudFolder' | 'selectWatchedFolder'>
@@ -13,7 +14,7 @@ export type UseAddDataClient = AddDataClient & Pick<PlatformClient, 'queryTransa
 export const RECEIPT_FOLDER_LABEL = 'レシート Inbox'
 const FOLDER_INTERVAL_MS = 60_000
 
-type Answer = Pick<AddFileContext, 'accountId' | 'password' | 'receipt'>
+type Answer = Pick<AddFileContext, 'accountId' | 'password' | 'receipt' | 'ownMoney'>
 interface Job extends Answer { readonly id: string; readonly source: ImportPreview }
 
 export interface AddData {
@@ -53,20 +54,24 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
     const outcomes: FileOutcome[] = []
     jobs.forEach((job) => patch(job.id, 'WAITING'))
     const work = queue.current.then(async () => {
-      let history: readonly TransactionRowDto[] = []
-      // Without the past the app still books the file; it only guesses less well.
-      try { history = await loadAllRows(client.queryTransactions, householdId) } catch { /* keep going */ }
+      let history: readonly TransactionRowDto[]
+      // Without the past the app could book a transfer a second time, so it books nothing and offers another try.
+      try {
+        // Card bills only show in the cash view; without them a bank file that overlaps would pay a card twice.
+        const [ledger, cash] = await Promise.all([loadAllRows(client.queryTransactions, householdId), loadAllRows(client.queryTransactions, householdId, {}, 'CASH')])
+        history = [...ledger, ...cash.filter((row) => row.transactionType === 'CARD_PAYMENT')]
+      } catch { jobs.forEach((job) => patch(job.id, { kind: 'FAILED' })); return }
       let changed = false
       for (const { id, source, ...answer } of jobs) {
         patch(id, 'WORKING')
         const outcome = await addFile(source, {
-          householdId, client, pdf, history, ...answer,
+          householdId, client, pdf, securities: securitiesPlatform, history, ...answer,
           remembered: loadRememberedImportAccounts(householdId),
           remember: (adapterId, accountId) => rememberImportAccount(householdId, adapterId, accountId),
         })
         patch(id, outcome)
         outcomes.push(outcome)
-        changed ||= outcome.kind === 'ADDED' || outcome.kind === 'RECEIPT'
+        changed ||= ['ADDED', 'RECEIPT', 'INVESTMENT'].includes(outcome.kind)
       }
       if (changed) onChanged()
       await refreshRecent()
@@ -128,7 +133,7 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
         if (!job) continue
         const [outcome] = await book([job])
         // Done with it for good, unless it still needs an answer: then it comes back after a restart.
-        if (outcome && ['ADDED', 'RECEIPT', 'KNOWN'].includes(outcome.kind)) await client.ignoreWatchedFileInboxItem(householdId, item.id).catch(() => undefined)
+        if (outcome && ['ADDED', 'RECEIPT', 'KNOWN', 'INVESTMENT'].includes(outcome.kind)) await client.ignoreWatchedFileInboxItem(householdId, item.id).catch(() => undefined)
       }
     } catch { /* folder missing or offline: the next round tries again */ }
     finally { collecting.current = false }
@@ -156,7 +161,11 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
     if (folder) setReceiptFolder(folder)
   }, [client, householdId])
 
-  const answer = useCallback((row: FileRow, given: Answer = {}) => { void book([{ id: row.id, source: row.source, ...given }]) }, [book])
+  const answer = useCallback((row: FileRow, given: Answer = {}) => {
+    // Several months of one bank ask the same thing; one answer is enough.
+    const same = state.rows.filter((other) => other.id !== row.id && other.householdId === row.householdId && given.ownMoney && outcomeOf(other)?.kind === 'ASK_OWN_MONEY' && (outcomeOf(other) as { name?: string }).name === given.ownMoney.name)
+    void book([row, ...same].map(({ id, source }) => ({ id, source, ...given })))
+  }, [book, state.rows])
   const settle = useCallback((key: string) => setState((current) => ({ ...current, settled: [...current.settled, key] })), [])
   const rows = useMemo(() => state.rows.filter((row) => row.householdId === householdId), [householdId, state.rows])
   return { state, rows, reading, recent, receiptFolder, take, answer, settle, undo, refreshRecent, chooseReceiptFolder }

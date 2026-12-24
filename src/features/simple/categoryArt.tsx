@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 /** Little things with a face, one per category, in the flat style of the app's cat. Drawn on a 40 × 40 pastel tile. */
 const INK = '#33264a'
 
-function face(y: number) {
+export function face(y: number) {
   const x = 20
   return <>
     <circle cx={x - 4.2} cy={y} r="1.5" fill={INK} /><circle cx={x + 4.2} cy={y} r="1.5" fill={INK} />

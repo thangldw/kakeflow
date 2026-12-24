@@ -18,6 +18,8 @@ export { aeonCardAdapter } from './adapters/aeonCard'
 export { payPayCardAdapter } from './adapters/paypayCard'
 export { securitiesAssetSnapshotAdapter } from './adapters/securitiesAssetSnapshot'
 export { sbiSecuritiesTradeHistoryAdapter } from './adapters/sbiSecuritiesTradeHistory'
+export { commonBankStatementAdapter } from './adapters/commonBankStatement'
+export { rakutenSecuritiesTradeHistoryAdapter } from './adapters/rakutenSecuritiesTradeHistory'
 export { rakutenSecuritiesDomesticTradeHistoryAdapter } from './adapters/rakutenSecuritiesDomesticTradeHistory'
 export { monexUsStockTradeHistoryAdapter } from './adapters/monexUsStockTradeHistory'
 export { japaneseBrokerageTransactionsAdapter } from './adapters/japaneseBrokerageTransactions'
@@ -28,6 +30,8 @@ export { qifBankAdapter } from './adapters/qif'
 export * from './adapters/customDelimited'
 
 import { amazonMastercardAdapter } from './adapters/amazonMastercard'
+import { commonBankStatementAdapter } from './adapters/commonBankStatement'
+import { rakutenSecuritiesTradeHistoryAdapter } from './adapters/rakutenSecuritiesTradeHistory'
 import { japaneseBankAdapter } from './adapters/japaneseBank'
 import { mizuhoBusinessWebAdapter } from './adapters/mizuhoBusinessWeb'
 import { resonaWebMeisaiPlusAdapter } from './adapters/resonaWebMeisaiPlus'
@@ -61,6 +65,7 @@ export const importAdapters = [
   yuchoDirectAdapter,
   personalJapaneseBankAdapter,
   japaneseBankAdapter,
+  commonBankStatementAdapter,
   payPayHistoryV2Adapter,
   payPayAdapter,
   amazonMastercardAdapter,
@@ -71,6 +76,7 @@ export const importAdapters = [
   payPayCardAdapter,
   securitiesAssetSnapshotAdapter,
   sbiSecuritiesTradeHistoryAdapter,
+  rakutenSecuritiesTradeHistoryAdapter,
   rakutenSecuritiesDomesticTradeHistoryAdapter,
   monexUsStockTradeHistoryAdapter,
   japaneseBrokerageTransactionsAdapter,

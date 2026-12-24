@@ -71,10 +71,10 @@ describe('strict provider-neutral personal Japanese bank adapter', () => {
     const malformed = personalJapaneseBankAdapter.parse({ text: [
       header,
       '2026/07/01,給与,,,300000,300000,,,入',
+      '2026/07/01,給与,,,300000,300000,,,入',
       '2026/07/02,カード,,50000,,999999,,,出',
       '2026/02/30,不正,1,2,3,not-a-balance,,,不明',
       '合計,,,50000,300000,250000,,,',
-      '2026/07/01,給与,,,300000,300000,,,入',
       '2026/07/03,列不足,100',
     ].join('\n') })
     expect(malformed.issues.map((issue) => issue.code)).toEqual(expect.arrayContaining([
@@ -82,6 +82,20 @@ describe('strict provider-neutral personal Japanese bank adapter', () => {
       'PERSONAL_BANK_BALANCE_INVALID', 'PERSONAL_BANK_DIRECTION_INVALID', 'PERSONAL_BANK_SUMMARY_ROW_REJECTED',
       'PERSONAL_BANK_DETAIL_DUPLICATE', 'PERSONAL_BANK_ROW_WIDTH_INVALID',
     ]))
+  })
+
+  it('reads the words a MUFG personal account uses, and equal rows that the balance proves', () => {
+    const parsed = personalJapaneseBankAdapter.parse({ text: [
+      header,
+      '2026/7/1,給料,,,"300,000","300,000",,,振替入金',
+      '2026/7/2,カ-ド,,"10,000",,"290,000",,,支払い',
+      '2026/7/3,PE/IN,テストギンコウ,"50,000",,"240,000",,,振替支払い',
+      '2026/7/3,振込1,テストギンコウ,,"50,000","290,000",,,振替入金',
+      '2026/7/3,PE/IN,テストギンコウ,"50,000",,"240,000",,,振替支払い',
+      '2026/7/4,カ-ド,,,"5,000","245,000",,,入金',
+    ].join('\n') })
+    expect(parsed.issues).toEqual([])
+    expect(parsed.records).toHaveLength(6)
   })
 
   it('does not collide with MUFG BizSTATION or Yucho Direct', () => {
