@@ -8,6 +8,7 @@ import { applyClassificationRuleToDecision, applyLocalCategorySuggestionToDecisi
 import { parseRakutenStatementPdf } from '../import/rakutenStatementPdf'
 import { addReceipt, type ReceiptFacts } from './receipts'
 import { addSecurities, isSecuritiesFile, type SecuritiesClient } from './securities'
+import { markWalletCardBills } from './walletCardBills'
 import { withoutKnownTransfers } from './knownTransfers'
 import { settleOpeningBalance, statementBalance, type OpeningBalanceClient } from './openingBalance'
 import { ownMoneyKey, ownMoneyQuestion, type OwnMoneyQuestion } from './ownMoney'
@@ -273,7 +274,7 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
       const changed = statement !== null && await settleOpeningBalance(client, householdId, accountId!, statement, accounts).catch(() => false)
       return changed ? { balance: { on: statement.to, amountJpy: statement.closingJpy } } : {}
     }
-    const candidates = withoutKnownTransfers(mapping.request.candidates, accounts, householdId, context.history)
+    const candidates = withoutKnownTransfers(markWalletCardBills(mapping.request.candidates, accounts, context.history), accounts, householdId, context.history)
     if (candidates.length === 0) return { kind: 'KNOWN', ...await settle() }
 
     const started = await client.startImport({ ...mapping.request, candidates }, source.fileBytes)

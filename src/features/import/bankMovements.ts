@@ -9,6 +9,9 @@ const plain = (text: string) => text.normalize('NFKC').replace(/[‐‑–—－
 export const mentionsSecurities = (text: string) => /証券|シヨウケン|ショウケン/.test(plain(text))
 export const mentionsWallet = (text: string) => PAYPAY.test(plain(text)) && !/カード|銀行|ギンコウ/.test(plain(text))
 
+export const payPayWallet = (accounts: readonly AccountDto[]) => only(accounts.filter((account) => isAsset(account, 'WALLET')), PAYPAY) ?? null
+export const isPayPayCardBill = (text: string) => PAYPAY.test(plain(text)) && looksLikeCardBill(text) && !/銀行|ギンコウ/.test(plain(text))
+
 /** 摘要 words that only say how the money moved; who it went to is in 摘要内容. */
 const HOW_IT_MOVED = /^(?:口座振替|振込|振込IB|デビット|PE\/IN|ことら送金|カードC)\d*$/i
 
@@ -25,7 +28,7 @@ const atMachine = (text: string) => /ATM|^(?:カード\s*)+$|^(?:現金\s*)+$|�
 export function ownAccountFor(text: string, accounts: readonly AccountDto[]): AccountDto | null {
   const words = plain(text)
   if (/手数料|テスウリヨウ|テスウリョウ/.test(words)) return null
-  if (mentionsWallet(words)) return only(accounts.filter((account) => isAsset(account, 'WALLET')), /paypay/i) ?? null
+  if (mentionsWallet(words)) return payPayWallet(accounts)
   if (mentionsSecurities(words)) {
     const own = accounts.filter((account) => isAsset(account, 'SECURITIES'))
     return only(own, /楽天|ラクテン/.test(words) ? /楽天|rakuten/i : /SBI/i.test(words) ? /SBI/i : undefined) ?? null
