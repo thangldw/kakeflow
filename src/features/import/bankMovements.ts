@@ -9,6 +9,18 @@ const plain = (text: string) => text.normalize('NFKC').replace(/[‐‑–—－
 export const mentionsSecurities = (text: string) => /証券|シヨウケン|ショウケン/.test(plain(text))
 export const mentionsWallet = (text: string) => PAYPAY.test(plain(text)) && !/カード|銀行|ギンコウ/.test(plain(text))
 
+/** 摘要 words that only say how the money moved; who it went to is in 摘要内容. */
+const HOW_IT_MOVED = /^(?:口座振替|振込|振込IB|デビット|PE\/IN|ことら送金|カードC)\d*$/i
+
+/** The name to show for a bank line. Debit card lines put a six-digit number before the shop. */
+export function bankPayee(description: string, detail: string): string {
+  const who = detail.normalize('NFKC').trim().replace(/^\d{6}\s+/, '')
+  return who && (!description || HOW_IT_MOVED.test(plain(description).trim())) ? who : description
+}
+
+/** A machine withdrawal or deposit: MUFG writes only カード, or カードC1 with the name of another bank's machine. */
+const atMachine = (text: string) => /ATM|^(?:カード\s*)+$|^(?:現金\s*)+$|現金引出|現金預入/i.test(plain(text).trim())
+
 /** Where money went when it only changed pockets: the wallet, the securities account or the purse. Null when it really came in or left. */
 export function ownAccountFor(text: string, accounts: readonly AccountDto[]): AccountDto | null {
   const words = plain(text)
@@ -18,7 +30,7 @@ export function ownAccountFor(text: string, accounts: readonly AccountDto[]): Ac
     const own = accounts.filter((account) => isAsset(account, 'SECURITIES'))
     return only(own, /楽天|ラクテン/.test(words) ? /楽天|rakuten/i : /SBI/i.test(words) ? /SBI/i : undefined) ?? null
   }
-  if (/ATM|^カード$|^現金$|現金引出|現金預入/i.test(words.trim())) return accounts.find((account) => isAsset(account, 'CASH')) ?? null
+  if (atMachine(words)) return accounts.find((account) => isAsset(account, 'CASH')) ?? null
   return null
 }
 
@@ -30,7 +42,7 @@ const CARD_ISSUERS: readonly { readonly text: RegExp; readonly name: RegExp }[] 
   { text: /AEON|イオン/i, name: /aeon|イオン/i },
 ]
 
-export const looksLikeCardBill = (text: string) => /カード|CARD|JCB|AMEX|アメックス/i.test(plain(text)) && !/デビット|DEBIT|^カード$/i.test(plain(text).trim())
+export const looksLikeCardBill = (text: string) => /カード|CARD|JCB|AMEX|アメックス/i.test(plain(text)) && !/デビット|DEBIT/i.test(plain(text)) && !atMachine(text)
 
 /** The card a bank debit pays off. Null when it names an issuer whose card is not in the books: then the debit is all there is to see of that spending. */
 export function cardFor(text: string, accounts: readonly AccountDto[]): AccountDto | null {

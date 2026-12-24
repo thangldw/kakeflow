@@ -9,8 +9,9 @@ const NORMALIZED_HEADERS = HEADERS.map(normalizeHeader)
 const MAX_PREAMBLE_PHYSICAL_ROWS = 8
 const MAX_DETAIL_ROWS = 100_000
 const CARD_PAYMENT = /(カード|CARD|JCB|AMEX|アメックス)/i
-const OUT_CODES = new Set(['出', '支払', '払出', 'OUT', '2'])
-const IN_CODES = new Set(['入', '預入', '受入', 'IN', '1'])
+// MUFG personal accounts write 支払い/入金 at a machine and 振替支払い/振替入金 for everything else.
+const OUT_CODES = new Set(['出', '支払', '払出', '支払い', '振替支払い', 'OUT', '2'])
+const IN_CODES = new Set(['入', '預入', '受入', '入金', '振替入金', 'IN', '1'])
 
 type SourceOrder = 'SINGLE_ROW' | 'OLDEST_FIRST' | 'NEWEST_FIRST'
 
@@ -149,6 +150,7 @@ export const personalJapaneseBankAdapter: ImportAdapter<BankTransactionCandidate
     }
     const details: StrictDetail[] = []
     const duplicateKeys = new Set<string>()
+    const repeatedRows: number[] = []
     for (const row of sourceRows.slice(0, MAX_DETAIL_ROWS)) {
       if (isSummaryRow(row)) {
         issues.push({ code: 'PERSONAL_BANK_SUMMARY_ROW_REJECTED', message: 'Summary rows are not transaction details.', severity: 'error', row: row.sourceRow })
@@ -189,10 +191,8 @@ export const personalJapaneseBankAdapter: ImportAdapter<BankTransactionCandidate
         issues.push({ code: 'PERSONAL_BANK_DIRECTION_INVALID', message: 'Debit/credit classification must agree with the populated amount column.', severity: 'error', row: row.sourceRow, column: '入払区分' })
       }
       const duplicateKey = JSON.stringify(row.fields.map((field) => field.normalize('NFKC').trim()))
-      if (duplicateKeys.has(duplicateKey)) {
-        valid = false
-        issues.push({ code: 'PERSONAL_BANK_DETAIL_DUPLICATE', message: 'A duplicate physical detail row was rejected.', severity: 'error', row: row.sourceRow })
-      } else duplicateKeys.add(duplicateKey)
+      if (duplicateKeys.has(duplicateKey)) repeatedRows.push(row.sourceRow)
+      else duplicateKeys.add(duplicateKey)
       if (!valid || !date || balance == null || (outgoing.value == null) === (incoming.value == null)) continue
 
       const candidate: BankTransactionCandidate = {
@@ -209,6 +209,10 @@ export const personalJapaneseBankAdapter: ImportAdapter<BankTransactionCandidate
       issues.push({ code: 'PERSONAL_BANK_DETAILS_MISSING', message: 'At least one valid transaction detail is required.', severity: 'error' })
     }
     const sourceOrder = details.length > 0 ? validateSourceOrder(details, issues) : null
+    // Money can go out, come back and go out again on one day, leaving two equal rows. Only running balances that add up prove both are real.
+    if (sourceOrder == null) for (const row of repeatedRows) {
+      issues.push({ code: 'PERSONAL_BANK_DETAIL_DUPLICATE', message: 'A duplicate physical detail row was rejected.', severity: 'error', row })
+    }
     return {
       adapterId: this.id,
       records: details.map(({ candidate }) => candidate),

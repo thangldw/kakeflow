@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Add data: securities files (holdings, and trade histories from Rakuten Securities for Japanese shares, US shares and funds) can be dropped in like any other file. Trades that are already kept are not counted twice.
-- Add data: statements of Rakuten Bank, SMBC, PayPay Bank and other banks with the same columns. Top-ups, transfers to the securities account, cash withdrawals and card bills are recognised as own money moving, not spending, and a transfer told by both the bank and PayPay is booked once.
+- Add data: statements of MUFG, Rakuten Bank, SMBC, PayPay Bank and other banks with the same columns. Top-ups, transfers to the securities account, cash withdrawals and card bills are recognised as own money moving, not spending, and a transfer told by both the bank and PayPay is booked once.
 - Home: the finished month in three lines from Kake-chan; money waiting for a refund (marked in the payment's details), matched by itself when it comes back and flagged after 30 days; and which statements should be ready, with a system notification at most twice a month while the app is open.
 - Settings: one column under Kake-chan, drawn choices for theme and mode, four features as tiles and the five rarely used ones folded away; the bar above no longer shows month, search and import there.
 - Transactions: one search field instead of two. It understands months, amounts and category names as shown ("ăn uống tháng trước", "over 5000", "先月の食費"); the amount filter can be cleared and now covers the whole month. One button for manual entry, and category drawings on every row.

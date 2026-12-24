@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AccountDto, StartImportDto, TransactionRowDto } from '../../platform/types'
+import { bankPayee } from '../import/bankMovements'
 import { suggestedPosting } from '../import/postingDecisions'
 import { previewImportFiles } from '../import/importService'
 import { addFile, pickAccount, type AddFileContext } from './addData'
@@ -32,6 +33,19 @@ describe('bank lines that only move own money', () => {
     expect(posted('PayPay銀行 テスト商店', 'OUT')[0]).toBe('EXPENSE')
     expect(posted('JCBデビット テスト商店', 'OUT')[0]).toBe('EXPENSE')
     expect(posted('給与', 'IN')[0]).toBe('INCOME')
+  })
+  it('knows a machine from a card bill, in both directions', () => {
+    expect(posted('カ-ド', 'OUT')).toEqual(['TRANSFER', 'cash', 'bank'])
+    expect(posted('カ-ド', 'IN')).toEqual(['TRANSFER', 'bank', 'cash'])
+    expect(posted('カードC1 テストギンコウATM', 'OUT')).toEqual(['TRANSFER', 'cash', 'bank'])
+    expect(posted('口座振替3 ラクテンカ-ドサ-ビ', 'OUT')).toEqual(['CARD_PAYMENT', 'card', 'bank'])
+  })
+  it('names who was paid when the summary only says how', () => {
+    expect(bankPayee('デビット1', '123456  テスト商店')).toBe('テスト商店')
+    expect(bankPayee('口座振替3', 'テストガクエン')).toBe('テストガクエン')
+    expect(bankPayee('電気', 'テストデンリヨク')).toBe('電気')
+    expect(bankPayee('給料', '')).toBe('給料')
+    expect(bankPayee('カ-ド', '')).toBe('カ-ド')
   })
   it('counts the bill of a card that is not in the books as spending', () => {
     expect(posted('ラクテンカードサービス', 'OUT', base)[0]).toBe('EXPENSE')
