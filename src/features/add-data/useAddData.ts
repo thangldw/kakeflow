@@ -71,7 +71,7 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
         })
         patch(id, outcome)
         outcomes.push(outcome)
-        changed ||= ['ADDED', 'RECEIPT', 'INVESTMENT'].includes(outcome.kind)
+        changed ||= ['ADDED', 'RECEIPT', 'INVESTMENT'].includes(outcome.kind) || (outcome.kind === 'KNOWN' && outcome.balance !== undefined)
       }
       if (changed) onChanged()
       await refreshRecent()

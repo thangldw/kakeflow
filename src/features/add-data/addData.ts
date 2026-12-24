@@ -9,11 +9,12 @@ import { parseRakutenStatementPdf } from '../import/rakutenStatementPdf'
 import { addReceipt, type ReceiptFacts } from './receipts'
 import { addSecurities, isSecuritiesFile, type SecuritiesClient } from './securities'
 import { withoutKnownTransfers } from './knownTransfers'
+import { settleOpeningBalance, statementBalance, type OpeningBalanceClient } from './openingBalance'
 import { ownMoneyKey, ownMoneyQuestion, type OwnMoneyQuestion } from './ownMoney'
 import { mentionsSecurities } from '../import/bankMovements'
 import { isOtherExpenseId } from '../simple/quickAdd'
 
-export type AddDataClient = Pick<PlatformClient, 'listAccounts' | 'createAccount' | 'listClassificationRules' | 'startImport' | 'previewImport' | 'commitImport' | 'rollbackImport' | 'suggestReceiptMatches' | 'confirmReceiptMatch'>
+export type AddDataClient = Pick<PlatformClient, 'listAccounts' | 'createAccount' | 'listClassificationRules' | 'startImport' | 'previewImport' | 'commitImport' | 'rollbackImport' | 'suggestReceiptMatches' | 'confirmReceiptMatch'> & OpeningBalanceClient
 
 /** Who issued the file: the words to look for in account names, and the name of a new account when there is none. */
 const ISSUERS: readonly { readonly adapter: RegExp; readonly name: RegExp; readonly newAccount: () => string }[] = [
@@ -83,9 +84,12 @@ export interface UnsureShop {
   readonly categoryAccountId: string
 }
 
+/** The bank's own closing balance, which the ledger was just made to agree with. */
+export interface SettledBalance { readonly on: string; readonly amountJpy: number }
+
 export type FileOutcome =
-  | { readonly kind: 'ADDED'; readonly runId: string; readonly accountId: string; readonly added: number; readonly alreadyThere: number; readonly unsure: readonly UnsureShop[] }
-  | { readonly kind: 'KNOWN' }
+  | { readonly kind: 'ADDED'; readonly runId: string; readonly accountId: string; readonly added: number; readonly alreadyThere: number; readonly unsure: readonly UnsureShop[]; readonly balance?: SettledBalance }
+  | { readonly kind: 'KNOWN'; readonly balance?: SettledBalance }
   /** A securities file: holdings on a day, or trades. `skipped` rows were read but cannot be kept. */
   | { readonly kind: 'INVESTMENT'; readonly accountId: string; readonly holdings: number; readonly valueJpy: number | null; readonly trades: number; readonly skipped: number }
   | { readonly kind: 'ASK_ACCOUNT'; readonly options: readonly AccountDto[] }
@@ -262,11 +266,18 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
         return { kind: 'ASK_OWN_MONEY', ...question }
       }
     }
+    // The lines are the point; without a starting balance the file is still booked.
+    const settle = async (): Promise<{ readonly balance?: SettledBalance }> => {
+      if (accounts.find((account) => account.id === accountId)?.accountSubtype !== 'BANK') return {}
+      const statement = statementBalance(item.parsed!.records)
+      const changed = statement !== null && await settleOpeningBalance(client, householdId, accountId!, statement, accounts).catch(() => false)
+      return changed ? { balance: { on: statement.to, amountJpy: statement.closingJpy } } : {}
+    }
     const candidates = withoutKnownTransfers(mapping.request.candidates, accounts, householdId, context.history)
-    if (candidates.length === 0) return { kind: 'KNOWN' }
+    if (candidates.length === 0) return { kind: 'KNOWN', ...await settle() }
 
     const started = await client.startImport({ ...mapping.request, candidates }, source.fileBytes)
-    if (started.status === 'POSTED') return { kind: 'KNOWN' }
+    if (started.status === 'POSTED') return { kind: 'KNOWN', ...await settle() }
     // A file left waiting by the old review screen stays there if this attempt fails.
     if (!started.reusedExisting) openRun = started.runId
     const [preview, rules] = await Promise.all([client.previewImport(started.runId), client.listClassificationRules(householdId)])
@@ -279,6 +290,7 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
       kind: 'ADDED', runId: started.runId, accountId, added: result.postedCount,
       alreadyThere: Math.max(0, mapping.request.candidates.length - result.postedCount),
       unsure: result.postedCount === 0 ? [] : groupUnsure(decided, accounts),
+      ...await settle(),
     }
   } catch {
     if (openRun) await client.rollbackImport(openRun).catch(() => undefined)
