@@ -1,4 +1,5 @@
 import type { AccountDto, PreviewCandidateDto, StartImportDto, TransactionRowDto } from '../../platform/types'
+import { ownBankFor } from '../import/bankMovements'
 import { suggestedPosting } from '../import/postingDecisions'
 
 type Candidate = StartImportDto['candidates'][number]
@@ -30,6 +31,13 @@ export function withoutKnownTransfers(candidates: readonly Candidate[], accounts
   for (const candidate of candidates) {
     if (moves.has(candidate.id) && take((row) => row.occurredOn === candidate.occurredOn && row.amountJpy === candidate.amountJpy
       && (candidate.direction === 'OUT' ? row.creditAccountId : row.debitAccountId) === candidate.accountId)) known.add(candidate.id)
+  }
+  // Told by the household's other bank: its line names the bank this file comes from.
+  for (const candidate of candidates) {
+    if (known.has(candidate.id) || subtype.get(candidate.accountId ?? '') !== 'BANK') continue
+    if (take((row) => row.transactionType === 'TRANSFER' && row.amountJpy === candidate.amountJpy && daysBetween(row.occurredOn, candidate.occurredOn) <= DAYS_APART
+      && (candidate.direction === 'OUT' ? row.creditAccountId : row.debitAccountId) === candidate.accountId
+      && ownBankFor(row.payee ?? '', accounts)?.id === candidate.accountId)) known.add(candidate.id)
   }
   for (const candidate of candidates) {
     const move = moves.get(candidate.id)

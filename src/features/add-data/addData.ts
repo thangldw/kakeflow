@@ -9,6 +9,7 @@ import { parseRakutenStatementPdf } from '../import/rakutenStatementPdf'
 import { addReceipt, type ReceiptFacts } from './receipts'
 import { addSecurities, isSecuritiesFile, type SecuritiesClient } from './securities'
 import { withoutKnownTransfers } from './knownTransfers'
+import { ownMoneyKey, ownMoneyQuestion, type OwnMoneyQuestion } from './ownMoney'
 import { mentionsSecurities } from '../import/bankMovements'
 import { isOtherExpenseId } from '../simple/quickAdd'
 
@@ -88,6 +89,8 @@ export type FileOutcome =
   /** A securities file: holdings on a day, or trades. `skipped` rows were read but cannot be kept. */
   | { readonly kind: 'INVESTMENT'; readonly accountId: string; readonly holdings: number; readonly valueJpy: number | null; readonly trades: number; readonly skipped: number }
   | { readonly kind: 'ASK_ACCOUNT'; readonly options: readonly AccountDto[] }
+  /** Is this another account of the household? Nothing is booked before the answer. */
+  | ({ readonly kind: 'ASK_OWN_MONEY' } & OwnMoneyQuestion)
   | { readonly kind: 'ASK_PASSWORD'; readonly wrong: boolean }
   /** `linked`: the payment was already there, the photo is now its proof. */
   | { readonly kind: 'RECEIPT'; readonly runId: string; readonly merchant: string; readonly occurredOn: string; readonly amountJpy: number; readonly linked: boolean; readonly unsure: readonly UnsureShop[] }
@@ -114,6 +117,7 @@ export interface AddFileContext {
   readonly remember: (adapterId: string, accountId: string) => void
   readonly accountId?: string
   readonly password?: string
+  readonly ownMoney?: { readonly name: string; readonly own: boolean }
   /** What the user read off a receipt the app could not read. */
   readonly receipt?: ReceiptFacts
 }
@@ -242,6 +246,21 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
     if (adapterId.includes('bank') && !accounts.some((account) => account.accountSubtype === 'SECURITIES') && mapping.request.candidates.some((candidate) => mentionsSecurities(candidate.merchantRaw ?? ''))) {
       const pick = pickAccount(mapping.request.candidates.some((candidate) => mentionsSecurities(candidate.merchantRaw ?? '') && /楽天|ラクテン/.test((candidate.merchantRaw ?? '').normalize('NFKC'))) ? 'rakuten-securities-trade-history-v2' : 'japanese-brokerage-transactions-v1', accounts, undefined)
       if (pick.kind === 'CREATE') await create(pick)
+    }
+    if (accounts.find((account) => account.id === accountId)?.accountSubtype === 'BANK') {
+      const settled = new Set(Object.keys(context.remembered))
+      if (context.ownMoney) {
+        const { name, own } = context.ownMoney
+        const there = accounts.find((account) => account.accountSubtype === 'BANK' && account.name === name)
+        context.remember(ownMoneyKey(name), own ? there?.id ?? await create({ kind: 'CREATE', name, accountKind: 'ASSET', accountSubtype: 'BANK' }) : 'NO')
+        settled.add(ownMoneyKey(name))
+      }
+      const question = ownMoneyQuestion(mapping.request.candidates, accounts, settled)
+      if (question) {
+        // The next try must find the same account again, whatever accounts the answers add.
+        context.remember(key, accountId)
+        return { kind: 'ASK_OWN_MONEY', ...question }
+      }
     }
     const candidates = withoutKnownTransfers(mapping.request.candidates, accounts, householdId, context.history)
     if (candidates.length === 0) return { kind: 'KNOWN' }

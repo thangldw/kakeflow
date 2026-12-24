@@ -71,6 +71,15 @@ describe('withoutKnownTransfers', () => {
     const bill = { ...moved('ラクテンカードサービス', 'card', 'bank', 50000, '2026-07-27'), transactionType: 'CARD_PAYMENT' }
     expect(keep([line('ラクテンカードサービス', 'OUT', 50000, '2026-07-27')], [bill])).toEqual([])
   })
+  it('drops the other bank side of a transfer, but not a second transfer of the same bank', () => {
+    const two = [...all, account('main', '三菱UFJ銀行', 'ASSET', 'BANK')]
+    const history = [{ ...moved('PE/IN ラクテンギンコウ', 'bank', 'main', 5000, '2026-07-01'), payee: 'ラクテンギンコウ' }]
+    const left = (item: Candidate) => withoutKnownTransfers([item], two, 'h', history).length
+    expect(left(line('ミツビシユ-エフジエイ', 'IN', 5000, '2026-07-02', 'bank'))).toBe(0)
+    expect(left(line('ラクテンギンコウ', 'OUT', 5000, '2026-07-02', 'main'))).toBe(1)
+    expect(suggestedPosting(line('ラクテンギンコウ', 'IN', 5000, '2026-07-02', 'main') as never, two, 'h')).toMatchObject({ transactionType: 'TRANSFER' })
+    expect(suggestedPosting(line('楽天銀行 テスト ハナコ', 'OUT', 5000, '2026-07-02', 'main') as never, two, 'h')).toMatchObject({ transactionType: 'EXPENSE' })
+  })
   it('never drops a payment', () => {
     expect(keep([line('テスト商店', 'OUT', 5000, '2026-07-01')], [moved('PayPay', 'wallet', 'bank', 5000, '2026-07-01')])).toEqual(['2026-07-01'])
   })
@@ -91,6 +100,21 @@ describe('files of a bank and of a securities company', () => {
       } as never,
     }
   }
+  it('asks once whose account it is, books nothing before, and then moves the money between own accounts', async () => {
+    const text = ['日付,摘要,摘要内容,支払い金額,預かり金額,差引残高,メモ,未資金化区分,入払区分', '2026/7/1,給料,,,"900,000","900,000",,,振替入金',
+      '2026/7/2,PE/IN,ラクテンギンコウカブシキカ,"100,000",,"800,000",,,振替支払い', '2026/7/3,振込IB2,テスト ハナコ,"200,000",,"600,000",,,振替支払い', '2026/7/4,振込1,テスト ハナコ,,"50,000","650,000",,,振替入金',
+      '2026/7/5,振込IB1,テスト タロウ,"5,000",,"645,000",,,振替支払い', '2026/7/6,振込IB1,カ)テストフドウサン,"400,000",,"245,000",,,振替支払い'].join('\n')
+    const mufg = [account('main', '三菱UFJ銀行', 'ASSET', 'BANK'), ...base.slice(1)]
+    const ctx = context(mufg)
+    const remembered: Record<string, string> = {}
+    const run = async (more: Partial<AddFileContext> = {}) => addFile(await file(text, 'bank.csv'), { ...ctx, remembered: { ...remembered }, remember: (key, id) => { remembered[key] = id }, ...more })
+    expect(await run()).toEqual({ kind: 'ASK_OWN_MONEY', name: 'テスト ハナコ', outJpy: 200000, inJpy: 50000 })
+    expect(await run({ ownMoney: { name: 'テスト ハナコ', own: true } })).toEqual({ kind: 'ASK_OWN_MONEY', name: '楽天銀行', outJpy: 100000, inJpy: 0 })
+    expect(ctx.client.startImport).not.toHaveBeenCalled()
+    expect(await run({ ownMoney: { name: '楽天銀行', own: false } })).toMatchObject({ kind: 'ADDED', accountId: 'main' })
+    expect(await run()).toMatchObject({ kind: 'ADDED', accountId: 'main' })
+    expect(ctx.client.createAccount).toHaveBeenCalledTimes(1)
+  })
   it('keeps trades with the investments and opens the account by itself', async () => {
     const ctx = context(base)
     expect(await addFile(await file(TRADES, 'tradehistory(JP).csv'), ctx)).toMatchObject({ kind: 'INVESTMENT', trades: 1, skipped: 1 })

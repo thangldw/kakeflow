@@ -114,6 +114,8 @@ import { HomeNotes } from './features/overview/HomeNotes'
 import { MonthOverview } from './features/overview/MonthOverview'
 import { notify, openSite } from './features/overview/nativeReminders'
 import { REFUND_DONE, REFUND_WAITING } from './features/overview/refunds'
+import { withSecurities } from './features/overview/securitiesValue'
+import { securitiesPlatform } from './features/add-data/securities'
 import { useStatementNotice } from './features/overview/useStatementNotice'
 import { CommandPalette } from './features/command-palette/CommandPalette'
 import { SIMPLE_TAB_ICONS, SIMPLE_TABS, tabForPage, type SimpleTab } from './features/simple/simpleNavigation'
@@ -3980,7 +3982,9 @@ function App() {
     // The dashboard totals and the four recent rows are read only by the Full Home; the Simple Home loads its own
     // figures. The import summary (Import, Audit) and the card settlements (Cards) are still needed in Simple mode.
     void Promise.all([
-      simple ? null : platformClient.queryDashboard({ householdId, accountGroupId: effectiveAccountGroupId, attributionScope: effectiveAttributionScope, month: period.month, accountingBasis: homeBasis }),
+      simple ? null : platformClient.queryDashboard({ householdId, accountGroupId: effectiveAccountGroupId, attributionScope: effectiveAttributionScope, month: period.month, accountingBasis: homeBasis })
+        // A group of accounts may leave the securities out, so only the whole household takes their value.
+        .then((dashboard) => effectiveAccountGroupId ? dashboard : withSecurities(dashboard, () => securitiesPlatform.listSnapshots(householdId), (toDate) => loadAllRows(platformClient.queryTransactions, householdId, { toDate }))),
       simple ? null : platformClient.queryTransactions({ householdId, accountGroupId: effectiveAccountGroupId, attributionScope: effectiveAttributionScope, accountingBasis: homeBasis, fromDate: period.fromDate, toDate: period.toDate, page: 1, pageSize: 4 }),
       platformClient.importSummary(householdId),
       platformClient.listCardSettlements(householdId),

@@ -157,6 +157,11 @@ function FileLine({ row, accounts, onUndo, onAnswer, onOpenDetailed }: { readonl
     }
     case 'KNOWN': return line(CheckCircle2, 'slate', localize("このファイルはもう取り込んであります"))
     case 'ASK_ACCOUNT': return line(CircleHelp, 'mustard', localize("どの口座のファイルですか？"), <span className="add-data-choices">{outcome.options.map((account) => <button key={account.id} type="button" className="secondary-btn" onClick={() => onAnswer({ accountId: account.id })}>{localizeName(account.name)}</button>)}</span>)
+    case 'ASK_OWN_MONEY': return line(CircleHelp, 'mustard', `${outcome.name} · ${localize("これは自分の別の口座ですか？")}`, <span className="add-data-choices">
+      <small>{[outcome.outJpy > 0 && `${localize("出金")} ${yen(outcome.outJpy)}`, outcome.inJpy > 0 && `${localize("入金")} ${yen(outcome.inJpy)}`].filter(Boolean).join(' · ')}</small>
+      <button type="button" className="secondary-btn" onClick={() => onAnswer({ ownMoney: { name: outcome.name, own: true } })}>{localize("はい、自分の口座")}</button>
+      <button type="button" className="secondary-btn" onClick={() => onAnswer({ ownMoney: { name: outcome.name, own: false } })}>{localize("いいえ、ほかの人")}</button>
+    </span>)
     case 'ASK_PASSWORD': return line(CircleHelp, 'mustard', outcome.wrong ? localize("パスワードが違います") : localize("このPDFにはパスワードが必要です"), <form className="add-data-choices" onSubmit={submitPassword}>
       <input type="password" autoComplete="off" aria-label={localize("PDFのパスワード")} value={password} onChange={(event) => setPassword(event.target.value)} />
       <button type="submit" className="secondary-btn" disabled={!password}>{localize("開く")}</button>

@@ -1,4 +1,4 @@
-import { cardFor, looksLikeCardBill, ownAccountFor } from './bankMovements'
+import { cardFor, looksLikeCardBill, ownAccountFor, ownBankFor } from './bankMovements'
 import { localize } from '../../i18n'
 import type { LocalCategorySuggestion } from '../classification/localCategorySuggestion'
 import type { AccountDto, ClassificationRuleDto, PostingDecisionDto, PreviewCandidateDto } from '../../platform/types'
@@ -10,7 +10,7 @@ export function suggestedPosting(candidate: PreviewCandidateDto, accounts: reado
   const incomeAccount = accounts.find((account) => account.id === `${householdId}-income` && account.accountKind === 'INCOME')
   const text = `${candidate.merchantRaw ?? ''} ${candidate.descriptionRaw ?? ''}`
   const fromBank = source.accountSubtype === 'BANK'
-  const ownAccount = fromBank ? ownAccountFor(text, accounts) : null
+  const ownAccount = fromBank ? ownAccountFor(text, accounts) ?? ownBankFor(candidate.merchantRaw ?? '', accounts.filter((account) => account.id !== source.id)) : null
   const cardAccount = fromBank && candidate.direction === 'OUT' && looksLikeCardBill(text) ? cardFor(text, accounts) : null
   const looksLikeRefund = /(返金|返品|REFUND|REVERSAL)/i.test(text)
   // Charging a wallet, or moving its balance back to a bank, is the household's own money: neither income nor spending.

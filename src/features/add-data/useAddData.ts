@@ -14,7 +14,7 @@ export type UseAddDataClient = AddDataClient & Pick<PlatformClient, 'queryTransa
 export const RECEIPT_FOLDER_LABEL = 'レシート Inbox'
 const FOLDER_INTERVAL_MS = 60_000
 
-type Answer = Pick<AddFileContext, 'accountId' | 'password' | 'receipt'>
+type Answer = Pick<AddFileContext, 'accountId' | 'password' | 'receipt' | 'ownMoney'>
 interface Job extends Answer { readonly id: string; readonly source: ImportPreview }
 
 export interface AddData {
@@ -161,7 +161,11 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
     if (folder) setReceiptFolder(folder)
   }, [client, householdId])
 
-  const answer = useCallback((row: FileRow, given: Answer = {}) => { void book([{ id: row.id, source: row.source, ...given }]) }, [book])
+  const answer = useCallback((row: FileRow, given: Answer = {}) => {
+    // Several months of one bank ask the same thing; one answer is enough.
+    const same = state.rows.filter((other) => other.id !== row.id && other.householdId === row.householdId && given.ownMoney && outcomeOf(other)?.kind === 'ASK_OWN_MONEY' && (outcomeOf(other) as { name?: string }).name === given.ownMoney.name)
+    void book([row, ...same].map(({ id, source }) => ({ id, source, ...given })))
+  }, [book, state.rows])
   const settle = useCallback((key: string) => setState((current) => ({ ...current, settled: [...current.settled, key] })), [])
   const rows = useMemo(() => state.rows.filter((row) => row.householdId === householdId), [householdId, state.rows])
   return { state, rows, reading, recent, receiptFolder, take, answer, settle, undo, refreshRecent, chooseReceiptFolder }
