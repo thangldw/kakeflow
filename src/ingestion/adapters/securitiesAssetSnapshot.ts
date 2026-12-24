@@ -59,13 +59,16 @@ function numeric(value: string | undefined): number | null {
   return amount == null || !Number.isFinite(amount) ? null : amount
 }
 
+/** Three capitals can just as well be a ticker or a company, so only real currencies count. */
+const CURRENCIES = new Set(['JPY', 'USD', 'EUR', 'GBP', 'AUD', 'NZD', 'CAD', 'CHF', 'HKD', 'CNY', 'SGD', 'KRW', 'THB', 'IDR', 'MYR', 'VND', 'INR', 'TRY', 'ZAR', 'RUB', 'MXN', 'BRL'])
+
 function currencyFrom(value: string | undefined, productType: string, sourceFields: readonly string[] = []): string {
   const normalized = normalizeJapaneseText(value ?? '').toUpperCase()
   const explicit = normalized.match(/\b[A-Z]{3}\b/)?.[0]
   if (explicit) return explicit
   const sourceCurrency = sourceFields
     .map((field) => normalizeJapaneseText(field).toUpperCase().match(/(?:^|[ /])([A-Z]{3})(?:$|[ /])/)?.[1])
-    .find(Boolean)
+    .find((code) => code !== undefined && CURRENCIES.has(code))
   if (sourceCurrency) return sourceCurrency
   const productCurrency = normalizeJapaneseText(productType).toUpperCase().match(/\b[A-Z]{3}\b/)?.[0]
   return productCurrency ?? 'JPY'
@@ -99,6 +102,7 @@ function parsePositions(rows: readonly CsvRow[], issues: ParseIssue[]): Position
   const headers = rows[headerIndex].fields.map(normalizeHeader)
   const key = (aliases: readonly string[]) => aliasesFor(headers, aliases)
   const nameHeader = key(POSITION_ALIASES.instrumentName)
+  const codeHeader = key(POSITION_ALIASES.instrumentCode)
   const valueHeader = key(POSITION_ALIASES.marketValue)
   const positions: PositionSnapshotCandidate[] = []
   for (const row of rows.slice(headerIndex + 1)) {
@@ -106,10 +110,12 @@ function parsePositions(rows: readonly CsvRow[], issues: ParseIssue[]): Position
     const name = normalizeJapaneseText(nameHeader ? values[nameHeader] : '')
     const marketValueJpy = numeric(valueHeader ? values[valueHeader] : undefined)
     if (!name || /^(合計|小計)$/.test(name)) continue
+    const productType = normalizeJapaneseText(values[key(POSITION_ALIASES.productType) ?? ''] ?? '')
+    // Foreign cash is listed among the holdings but already counted as cash.
+    if (/預り金/.test(productType)) continue
     if (marketValueJpy == null) {
       issues.push({ code: 'ASSET_POSITION_VALUE_MISSING', message: `Position ${name} has no usable market value.`, severity: 'warning', row: row.sourceRow, column: valueHeader })
     }
-    const productType = normalizeJapaneseText(values[key(POSITION_ALIASES.productType) ?? ''] ?? '')
     positions.push({
       kind: 'position-snapshot', lineage: row, productType,
       accountType: normalizeJapaneseText(values[key(POSITION_ALIASES.accountType) ?? ''] ?? ''),
@@ -121,7 +127,7 @@ function parsePositions(rows: readonly CsvRow[], issues: ParseIssue[]): Position
       marketValueJpy,
       unrealizedPnlJpy: numeric(values[key(POSITION_ALIASES.unrealizedPnl) ?? '']),
       realizedPnlJpy: numeric(values[key(POSITION_ALIASES.realizedPnl) ?? '']),
-      currency: currencyFrom(values[key(POSITION_ALIASES.currency) ?? ''], productType, row.fields),
+      currency: currencyFrom(values[key(POSITION_ALIASES.currency) ?? ''], productType, row.fields.filter((_, index) => headers[index] !== nameHeader && headers[index] !== codeHeader)),
     })
   }
   return positions
@@ -168,13 +174,15 @@ function parseFxRates(rows: readonly CsvRow[], issues: ParseIssue[]): FxRateSnap
 
 function parseSummary(rows: readonly CsvRow[]): { assetClasses: PortfolioAssetClassCandidate[]; lineage: SourceLineage | null } {
   const assetClasses: PortfolioAssetClassCandidate[] = []
+  // Columns between the value and the gain hold the change since yesterday and since last month.
+  const pnlColumn = rows.map((row) => row.fields.findIndex((field) => /^評価損益(?:\[円\])?$/.test(normalizeHeader(field)))).find((index) => index > 0)
   let first: CsvRow | null = null
   let last: CsvRow | null = null
   for (const row of rows) {
     const label = normalizeJapaneseText(row.fields[0] ?? '')
     const amount = row.fields.slice(1).map(numeric).find((value): value is number => value != null)
     if (!label || amount == null || /評価損益|実現損益/.test(label)) continue
-    const pnl = row.fields.slice(2).map(numeric).find((value): value is number => value != null) ?? null
+    const pnl = pnlColumn === undefined ? row.fields.slice(2).map(numeric).find((value): value is number => value != null) ?? null : numeric(row.fields[pnlColumn])
     assetClasses.push({ lineage: row, name: label, marketValueJpy: amount, unrealizedPnlJpy: pnl })
     first ??= row; last = row
   }
@@ -203,7 +211,8 @@ export const securitiesAssetSnapshotAdapter: ImportAdapter<PortfolioSnapshotCand
     const fxRates = parseFxRates(fxRows, issues)
     const summary = parseSummary(summaryRows)
     const total = summary.assetClasses.find((item) => /^(資産合計|合計)$/.test(item.name))
-    const cash = summary.assetClasses.filter((item) => /現金|預り金|預託金|買付余力/.test(item.name)).reduce((sum, item) => sum + item.marketValueJpy, 0)
+    const cashTotal = summary.assetClasses.find((item) => /^(?:預り金|現金)合計$/.test(item.name))
+    const cash = cashTotal?.marketValueJpy ?? summary.assetClasses.filter((item) => /現金|預り金|預託金|買付余力/.test(item.name)).reduce((sum, item) => sum + item.marketValueJpy, 0)
     const marketValueJpy = total?.marketValueJpy ?? (positions.length ? positions.reduce((sum, item) => sum + (item.marketValueJpy ?? 0), 0) + cash : null)
     const rawRows = [...summaryRows, ...positionRows, ...fxRows]
     const first = rawRows[0]; const last = rawRows[rawRows.length - 1]
@@ -211,7 +220,7 @@ export const securitiesAssetSnapshotAdapter: ImportAdapter<PortfolioSnapshotCand
     const record: PortfolioSnapshotCandidate = {
       kind: 'portfolio-snapshot', lineage, accountHint: input.accountHint, asOf: parseAsOf(input.filename),
       marketValueJpy, cashValueJpy: cash || null,
-      unrealizedPnlJpy: positions.some((item) => item.unrealizedPnlJpy != null) ? positions.reduce((sum, item) => sum + (item.unrealizedPnlJpy ?? 0), 0) : null,
+      unrealizedPnlJpy: total?.unrealizedPnlJpy ?? (positions.some((item) => item.unrealizedPnlJpy != null) ? positions.reduce((sum, item) => sum + (item.unrealizedPnlJpy ?? 0), 0) : null),
       realizedPnlJpy: positions.some((item) => item.realizedPnlJpy != null) ? positions.reduce((sum, item) => sum + (item.realizedPnlJpy ?? 0), 0) : null,
       assetClasses: summary.assetClasses, positions, fxRates,
     }

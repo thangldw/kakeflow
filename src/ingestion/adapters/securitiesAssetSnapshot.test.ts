@@ -114,3 +114,24 @@ describe('securities asset snapshot adapter', () => {
     expect(result.issues).toContainEqual(expect.objectContaining({ code: 'ASSET_SECTIONS_MISSING', severity: 'error' }))
   })
 })
+
+describe('the full Rakuten Securities holdings file', () => {
+  const text = [
+    '"■資産合計欄"',
+    '"","時価評価額[円]","前日比[円]","前日比[％]","前月比[円]","前月比[％]","評価損益[円]","評価損益[％]"',
+    '"資産合計","120,000","+500","+0.40","+900","+0.70","-3,000","-"',
+    '"国内株式","119,000","+500","+0.40","+900","+0.70","-3,000","-"',
+    '"預り金合計","1,000","0","0.00","0","0.00","-","-"', '"預り金","200","0","0.00","0","0.00","-","-"', '"外貨預り金","800","0","0.00","0","0.00","-","-"',
+    '"■ 保有商品詳細 (すべて）"',
+    '"種別","銘柄コード・ティッカー","銘柄","口座","保有数量","［単位］","平均取得価額","［単位］","現在値","［単位］","時価評価額[円]","評価損益[円]"',
+    '"国内株式","1111","ＡＢＣ","特定","100","株","500","円","490","円","49,000","-1,000"',
+    '"米国株式","IBM","TEST CORP","特定","2","株","200","USD","190","USD","70,000","-2,000"',
+    '"外貨預り金","","米ドル","-","5","USD","-","-","160","円/USD","800","-"',
+  ].join('\n')
+  it('counts cash once, tells the gain from the daily change, and does not take a name or ticker for a currency', () => {
+    const [snapshot] = securitiesAssetSnapshotAdapter.parse({ text, filename: 'assetbalance(all)_20260701_093000.csv' }).records
+    expect(snapshot).toMatchObject({ marketValueJpy: 120000, cashValueJpy: 1000, unrealizedPnlJpy: -3000 })
+    expect(snapshot.assetClasses.find((item) => item.name === '国内株式')?.unrealizedPnlJpy).toBe(-3000)
+    expect(snapshot.positions.map((item) => [item.instrumentCode, item.currency])).toEqual([['1111', 'JPY'], ['IBM', 'USD']])
+  })
+})
