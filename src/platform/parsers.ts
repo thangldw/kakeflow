@@ -225,7 +225,7 @@ export function parseAccountBalances(value: unknown): readonly AccountBalanceDto
   if (!Array.isArray(value)) throw new TypeError('account balances')
   return value.map((item) => {
     const row = asRecord(item)
-    return { accountId: asRequiredString(row.accountId), name: asRequiredString(row.name), subtype: asRequiredString(row.subtype), balanceJpy: asSafeInteger(row.balanceJpy) }
+    return { accountId: asRequiredString(row.accountId), name: asRequiredString(row.name), subtype: asRequiredString(row.subtype), balanceJpy: asSafeSignedInteger(row.balanceJpy) }
   })
 }
 

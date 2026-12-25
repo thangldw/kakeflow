@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: when any wallet, cash or bank account was below zero in the ledger, account balances could not be read, so a bank file did not set the opening balance and the balance check in Reports stayed empty.
 - Fixed: new accounts could not be created in households made on this device (their id was longer than the ledger allows), which also made every file that needs a new account fail.
 - Add data: securities files (holdings, and trade histories from Rakuten Securities for Japanese shares, US shares and funds) can be dropped in like any other file. Trades that are already kept are not counted twice.
 - Add data: statements of MUFG, Rakuten Bank, SMBC, PayPay Bank and other banks with the same columns. Top-ups, transfers to the securities account, cash withdrawals and card bills are recognised as own money moving, not spending, and a transfer told by both the bank and PayPay is booked once.
