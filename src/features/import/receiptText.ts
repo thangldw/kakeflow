@@ -70,7 +70,8 @@ function isoDate(year: string, month: string, day: string): string | null {
 }
 
 export function parseReceiptText(text: string): ReceiptTextFields {
-  const normalizedText = text.normalize('NFKC')
+  // The model also knows Chinese and sometimes returns 费, which Japanese never uses, for the 費 in 消費税.
+  const normalizedText = text.normalize('NFKC').replaceAll('费', '費')
   const lines = normalizedText.split(/\r?\n/).map((line, index) => ({ text: line.trim(), lineNumber: index + 1 })).filter((line) => Boolean(line.text))
   const lineTexts = lines.map((line) => line.text)
   const dateMatches = Array.from(normalizedText.matchAll(/(20\d{2})[/.年-]\s*(\d{1,2})[/.月-]\s*(\d{1,2})(?:日)?/g))
