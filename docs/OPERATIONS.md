@@ -1,6 +1,6 @@
 # KakeFlow operations / Vận hành / 運用
 
-> **v1.3.0 key recovery / Khôi phục khóa / 鍵の復旧:** The previous updater private key is lost. Every older desktop installation, including v1.2.1, needs a manual upgrade to v1.3.0. Mọi bản desktop cũ cần cài v1.3.0 thủ công một lần. v1.2.1 を含む旧版は v1.3.0 の手動インストールが必要です。This requirement supersedes the historical v1.1.1/v1.2.0 upgrade notes below. [Migration instructions](releases/v1.3.0.md#install).
+> **v1.4.0 updater key / Khóa cập nhật / 更新鍵:** v1.4.0 is signed with a new updater key (ID `55EA9D5414ECF242`). Every older desktop installation, including v1.3.0, needs one manual installation of v1.4.0. Mọi bản desktop cũ, kể cả v1.3.0, cần cài v1.4.0 thủ công một lần. v1.3.0 を含む旧版は v1.4.0 の手動インストールが一度必要です。This supersedes the older upgrade notes below. [Migration instructions](releases/v1.4.0.md#install).
 
 ## English
 
@@ -13,7 +13,7 @@ Canonical project endpoints:
 
 Run `npm ci`, `npm run lint`, `npm test`, `npm run build`, then Rust format, clippy and tests. Desktop candidates must pass OCR resource verification and packaged smoke tests. Release artifacts are published to `thangldw/kakeflow` under a versioned tag with SHA-256 checksums. The protected `main` branch requires the frontend/release-contract and Rust CI checks.
 
-The stable desktop channel uses signed Tauri updater archives. Keep the private updater key outside the repository and inject `TAURI_SIGNING_PRIVATE_KEY` opaquely from the operator or CI environment while building; its storage mechanism and location must stay outside tracked documentation. Publish the generated updater archive plus its `.sig` file. Run `npm run release:update:manifest -- --version X.Y.Z --artifacts packaging/release/vX.Y.Z` and upload the resulting `latest.json` beside the installers. Never publish or commit the private key. The previous private key was lost: all desktop versions before v1.3.0 require a manual installation of v1.3.0 to trust the replacement key. See the [migration instructions](releases/v1.3.0.md#install). Future updates from v1.3.0 are checked after startup and from Settings. Before publishing with a new key, verify a signature against the configured public key and keep a recoverable backup outside the build machine.
+The stable desktop channel uses signed Tauri updater archives. Keep the private updater key outside the repository and inject `TAURI_SIGNING_PRIVATE_KEY` opaquely from the operator or CI environment while building; its storage mechanism and location must stay outside tracked documentation. Publish the generated updater archive plus its `.sig` file. Run `npm run release:update:manifest -- --version X.Y.Z --artifacts packaging/release/vX.Y.Z` and upload the resulting `latest.json` beside the installers. Never publish or commit the private key. All desktop versions before v1.4.0 require a manual installation of v1.4.0 to trust its key. See the [migration instructions](releases/v1.4.0.md#install). Future updates from v1.4.0 are checked after startup and from Settings. Before publishing with a new key, verify a signature against the configured public key and keep a recoverable backup outside the build machine.
 
 On macOS, `npm run desktop:release` and `npm run desktop:build:mac:ci` must use the isolated arm64 wrapper because the packaged OCR resource contains exactly one arm64 slice. The wrapper canonicalizes the checkout and target to physical paths, rejects personal-root target links and symlink cleanup traversal, and locks one physical checkout/target atomically. It invalidates identity before removing only the resolved app/updater/DMG outputs. Its source digest covers effective tracked inputs plus ignored staged Paddle/Tesseract resources with sorted type/path/mode/length/hash records. `kakeflow-build-identity.json` is valid only after complete success and final lock cleanup; packaged and DMG smokes reject missing, stale-source, or byte-mismatched identities.
 
@@ -27,7 +27,7 @@ Treat temporary ports, comparison copies and release worktrees as disposable loc
 
 The GitHub Pages website and hosted PWA are retired; Pages shows only a 404 placeholder, and the repository has no GitHub Actions workflows. Build the PWA locally with `npm run build:pwa` for testing; do not commit the generated build.
 
-The v1.3.0 macOS community binary is ad-hoc signed and not notarized. Do not describe it as a frictionless production installer. A paid Apple Developer Program membership is not maintained, so preserve the explicit ad-hoc/not-notarized disclosure and direct users who want no Gatekeeper installation path to the account-free PWA. Publish future desktop versions only after substantive dependency, test, or release changes pass every gate.
+The v1.4.0 macOS community binary is ad-hoc signed and not notarized. Do not describe it as a frictionless production installer. A paid Apple Developer Program membership is not maintained, so preserve the explicit ad-hoc/not-notarized disclosure and direct users who want no Gatekeeper installation path to the account-free PWA. Publish future desktop versions only after substantive dependency, test, or release changes pass every gate.
 
 Delete only merged or strict-ancestor feature branches. Keep release tags, changelog entries, migration files and compatibility readers that are required to install, restore or open previously supported data.
 
@@ -56,7 +56,7 @@ Các bản port tạm, thư mục so sánh và release worktree chỉ là dữ l
 
 Website GitHub Pages và PWA hosted đã ngừng; Pages chỉ còn trang 404 và repo không còn workflow GitHub Actions nào. Build PWA cục bộ bằng `npm run build:pwa` để kiểm thử; không commit build đã generate.
 
-Binary cộng đồng macOS v1.3.0 được ký ad-hoc và chưa notarize; không mô tả đây là installer production frictionless. Dự án không duy trì gói Apple Developer Program trả phí, vì vậy phải giữ disclosure rõ ràng và hướng người dùng muốn tránh Gatekeeper sang PWA không cần account. Chỉ phát hành desktop version tiếp theo sau khi thay đổi dependency, test hoặc release thực chất vượt qua mọi gate.
+Binary cộng đồng macOS v1.4.0 được ký ad-hoc và chưa notarize; không mô tả đây là installer production frictionless. Dự án không duy trì gói Apple Developer Program trả phí, vì vậy phải giữ disclosure rõ ràng và hướng người dùng muốn tránh Gatekeeper sang PWA không cần account. Chỉ phát hành desktop version tiếp theo sau khi thay đổi dependency, test hoặc release thực chất vượt qua mọi gate.
 
 Chỉ xoá feature branch đã merge hoặc là ancestor của `main`. Giữ release tag, changelog, migration và compatibility reader cần thiết để cài đặt, restore hoặc mở dữ liệu từng được hỗ trợ.
 
@@ -85,6 +85,6 @@ OCR の release QA では local preview を起動し、`/ocr-regression.html` �
 
 GitHub Pages のサイトとホスト版 PWA は終了しました。Pages には 404 ページのみが残り、リポジトリに GitHub Actions のワークフローはありません。PWA は `npm run build:pwa` でローカルにビルドして検証し、生成物は commit しません。
 
-macOS v1.3.0 community binary は ad-hoc 署名済み・未公証で、frictionless production installer と表現しません。有料 Apple Developer Program は維持していないため、この disclosure を明示し、Gatekeeper の install path を避けたい利用者には account 不要の PWA を案内します。今後の desktop version は、実質的な dependency／test／release 変更が全 gate を通過した場合だけ公開します。
+macOS v1.4.0 community binary は ad-hoc 署名済み・未公証で、frictionless production installer と表現しません。有料 Apple Developer Program は維持していないため、この disclosure を明示し、Gatekeeper の install path を避けたい利用者には account 不要の PWA を案内します。今後の desktop version は、実質的な dependency／test／release 変更が全 gate を通過した場合だけ公開します。
 
 削除する feature branch は merge 済み、または `main` の strict ancestor に限ります。過去に対応したデータの install／restore／open に必要な release tag、changelog、migration、compatibility reader は保持します。

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 /**
  * UI contract for the shipped PWA phone/tablet/desktop UI: every Simple-mode tab, in light and dark, at three widths, must
  * not scroll sideways and must have no serious or critical WCAG A/AA violation that axe can detect.
- * (Measured items from docs/roadmaps/UI_UX_REVIEW_2026-11.md: overflow, contrast, names.)
+ * (Measured items from the November 2026 UI review: overflow, contrast, names.)
  */
 const passphrase = 'synthetic ui contract vault passphrase 2026'
 const viewports = [

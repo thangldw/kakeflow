@@ -29,10 +29,11 @@ try {
   const oldConfig = JSON.parse(git('show', 'v1.2.1:src-tauri/tauri.conf.json'))
   const newConfig = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8'))
   assert.equal(newConfig.identifier, oldConfig.identifier)
+  // getrandom 0.3 renamed getrandom() to fill(); same operating-system source.
   // Lint attributes (added when unwrap/expect were forbidden) do not change behaviour; everything else must match.
-  const withoutLintAttributes = (source) => source.replace(/#\[allow\([\s\S]*?\)\]\n/gu, '')
+  const withoutLintAttributes = (source) => source.replace(/#\[allow\([\s\S]*?\)\]\n/gu, '').replaceAll('getrandom::getrandom(', 'getrandom::fill(')
   assert.equal(withoutLintAttributes(readFileSync('src-tauri/src/key_store.rs', 'utf8')), withoutLintAttributes(git('show', 'v1.2.1:src-tauri/src/key_store.rs')))
-  console.log('PASS: unchanged 69 historical migrations; 70–78 preserve synthetic household/account rows; integrity and foreign keys valid; app identifier unchanged and key-store source unchanged apart from lint attributes.')
+  console.log('PASS: unchanged 69 historical migrations; 70–78 preserve synthetic household/account rows; integrity and foreign keys valid; app identifier unchanged and key-store source unchanged apart from lint attributes and the getrandom rename.')
   console.log('LIMIT: SQL fixture test, not SQLCipher, OS Keychain, document vault, or full installer upgrade proof.')
 } finally {
   db.close()

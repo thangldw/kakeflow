@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+## 1.4.0 — 2026-12-25
+
+### English
+
+- Add data: drop bank, card, wallet and securities files, or a receipt photo, and they are booked, with one-click undo. New files covered include MUFG, SMBC, PayPay Bank and other banks with the same columns, Rakuten Securities trades and Rakuten Bank's loan history.
+- Own money moving (top-ups, transfers, card bills, loan money) is no longer counted as spending, and loans are a debt in net assets.
+- Fixed wrong figures: card debt that was far too high, refunded PayPay purchases booked on the wrong day, unreadable balances below zero, and new accounts that could not be created. Scanned PDFs can be read in the desktop app.
+- Simple mode is the default home. A household that was in Full opens in Simple once and needs Full picked again.
+- New look with Kake-chan the cat, a one-page overview and a four-entry menu.
+- Signed with a new updater key: every earlier desktop version, including v1.3.0, needs one manual installation of v1.4.0. Application identity, data locations and the database schema are unchanged.
+
+### Tiếng Việt
+
+- Thêm dữ liệu: thả tệp ngân hàng, thẻ, ví, chứng khoán hoặc ảnh biên lai là được ghi sổ, hoàn tác bằng một nút. Đọc thêm MUFG, SMBC, PayPay Bank và các ngân hàng có cùng cột, lịch sử giao dịch Rakuten Securities và lịch sử khoản vay Rakuten Bank.
+- Tiền của mình chuyển qua lại (nạp ví, chuyển khoản, trả thẻ, tiền vay) không còn bị tính là chi tiêu; khoản vay là nợ trong tài sản ròng.
+- Sửa số liệu sai: nợ thẻ cao hơn thực tế nhiều, khoản PayPay được hoàn bị ghi sai ngày, không đọc được số dư âm và không tạo được tài khoản mới. App desktop đọc được PDF scan.
+- Chế độ Đơn giản là trang chủ mặc định. Hộ đang dùng chế độ Đầy đủ sẽ mở ở Đơn giản một lần và cần chọn lại.
+- Giao diện mới với mèo Kake-chan, trang tổng quan gọn trong một trang và menu bốn mục.
+- Ký bằng khóa cập nhật mới: mọi bản desktop trước, kể cả v1.3.0, cần cài v1.4.0 thủ công một lần. Định danh ứng dụng, vị trí dữ liệu và cấu trúc cơ sở dữ liệu không đổi.
+
+### 日本語
+
+- データ追加: 銀行・カード・ウォレット・証券のファイルやレシート写真をドロップすると記帳され、ワンクリックで取り消せます。MUFG、SMBC、PayPay銀行など同じ列構成の銀行、楽天証券の取引履歴、楽天銀行のローン取引履歴に新しく対応しました。
+- 自分のお金の移動（チャージ、振替、カード引き落とし、借入金）を支出に数えなくなり、ローンは純資産の負債として扱います。
+- 誤った数字を修正しました: 過大なカード負債、返金された PayPay 支払いの日付、マイナス残高の読み取り、新しい口座を作成できない問題。デスクトップ版でスキャン PDF を読み取れます。
+- シンプルモードが標準のホームになりました。フルモードを使っていた世帯は一度シンプルで開くため、フルを選び直してください。
+- 猫のカケちゃん、1ページの概要、4項目のメニューによる新しいデザイン。
+- 新しい更新鍵で署名しています。v1.3.0 を含むすべての旧デスクトップ版は v1.4.0 の手動インストールが一度必要です。アプリ識別子、データの保存場所、データベース構造は変わりません。
+
+### Detailed changes (English)
+
 - Fixed: scanned PDFs, which hold pictures instead of text, could not be read in the desktop app.
 - Add data: Rakuten Bank's loan history (取引履歴照会, saved as a PDF) can be dropped in. The debt then agrees with the lender, and the interest in each repayment is booked as spending in its month.
 - PayPay top-ups are booked from the bank PayPay's history names, when an account of that name exists; they used to come from the first bank account every time.
