@@ -219,7 +219,7 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
     const key = sourceKey(item)
     let accounts = await client.listAccounts(householdId)
     const create = async (pick: Extract<AccountPick, { kind: 'CREATE' }>) => {
-      const id = `${householdId}-${globalThis.crypto.randomUUID()}`
+      const id = globalThis.crypto.randomUUID()
       await client.createAccount({ id, householdId, name: pick.name, accountKind: pick.accountKind, accountSubtype: pick.accountSubtype, currency: 'JPY', ownershipKind: 'HOUSEHOLD', ownerMemberId: null, visibility: 'SHARED' })
       accounts = await client.listAccounts(householdId)
       return id
