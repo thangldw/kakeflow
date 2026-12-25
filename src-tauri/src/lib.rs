@@ -2440,19 +2440,11 @@ fn packaged_smoke_progress(stage: String) -> Result<(), String> {
     writeln!(file, "{stage}").map_err(|_| "Packaged smoke progress could not be written".to_owned())
 }
 
-const PACKAGED_SMOKE_REQUIRED_PAGES: [(&str, &str); 13] = [
+// The sidebar entries in order (MAIN_PAGES in src/navigation.ts, then Settings).
+const PACKAGED_SMOKE_REQUIRED_PAGES: [(&str, &str); 4] = [
     ("ホーム", "ホーム"),
-    ("取引", "取引"),
     ("インポート", "インポート"),
-    ("撮影 Inbox", "撮影 Inbox"),
-    ("カード照合", "カード照合"),
-    ("資産・投資", "資産・投資"),
-    ("カレンダー・レポート", "カレンダー・レポート"),
-    ("予算・目標", "予算・目標"),
-    ("定期取引・固定費", "定期取引・固定費"),
-    ("分類ルール", "分類ルール"),
-    ("家族スペース", "家族スペース"),
-    ("監査・証跡", "監査・証跡"),
+    ("取引", "取引"),
     ("設定", "設定"),
 ];
 
@@ -2501,24 +2493,10 @@ mod packaged_smoke_visual_evidence_tests {
         PackagedSmokeVisualEvidence {
             onboarding_title: "家計簿をはじめましょう".into(),
             household_name: "Packaged Smoke Household".into(),
-            navigation_labels: vec![
-                "ホーム",
-                "取引",
-                "インポート",
-                "撮影 Inbox",
-                "カード照合",
-                "資産・投資",
-                "カレンダー・レポート",
-                "予算・目標",
-                "定期取引・固定費",
-                "分類ルール",
-                "家族スペース",
-                "監査・証跡",
-                "設定",
-            ]
-            .into_iter()
-            .map(str::to_owned)
-            .collect(),
+            navigation_labels: PACKAGED_SMOKE_REQUIRED_PAGES
+                .into_iter()
+                .map(|(label, _)| label.to_owned())
+                .collect(),
             visited_pages: PACKAGED_SMOKE_REQUIRED_PAGES
                 .into_iter()
                 .map(|(navigation_label, page_title)| PackagedSmokePageEvidence {
@@ -2532,7 +2510,7 @@ mod packaged_smoke_visual_evidence_tests {
                     rendered_text_length: 100,
                 })
                 .collect(),
-            interaction_count: 14,
+            interaction_count: 5,
             viewport_width: 1280,
             viewport_height: 800,
             device_pixel_ratio: 2.0,

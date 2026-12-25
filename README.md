@@ -1,104 +1,165 @@
 # KakeFlow
 
-Local-first household finance for Japan: review-first imports into an encrypted double-entry ledger, with
-budgets, reports and investments. Desktop app built with Tauri 2 (Rust) and React; UI in Japanese,
-English and Vietnamese.
+Household finance for Japan that stays on your Mac. Drop in the files your bank, card, wallet or broker
+gives you, or a photo of a receipt, and KakeFlow turns them into one encrypted double-entry ledger with
+budgets, savings goals, loans, investments and reports.
 
 Version 1.4.0 is the current stable desktop milestone.
 
 <a href="https://github.com/thangldw/kakeflow/releases/tag/v1.4.0">v1.4.0 release notes</a> · <a href="https://github.com/thangldw/kakeflow/releases/download/v1.4.0/KakeFlow_1.4.0_aarch64.dmg">Download for macOS (Apple Silicon)</a> · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
 
+![The transactions page with invented demo data: category drawings, search and exports](docs/assets/transactions-en.jpg)
+
+- **Local:** no account, no telemetry, no cloud copy. The database and the original files are encrypted on your device.
+- **Traceable:** an imported entry keeps a link to the file and row it came from.
+- **Three languages:** Japanese, English and Vietnamese, in light and dark themes.
+
+## Contents
+
+[Install](#install) · [First steps](#first-steps) · [What it reads](#what-it-reads) ·
+[Features](#features) · [Privacy and safety](#privacy-and-safety) · [Limits](#limits) ·
+[Build from source](#build-from-source) · [Repository layout](#repository-layout)
+
+## Install
+
+You need a Mac with Apple Silicon and macOS 12 or later.
+
+1. Download the DMG above and check it against `SHA256SUMS.txt` on the release page.
+2. Drag `KakeFlow.app` to Applications.
+3. The app is ad-hoc signed and not notarized by Apple. If macOS blocks the first launch, open
+   **System Settings → Privacy & Security → Open Anyway**. Do not disable Gatekeeper.
+
 > **Upgrading from any earlier version, including v1.3.0:** install v1.4.0 manually once, because it is
-> signed with a new updater key. Later updates arrive through the in-app updater. See the
-> [upgrade steps and data precautions](docs/releases/v1.4.0.md#install).
+> signed with a new updater key. Export a backup first and replace only the app, not its data. Later
+> updates arrive inside the app. See the [upgrade steps](docs/releases/v1.4.0.md#install).
+
+## First steps
+
+1. **Create a household.** It opens in Simple mode, with five entries: Today, History, Budget, Savings and More.
+2. **Add data.** Drop one or more files. KakeFlow recognises the format, finds duplicates and books the
+   payments. It asks when it cannot tell, for example whether a transfer went to another account of yours.
+3. **Check the result.** Undo a whole file with one click if something looks wrong, or change a category
+   once and let later payments follow it.
+4. **Set a monthly limit** and, if you like, a savings goal.
+5. **Make a backup** in Settings and keep its passphrase somewhere safe. Nobody can recover it for you.
+
+Full mode, chosen in More or Settings, adds the one-page overview and the detailed pages.
+
+## What it reads
+
+| Source | Files |
+| --- | --- |
+| Banks | MUFG (including BizSTATION), SMBC, Mizuho (business web), Resona, Japan Post Bank (ゆうちょ), Rakuten Bank, PayPay Bank, and other banks whose files use the same columns |
+| Cards | Rakuten Card, Amazon Mastercard, SMBC Vpass, JCB (MyJCB), AEON Card, PayPay Card |
+| Wallet | PayPay history |
+| Securities | Rakuten Securities, SBI Securities, Monex (US stocks), holdings snapshots |
+| Loans | Rakuten Bank loan history (取引履歴照会) saved as a PDF |
+| Other apps | Money Forward ME (household ledger and asset trend), OFX/QFX and QIF bank files |
+| Receipts | Photos and scans, read on the device with bundled PP-OCRv5 models |
+| Anything else | A delimited file, after you match its columns once |
+
+Files can also arrive from a watched folder, Gmail or Google Drive if you connect them. Banks change their
+formats; a file that is not recognised can be reviewed row by row instead.
 
 ```mermaid
 flowchart LR
-    I["Files, receipts, connectors"] --> P["Local parsing & OCR"] --> E["Encrypted evidence"] --> V["Human review"] --> L["SQLCipher double-entry ledger"] --> R["Budgets, reports, investments"]
+    I["Files, receipts, connectors"] --> P["Local parsing & OCR"] --> E["Encrypted originals"] --> V["Checks: duplicates, own transfers, questions"] --> L["SQLCipher double-entry ledger"] --> R["Budgets, reports, investments"]
 ```
 
 ## Features
 
-- **Review-first imports:** bank, card, wallet, brokerage, spreadsheet, PDF, email and receipt data.
-  Nothing is posted to the ledger until you approve it, and every row keeps its source evidence and
-  lineage.
-- **On-device receipt OCR** with bundled PP-OCRv5 models. A missing date is never invented; incomplete
-  results wait for review.
-- **Planning:** monthly category budgets with envelope carry-over, covering overspending from the
-  unassigned pool or another category, card-payment envelopes, a spend-until-month-end figure, a
-  month-end checklist, reminders and what-if look-backs.
-- **Simple mode home:** Kake-chan the cat (tap her for a money-habit tip), what is left to
-  spend this month, a within-budget streak, and savings goals with milestones.
-- **Read-only checks:** ledger integrity, duplicate charges, balance reconciliation and backup
-  verification.
-- **Japan-specific estimates:** furusato nozei limit, 高額療養費 (high-cost medical expenses) and
-  確定申告 (tax return) candidates, all labelled as estimates.
-- **Sub-currency strip:** net worth, income and spending at a fixed reference rate or a rate you set on
-  the device.
-- Light and dark themes and a Cmd/Ctrl+K command palette.
+**Every day**
+- What is left to spend this month, with Kake-chan the cat reacting to how it is going.
+- Quick manual entry, and one search field that understands "food last month" or "over 5000".
+- An overview of how much was spent against your usual month, on what, and what looks odd.
 
-## Install
+**Money that is not spending**
+- Top-ups, transfers between your accounts and card bills are recognised as your own money moving.
+- Loans are a debt in net assets; only the interest counts as spending.
+- Refunds you are waiting for are matched when they arrive and flagged after 30 days.
 
-The macOS Apple Silicon build is ad-hoc signed and not notarized; SHA-256 sums are attached to the
-release. If macOS blocks the first launch, open it from **System Settings → Privacy & Security → Open
-Anyway**. Do not disable Gatekeeper.
+**Planning**
+- Category budgets with carry-over, suggested limits, and cover for an overspent category.
+- Savings goals with milestones, fixed costs, payment reminders and a three-month cash forecast.
 
-The hosted web version has been retired. The account-free PWA (an encrypted browser vault) can still be
-built and run locally with `npm run build:pwa`.
+**Assets**
+- Holdings, realised gains, dividends, fees and currency conversion.
+- Net assets using the value in your latest holdings file.
 
-## Privacy
+**Checks**
+- Ledger integrity, possible duplicate charges, comparison with your real balance, and backup verification.
 
-No account, telemetry or cloud sync. The app never initiates payments, and ambiguous data stays blocked
-until you review it.
+**Japanese paperwork**
+- Estimates for the furusato nozei limit and 高額療養費 (high-cost medical care), and candidates for the
+  確定申告 tax return. They are starting points to confirm, not tax advice.
+
+**Export**
+- CSV, Excel and PDF, plus an evidence file for a single transaction and a printable emergency sheet.
+
+## Privacy and safety
+
+- The ledger is a SQLCipher database whose key is kept in the macOS Keychain. Original files are stored encrypted.
+- Receipts are read on the device and are not sent to an online service.
+- The app cannot move money. It never logs in to your bank and never starts a payment.
+- Network access is for update checks and for the connections you turn on yourself.
+- Backups are encrypted with your passphrase, and "Verify a backup" tests one without touching live data.
+
+Report a vulnerability privately through
+[GitHub Security Advisories](https://github.com/thangldw/kakeflow/security/advisories/new). Details are in
+[docs/SECURITY.md](docs/SECURITY.md).
+
+## Limits
+
+- Published builds are for Apple Silicon Macs only. There is no Windows, Linux or Intel download.
+- There is no direct bank connection; you download the statements yourself.
+- The hosted web version is retired. The PWA, an encrypted vault in the browser, can still be built and run locally,
+  and its archives are not interchangeable with desktop backups.
 
 ## Build from source
 
 Requires Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` (`.nvmrc`: 22), Rust 1.100.1 (`rust-toolchain.toml`)
-and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS. On Debian/Ubuntu
-the Rust checks need `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`.
-
-`npm run dev`, `npm run build` and `npm run build:pwa` first download the PP-OCRv5 models into
-`public/ocr/paddleocr/` (git-ignored) and verify their SHA-256, so the first build needs access to
-`paddle-model-ecology.bj.bcebos.com`. `npm test` includes a PWA contract test that runs `build:pwa`.
+and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
 npm ci
+npm run desktop:dev      # run the desktop app in development
+npm run dev              # interface only, in a browser, with invented data
+```
+
+The first build downloads the PP-OCRv5 models into `public/ocr/paddleocr/` and verifies their SHA-256, so
+it needs access to `paddle-model-ecology.bj.bcebos.com`.
+
+Checks before a pull request:
+
+```bash
 npm run lint
-npm test
-npm run build            # desktop web bundle
-npm run build:pwa        # local PWA
-npm run test:pwa:e2e     # builds and serves the PWA itself; see below for the browser
-npm run desktop:dev      # run the Tauri app in development
-cargo test -p kakeflow-core   # shared core crate, from the repository root
+npm test                 # includes a PWA build
+npm run build
+npm run test:pwa:e2e     # needs Google Chrome, or CI=1 with Playwright's Chromium
+cargo test -p kakeflow-core
 cd src-tauri && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-`test:pwa:e2e` uses an installed Google Chrome locally (`npx playwright install chrome`); with `CI=1` it
-uses Playwright's Chromium (`npx playwright install chromium`). `npm run pwa:core:build` regenerates
-the committed WASM core in `src/platform/pwa/core-wasm/` and needs the `wasm32-unknown-unknown` target
-and `wasm-pack`.
+On Debian/Ubuntu the Rust checks also need `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`.
+`npm run pwa:core:build` regenerates the committed WASM core and needs the `wasm32-unknown-unknown` target
+and `wasm-pack`. Packaging and releases are described in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ## Repository layout
 
 ```
-src/              React + TypeScript UI
-src-tauri/        Tauri desktop shell (Rust)
-crates/           kakeflow-core (Rust)
-e2e/              Playwright tests
-relay-service/    local relay for encrypted family artifacts and mobile receipt capture
-packaging/  scripts/  vendor/  public/
-docs/             architecture, operations, design, release notes
+src/              React + TypeScript interface; src/ingestion holds the file readers
+src-tauri/        Tauri desktop shell, database, reports and connectors (Rust)
+crates/           kakeflow-core, the posting rules shared with the PWA
+e2e/              Playwright tests for the PWA
+relay-service/    optional local relay for family sharing and phone receipts
+packaging/        OCR build recipe and update channel
+scripts/          build, release and check scripts
+docs/             architecture, operations, security, design and release notes
 ```
 
-Release and updater procedures: [docs/OPERATIONS.md](docs/OPERATIONS.md). Architecture:
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+How the parts fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Contributing and security
+## Contributing and license
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report
-vulnerabilities privately through
-[GitHub Security Advisories](https://github.com/thangldw/kakeflow/security/advisories/new).
-
-## License
-
-[Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Use invented data in
+issues and tests, never real statements. Licensed under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE).
