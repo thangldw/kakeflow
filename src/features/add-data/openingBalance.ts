@@ -24,10 +24,19 @@ export function statementBalance(records: readonly unknown[]): StatementBalance 
 /** The same id every time for the same account, within the 64 characters the ledger allows. */
 export async function openingBalanceId(ownerId: string): Promise<string> { return `opening-${(await sha256Text(ownerId)).slice(0, 40)}` }
 
-function dayBefore(date: string): string {
+export function dayBefore(date: string): string {
   const day = new Date(`${date}T00:00:00Z`)
   day.setUTCDate(day.getUTCDate() - 1)
   return day.toISOString().slice(0, 10)
+}
+
+/** The account that opening balances are booked against. */
+export async function ensureEquityAccount(client: Pick<OpeningBalanceClient, 'createAccount'>, householdId: string, accounts: readonly AccountDto[]): Promise<string> {
+  const id = await openingBalanceId(`${householdId}/equity`)
+  if (!accounts.some((account) => account.id === id)) {
+    await client.createAccount({ id, householdId, name: localize("開始残高"), accountKind: 'EQUITY', accountSubtype: 'OTHER', currency: 'JPY', ownershipKind: 'HOUSEHOLD', ownerMemberId: null, visibility: 'SHARED' })
+  }
+  return id
 }
 
 /**
@@ -47,10 +56,7 @@ export async function settleOpeningBalance(client: OpeningBalanceClient, househo
   const openingJpy = statement.closingJpy - (ledger.balanceJpy - booked)
   if (existing ? !existing.calculationTarget && existing.occurredOn === occurredOn && openingJpy === booked : openingJpy === 0) return false
 
-  const equityId = await openingBalanceId(`${householdId}/equity`)
-  if (!accounts.some((account) => account.id === equityId)) {
-    await client.createAccount({ id: equityId, householdId, name: localize("開始残高"), accountKind: 'EQUITY', accountSubtype: 'OTHER', currency: 'JPY', ownershipKind: 'HOUSEHOLD', ownerMemberId: null, visibility: 'SHARED' })
-  }
+  const equityId = await ensureEquityAccount(client, householdId, accounts)
   const entry = (side: 'DEBIT' | 'CREDIT', account: string): ManualJournalEntryInputDto => ({ id: globalThis.crypto.randomUUID(), accountId: account, side, amountJpy: Math.abs(openingJpy) || 1 })
   // Nothing can be deleted or be worth zero: an account that turns out to start empty keeps an entry that moves nothing.
   const [debit, credit] = openingJpy === 0 ? [equityId, equityId] : openingJpy > 0 ? [accountId, equityId] : [equityId, accountId]

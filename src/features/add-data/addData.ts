@@ -11,8 +11,9 @@ import { addSecurities, isSecuritiesFile, type SecuritiesClient } from './securi
 import { markWalletCardBills } from './walletCardBills'
 import { withoutKnownTransfers } from './knownTransfers'
 import { settleOpeningBalance, statementBalance, type OpeningBalanceClient } from './openingBalance'
-import { markBrokerMoney, ownMoneyKey, ownMoneyQuestion, type OwnMoneyQuestion } from './ownMoney'
+import { markRakutenMoney, ownMoneyKey, ownMoneyQuestion, type OwnMoneyQuestion } from './ownMoney'
 import { mentionsSecurities, rakutenBroker } from '../import/bankMovements'
+import { ensureLoan } from '../loans/loans'
 import { isOtherExpenseId } from '../simple/quickAdd'
 
 export type AddDataClient = Pick<PlatformClient, 'listAccounts' | 'createAccount' | 'listClassificationRules' | 'startImport' | 'previewImport' | 'commitImport' | 'rollbackImport' | 'suggestReceiptMatches' | 'confirmReceiptMatch'> & OpeningBalanceClient
@@ -122,7 +123,7 @@ export interface AddFileContext {
   readonly remember: (adapterId: string, accountId: string) => void
   readonly accountId?: string
   readonly password?: string
-  readonly ownMoney?: { readonly name: string; readonly own: boolean | 'BROKER' }
+  readonly ownMoney?: { readonly name: string; readonly own: boolean | 'BROKER' | 'LOAN' }
   /** What the user read off a receipt the app could not read. */
   readonly receipt?: ReceiptFacts
 }
@@ -259,8 +260,9 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
       if (context.ownMoney) {
         const { name, own } = context.ownMoney
         const there = accounts.find((account) => account.accountSubtype === 'BANK' && account.name === name)
-        answers[ownMoneyKey(name)] = own === 'BROKER' ? rakutenBroker(accounts)?.id ?? await create({ kind: 'CREATE', name: localize("楽天証券"), accountKind: 'ASSET', accountSubtype: 'SECURITIES' })
+        answers[ownMoneyKey(name)] = own === 'LOAN' ? (await ensureLoan(client, householdId)).id : own === 'BROKER' ? rakutenBroker(accounts)?.id ?? await create({ kind: 'CREATE', name: localize("楽天証券"), accountKind: 'ASSET', accountSubtype: 'SECURITIES' })
           : own ? there?.id ?? await create({ kind: 'CREATE', name, accountKind: 'ASSET', accountSubtype: 'BANK' }) : 'NO'
+        if (own === 'LOAN') accounts = await client.listAccounts(householdId)
         context.remember(ownMoneyKey(name), answers[ownMoneyKey(name)])
         settled.add(ownMoneyKey(name))
       }
@@ -278,7 +280,7 @@ export async function addFile(source: ImportPreview, context: AddFileContext): P
       const changed = statement !== null && await settleOpeningBalance(client, householdId, accountId!, statement, accounts).catch(() => false)
       return changed ? { balance: { on: statement.to, amountJpy: statement.closingJpy } } : {}
     }
-    const marked = markBrokerMoney(markWalletCardBills(mapping.request.candidates, accounts, context.history), accounts, answers)
+    const marked = markRakutenMoney(markWalletCardBills(mapping.request.candidates, accounts, context.history), accounts, answers)
     const candidates = withoutKnownTransfers(marked, accounts, householdId, context.history)
     if (candidates.length === 0) return { kind: 'KNOWN', ...await settle() }
 

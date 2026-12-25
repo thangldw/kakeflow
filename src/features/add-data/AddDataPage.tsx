@@ -162,6 +162,7 @@ function FileLine({ row, accounts, onUndo, onAnswer, onOpenDetailed }: { readonl
     case 'ASK_OWN_MONEY': return line(CircleHelp, 'mustard', `${outcome.name} · ${localize("これは自分の別の口座ですか？")}`, <span className="add-data-choices">
       <small>{[outcome.outJpy > 0 && `${localize("出金")} ${yen(outcome.outJpy)}`, outcome.inJpy > 0 && `${localize("入金")} ${yen(outcome.inJpy)}`].filter(Boolean).join(' · ')}</small>
       <button type="button" className="secondary-btn" onClick={() => onAnswer({ ownMoney: { name: outcome.name, own: true } })}>{localize("はい、自分の口座")}</button>
+      {outcome.maybeBroker && <button type="button" className="secondary-btn" onClick={() => onAnswer({ ownMoney: { name: outcome.name, own: 'LOAN' } })}>{localize("ローンの借入と返済")}</button>}
       {outcome.maybeBroker && <button type="button" className="secondary-btn" onClick={() => onAnswer({ ownMoney: { name: outcome.name, own: 'BROKER' } })}>{localize("楽天証券への入出金")}</button>}
       <button type="button" className="secondary-btn" onClick={() => onAnswer({ ownMoney: { name: outcome.name, own: false } })}>{localize("いいえ、ほかの人")}</button>
     </span>)

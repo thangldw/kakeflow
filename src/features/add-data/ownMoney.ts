@@ -1,13 +1,13 @@
 import { localize } from '../../i18n'
 import type { AccountDto, StartImportDto } from '../../platform/types'
-import { mentionsRakutenBank, mentionsSecurities, ownAccountFor, ownBankFor, rakutenBroker } from '../import/bankMovements'
+import { mentionsRakutenBank, mentionsSecurities, ownAccountFor, ownBankFor, rakutenBroker, rakutenLoan } from '../import/bankMovements'
 
 type Candidate = StartImportDto['candidates'][number]
 /** Transfers this large to one person are worth a question even when nothing came back. */
 const LARGE_JPY = 300_000
 
 export interface OwnMoneyQuestion {
-  /** The line names Rakuten Bank, which may only have passed the money on to Rakuten Securities. */
+  /** The line names Rakuten Bank: a loan, or money it only passed on to Rakuten Securities. */
   readonly maybeBroker?: true
   readonly name: string; readonly outJpy: number; readonly inJpy: number
 }
@@ -27,6 +27,7 @@ export function ownMoneyQuestion(candidates: readonly Candidate[], accounts: rea
     const anotherBank = mentionsRakutenBank(payee)
     const person = /^振込/.test((candidate.descriptionRaw ?? '').normalize('NFKC')) && !/^振込/.test(payee) && !/[()]/.test(payee)
     if (!payee || !(anotherBank || person) || mentionsSecurities(words) || ownAccountFor(words, accounts) || ownBankFor(payee, accounts)) continue
+    if (anotherBank && rakutenLoan(accounts)) continue
     const name = anotherBank ? localize("楽天銀行") : payee
     if (settled.has(ownMoneyKey(name))) continue
     const group = groups.get(name) ?? { name, outJpy: 0, inJpy: 0, sure: anotherBank }
@@ -40,10 +41,9 @@ export function ownMoneyQuestion(candidates: readonly Candidate[], accounts: rea
   return first ? { name: first.name, outJpy: first.outJpy, inJpy: first.inJpy, ...first.sure ? { maybeBroker: true as const } : {} } : null
 }
 
-/** Money that went through Rakuten Bank to the securities account is a transfer. The ledger refuses a transfer that counts. */
-export function markBrokerMoney(candidates: readonly Candidate[], accounts: readonly AccountDto[], answers: Readonly<Record<string, string>>): readonly Candidate[] {
+/** Money that went through Rakuten Bank to the securities account, or that it lent, is a transfer. The ledger refuses a transfer that counts. */
+export function markRakutenMoney(candidates: readonly Candidate[], accounts: readonly AccountDto[], answers: Readonly<Record<string, string>>): readonly Candidate[] {
   const broker = rakutenBroker(accounts)
-  if (!broker || answers[ownMoneyKey(localize("楽天銀行"))] !== broker.id) return candidates
+  if (!rakutenLoan(accounts) && (!broker || answers[ownMoneyKey(localize("楽天銀行"))] !== broker.id)) return candidates
   return candidates.map((item) => mentionsRakutenBank(item.merchantRaw ?? '') ? { ...item, suggestedTransactionType: 'TRANSFER' as const, calculationTarget: false } : item)
 }
-
