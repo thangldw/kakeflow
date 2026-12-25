@@ -98,6 +98,7 @@ pub mod restore;
 pub mod source_pdf_preview;
 pub mod source_preview;
 mod source_viewer;
+pub mod statement_coverage;
 pub mod sync_foundation;
 #[cfg(test)]
 mod synthetic_profiles;
@@ -814,6 +815,27 @@ fn data_confidence_query(
             )
         })
         .map_err(|_| "Data confidence is unavailable".to_owned())
+}
+
+#[tauri::command]
+fn statement_coverage_query(
+    state: tauri::State<'_, AppState>,
+    household_id: String,
+) -> Result<Vec<statement_coverage::AccountCoverageDto>, String> {
+    state
+        .with_connection(|connection| {
+            statement_coverage::statement_coverage(connection, &household_id).map_err(|error| {
+                match error {
+                    statement_coverage::StatementCoverageError::Database(source) => {
+                        persistence::PersistenceError::Database(source)
+                    }
+                    statement_coverage::StatementCoverageError::InvalidRequest => {
+                        persistence::PersistenceError::Database(rusqlite::Error::InvalidQuery)
+                    }
+                }
+            })
+        })
+        .map_err(|_| "Statement coverage is unavailable".to_owned())
 }
 
 #[tauri::command]
@@ -5457,6 +5479,7 @@ pub fn run() {
             warranty_create,
             warranty_delete,
             data_confidence_query,
+            statement_coverage_query,
             duplicate_charges_query,
             account_ledger_balances_query,
             data_confidence_missing_receipts,

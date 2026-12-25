@@ -7,18 +7,21 @@ import { IconTile } from '../simple/categoryLook'
 import { isOtherExpenseId } from '../simple/quickAdd'
 import { changeTransactions } from '../transactions/ledgerEdits'
 import { mergeUnsure, type SettledBalance, type UnsureShop } from './addData'
+import { CoverageTable } from './CoverageTable'
 import { openQuestions, outcomeOf, type FileRow } from './addDataState'
 import type { ReceiptFacts } from './receipts'
 import type { AddData } from './useAddData'
 import './addData.css'
 
-export type AddDataPageClient = Pick<PlatformClient, 'getTransactionDetail' | 'updateTransaction' | 'createClassificationRule'>
+export type AddDataPageClient = Pick<PlatformClient, 'getTransactionDetail' | 'updateTransaction' | 'createClassificationRule' | 'queryStatementCoverage'>
 
 export interface AddDataPageProps {
   readonly householdId: string
   readonly client: AddDataPageClient
   readonly data: AddData
   readonly accounts: readonly AccountDto[]
+  readonly revision: number
+  readonly openSite: (url: string) => Promise<void>
   /** Files the old review screen left unfinished. */
   readonly waitingFiles: number
   readonly onChanged: () => void
@@ -33,7 +36,7 @@ const yen = (value: number) => `¥${Math.round(value).toLocaleString('ja-JP')}`
 const shortDate = (date: string) => `${Number(date.slice(8, 10))}/${Number(date.slice(5, 7))}`
 
 /** Drop the files and they are in the books. Everything that can be answered without the user is. */
-export function AddDataPage({ householdId, client, data, accounts, waitingFiles, onChanged, onOpenDetailed, onOpenConnectors, onOpenTransactions, onOpenTidy }: AddDataPageProps) {
+export function AddDataPage({ householdId, client, data, accounts, revision, openSite, waitingFiles, onChanged, onOpenDetailed, onOpenConnectors, onOpenTransactions, onOpenTidy }: AddDataPageProps) {
   const { state, rows, reading, recent, settle } = data
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
@@ -104,6 +107,8 @@ export function AddDataPage({ householdId, client, data, accounts, waitingFiles,
       <div><strong>{localize("前に確認の途中で止まったファイルがあります")} ({waitingFiles})</strong><small>{localize("もう一度ここに置けば、自動で取り込みます。")}</small></div>
       <button type="button" className="secondary-btn" onClick={() => onOpenDetailed([])}>{localize("見る")}</button>
     </section>}
+
+    <CoverageTable householdId={householdId} client={client} accounts={accounts} revision={revision} openSite={openSite} onChooseFile={() => input.current?.click()} />
 
     {earlier.length > 0 && <details className="simple-card add-data-recent">
       <summary>{localize("これまでに取り込んだファイル")} ({earlier.length})</summary>

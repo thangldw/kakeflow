@@ -28,6 +28,7 @@ import type {
   PaymentReminderDto,
   DecisionDto,
   WarrantyDto,
+  AccountCoverageDto,
   DataConfidenceDto,
   MissingReceiptDto,
   DuplicateChargeDto,
@@ -250,6 +251,27 @@ export function parseMissingReceipts(value: unknown): readonly MissingReceiptDto
     const occurredOn = asRequiredString(row.occurredOn)
     if (!/^\d{4}-\d{2}-\d{2}$/u.test(occurredOn)) throw new TypeError('missing receipt date')
     return { transactionId: asRequiredString(row.transactionId), occurredOn, payee: row.payee === null || row.payee === undefined ? null : asRequiredString(row.payee), amountJpy: asSafeInteger(row.amountJpy), hasImport: row.hasImport }
+  })
+}
+
+export function parseStatementCoverage(value: unknown): readonly AccountCoverageDto[] {
+  if (!Array.isArray(value)) throw new TypeError('statement coverage')
+  const date = (item: unknown) => { const text = asRequiredString(item); if (!/^\d{4}-\d{2}-\d{2}$/u.test(text)) throw new TypeError('statement coverage date'); return text }
+  return value.map((item) => {
+    const row = asRecord(item)
+    if (!Array.isArray(row.files)) throw new TypeError('statement files')
+    return {
+      accountId: asRequiredString(row.accountId), firstPostedOn: row.firstPostedOn === null ? null : date(row.firstPostedOn),
+      files: row.files.map((entry) => {
+        const file = asRecord(entry)
+        if (!Array.isArray(file.months) || file.months.length === 0) throw new TypeError('statement months')
+        return { importedOn: date(file.importedOn), months: file.months.map((part) => {
+          const month = asRecord(part); const lastOn = date(month.lastOn); const name = asRequiredString(month.month)
+          if (lastOn.slice(0, 7) !== name) throw new TypeError('statement month')
+          return { month: name, rows: asSafeInteger(month.rows), lastOn }
+        }) }
+      }),
+    }
   })
 }
 

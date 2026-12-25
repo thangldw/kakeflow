@@ -29,3 +29,24 @@
 .app-shell .add-data-phone { display: grid; }
 .add-data-phone strong { white-space: normal; }
 .add-data-choices .add-data-amount { width: 110px; }
+.coverage-scroll { margin-top: 14px; overflow-x: auto; }
+.coverage-scroll table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.coverage-scroll th { color: var(--text2); font-weight: 500; }
+.coverage-scroll thead th { padding: 0 2px 6px; text-align: center; vertical-align: top; }
+.coverage-scroll thead th small { display: block; font-size: 11px; }
+.coverage-scroll :is(tbody th, thead th:first-child) { position: sticky; left: 0; z-index: 1; min-width: 120px; max-width: 170px; padding: 4px 10px 4px 0; overflow: hidden; background: var(--surface); text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.coverage-scroll tbody th { color: var(--text); }
+.coverage-scroll td { padding: 3px 2px; color: var(--text2); text-align: center; }
+.coverage-cell { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 9px; }
+button.coverage-cell { cursor: pointer; }
+button.coverage-cell:is(:focus-visible, [aria-pressed='true']) { outline: 2px solid var(--brand); outline-offset: 1px; }
+.coverage-cell.is-full { background: var(--ok-bg); color: var(--ok); }
+.coverage-cell.is-partial { background: var(--warn-bg); color: var(--warn); }
+.coverage-cell.is-missing { background: var(--err-bg); color: var(--err); }
+.coverage-cell.is-later { border-color: var(--hairline); background: transparent; color: var(--text2); }
+.coverage-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; padding: 0; color: var(--text2); font-size: 13px; list-style: none; }
+.coverage-legend li { display: flex; align-items: center; gap: 6px; }
+.coverage-legend .coverage-cell { width: 20px; height: 20px; border-radius: 6px; }
+.coverage-picked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+.coverage-picked p { display: grid; gap: 2px; margin: 0; }
+.coverage-picked small { color: var(--text2); font-size: 13px; }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add data: a table shows, for every bank, card and wallet, which of the last 12 months have a statement file, and opens the download page or file picker for the ones that do not.
 - Removed the three-month cash forecast and its what-if calculator. Months without card statements counted card bills as zero, so later balances looked better than they were. The list of things to do and the balance used by “safe to spend” stay.
 - Receipts: a payment line (電子マネー read without its long vowel mark, or iD) is no longer listed as a purchased item, and a coupon line read as クポン is a coupon.
 

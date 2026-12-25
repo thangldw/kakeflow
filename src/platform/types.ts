@@ -1064,6 +1064,7 @@ export type AppCommand =
   | 'warranty_create'
   | 'warranty_delete'
   | 'data_confidence_query'
+  | 'statement_coverage_query'
   | 'data_confidence_missing_receipts'
   | 'duplicate_charges_query'
   | 'account_ledger_balances_query'
@@ -1277,6 +1278,12 @@ export type EvidenceLevelDto = 'DOCUMENT_AND_IMPORT' | 'DOCUMENT' | 'IMPORT' | '
 export interface AccountBalanceDto { readonly accountId: string; readonly name: string; readonly subtype: string; readonly balanceJpy: number }
 export interface DuplicateChargeDto { readonly firstTransactionId: string; readonly secondTransactionId: string; readonly firstOn: string; readonly secondOn: string; readonly payee: string; readonly amountJpy: number; readonly daysApart: number }
 export interface MissingReceiptDto { readonly transactionId: string; readonly occurredOn: string; readonly payee: string | null; readonly amountJpy: number; readonly hasImport: boolean }
+/** The statement files read for one account: what each month of it rests on. */
+export interface AccountCoverageDto {
+  readonly accountId: string
+  readonly firstPostedOn: string | null
+  readonly files: readonly { readonly importedOn: string; readonly months: readonly { readonly month: string; readonly rows: number; readonly lastOn: string }[] }[]
+}
 export interface DataConfidenceDto {
   readonly month: string
   readonly buckets: readonly { readonly level: EvidenceLevelDto; readonly transactions: number; readonly amountJpy: number }[]
@@ -1315,6 +1322,7 @@ export interface PlatformClient {
   recordDecisionOutcome(householdId: string, id: string, outcome: string): Promise<void>
   deleteDecision(householdId: string, id: string): Promise<void>
   queryDataConfidence(householdId: string, month: string): Promise<DataConfidenceDto>
+  queryStatementCoverage(householdId: string): Promise<readonly AccountCoverageDto[]>
   queryAccountLedgerBalances(householdId: string, asOf: string): Promise<readonly AccountBalanceDto[]>
   queryDuplicateCharges(householdId: string, month: string, minAmountJpy: number, windowDays: number, limit: number): Promise<readonly DuplicateChargeDto[]>
   queryMissingReceipts(householdId: string, month: string, minAmountJpy: number, limit: number): Promise<readonly MissingReceiptDto[]>

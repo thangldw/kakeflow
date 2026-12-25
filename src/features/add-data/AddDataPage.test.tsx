@@ -20,10 +20,10 @@ function setup(outcomes: readonly FileOutcome[], client: Partial<Record<keyof Us
   outcomes.forEach((outcome) => mocks.addFile.mockResolvedValueOnce(outcome))
   mocks.preview.mockResolvedValue([{ id: 'sha', filename: 'a.csv', issues: [], status: 'ready' }])
   const actions = { onChanged: vi.fn(), onOpenDetailed: vi.fn(), onOpenConnectors: vi.fn(), onOpenTransactions: vi.fn(), onOpenTidy: vi.fn() }
-  const api = { queryTransactions: vi.fn(async () => ({ items: [], totalPages: 1 })), listRecentImports: vi.fn(async () => []), undoImport: vi.fn(async () => 84), createClassificationRule: vi.fn(async () => ({})), listWatchedFolders: vi.fn(async (): Promise<unknown[]> => []), scanWatchedFolder: vi.fn(async () => ({})), listWatchedFileInbox: vi.fn(async (): Promise<unknown[]> => []), readWatchedFile: vi.fn(), ignoreWatchedFileInboxItem: vi.fn(async () => ({})), ...client }
+  const api = { queryTransactions: vi.fn(async () => ({ items: [], totalPages: 1 })), listRecentImports: vi.fn(async () => []), undoImport: vi.fn(async () => 84), queryStatementCoverage: vi.fn(async () => []), createClassificationRule: vi.fn(async () => ({})), listWatchedFolders: vi.fn(async (): Promise<unknown[]> => []), scanWatchedFolder: vi.fn(async () => ({})), listWatchedFileInbox: vi.fn(async (): Promise<unknown[]> => []), readWatchedFile: vi.fn(), ignoreWatchedFileInboxItem: vi.fn(async () => ({})), ...client }
   function Host() {
     const data = useAddData({ householdId: 'family', client: api as never, pdf: reader, onChanged: actions.onChanged })
-    return <AddDataPage householdId="family" client={api as never} data={data} accounts={accounts} waitingFiles={0} {...actions} />
+    return <AddDataPage householdId="family" client={api as never} data={data} accounts={accounts} revision={0} openSite={vi.fn(async () => {})} waitingFiles={0} {...actions} />
   }
   render(<Host />)
   return { api, actions, drop: () => fireEvent.change(screen.getByLabelText('明細ファイルを選ぶ'), { target: { files: [new File(['x'], 'a.csv')] } }) }
