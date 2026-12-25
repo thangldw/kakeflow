@@ -261,7 +261,8 @@ vi.mock('./platform', async () => {
   }
 })
 
-import App, { ImportPage } from './App'
+import App from './App'
+import { ImportPage } from './pages/ImportPage'
 import { I18nProvider, translateText, type AppLocale } from './i18n'
 import { findBudgetMonth } from './features/simple/homeLoader'
 import { formatMonthLabel } from './monthLabel'
