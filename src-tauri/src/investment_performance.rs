@@ -5,6 +5,7 @@
 //! Every amount remains in its event currency. The engine never invents an FX
 //! rate or combines unlike currencies.
 
+use crate::iso_date::is_iso_date;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
@@ -1051,7 +1052,7 @@ fn validate_scope(
 fn validate_holdings_request(
     request: &InvestmentHoldingsRequest,
 ) -> Result<(), InvestmentPerformanceError> {
-    if request.household_id.trim().is_empty() || !valid_date(&request.as_of) {
+    if request.household_id.trim().is_empty() || !is_iso_date(&request.as_of) {
         Err(InvestmentPerformanceError::Invalid)
     } else {
         Ok(())
@@ -1065,11 +1066,11 @@ fn validate_performance_request(
         || request
             .date_from
             .as_deref()
-            .is_some_and(|date| !valid_date(date))
+            .is_some_and(|date| !is_iso_date(date))
         || request
             .date_to
             .as_deref()
-            .is_some_and(|date| !valid_date(date))
+            .is_some_and(|date| !is_iso_date(date))
         || request
             .date_from
             .as_ref()
@@ -1080,30 +1081,6 @@ fn validate_performance_request(
     } else {
         Ok(())
     }
-}
-
-fn valid_date(date: &str) -> bool {
-    if date.len() != 10 || date.as_bytes()[4] != b'-' || date.as_bytes()[7] != b'-' {
-        return false;
-    }
-    let Ok(year) = date[0..4].parse::<u32>() else {
-        return false;
-    };
-    let Ok(month) = date[5..7].parse::<u32>() else {
-        return false;
-    };
-    let Ok(day) = date[8..10].parse::<u32>() else {
-        return false;
-    };
-    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    let maximum = match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 if leap => 29,
-        2 => 28,
-        _ => return false,
-    };
-    day > 0 && day <= maximum
 }
 
 fn db_error(_: rusqlite::Error) -> InvestmentPerformanceError {

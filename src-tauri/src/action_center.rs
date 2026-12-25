@@ -1,6 +1,7 @@
 use crate::card_settlement_mapping::{
     balance_coverage, CardSettlementBalanceCoverageRequest, CardSettlementCoverageStatus,
 };
+use crate::iso_date::{civil_from_days, end_of_month, format_iso_day, parse_iso_day};
 use crate::persistence::AppState;
 use crate::record_scope::{validate_attribution_scope, AttributionScope};
 use crate::recurring_analytics::{query_financial_intelligence, FinancialIntelligenceRequest};
@@ -624,82 +625,6 @@ fn priority_rank(priority: &ActionPriority) -> u8 {
 }
 fn unavailable(_: rusqlite::Error) -> String {
     "Action center data is temporarily unavailable".to_owned()
-}
-
-fn shift_month(value: &str, offset: i64) -> Result<String, String> {
-    if value.len() != 7 || &value[4..5] != "-" {
-        return Err("Invalid month".to_owned());
-    }
-    let year = value[0..4]
-        .parse::<i64>()
-        .map_err(|_| "Invalid month".to_owned())?;
-    let month = value[5..7]
-        .parse::<i64>()
-        .map_err(|_| "Invalid month".to_owned())?;
-    if !(1..=12).contains(&month) {
-        return Err("Invalid month".to_owned());
-    }
-    let index = year
-        .saturating_mul(12)
-        .saturating_add(month - 1)
-        .saturating_add(offset);
-    Ok(format!(
-        "{:04}-{:02}",
-        index.div_euclid(12),
-        index.rem_euclid(12) + 1
-    ))
-}
-fn end_of_month(month: &str) -> Result<String, String> {
-    let next = shift_month(month, 1)?;
-    let next_day =
-        parse_iso_day(&format!("{next}-01")).ok_or_else(|| "Invalid month".to_owned())?;
-    Ok(format_iso_day(next_day - 1))
-}
-fn parse_iso_day(value: &str) -> Option<i64> {
-    if value.len() != 10 || &value[4..5] != "-" || &value[7..8] != "-" {
-        return None;
-    }
-    let y = value[0..4].parse::<i32>().ok()?;
-    let m = value[5..7].parse::<u32>().ok()?;
-    let d = value[8..10].parse::<u32>().ok()?;
-    if !(1..=12).contains(&m) || d == 0 || d > days_in_month(y, m) {
-        return None;
-    }
-    Some(days_from_civil(y, m, d))
-}
-fn days_in_month(year: i32, month: u32) -> u32 {
-    match month {
-        4 | 6 | 9 | 11 => 30,
-        2 if year % 400 == 0 || (year % 4 == 0 && year % 100 != 0) => 29,
-        2 => 28,
-        _ => 31,
-    }
-}
-fn days_from_civil(year: i32, month: u32, day: u32) -> i64 {
-    let year = year - i32::from(month <= 2);
-    let era = (year as i64).div_euclid(400);
-    let yoe = year as i64 - era * 400;
-    let adjusted = month as i64 + if month > 2 { -3 } else { 9 };
-    let doy = (153 * adjusted + 2) / 5 + day as i64 - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146097 + doe - 719468
-}
-fn civil_from_days(day: i64) -> (i32, u32, u32) {
-    let shifted = day + 719468;
-    let era = shifted.div_euclid(146097);
-    let doe = shifted - era * 146097;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let mut year = (yoe + era * 400) as i32;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let month = (mp + if mp < 10 { 3 } else { -9 }) as u32;
-    year += i32::from(month <= 2);
-    (year, month, day)
-}
-fn format_iso_day(day: i64) -> String {
-    let (y, m, d) = civil_from_days(day);
-    format!("{y:04}-{m:02}-{d:02}")
 }
 
 #[tauri::command]

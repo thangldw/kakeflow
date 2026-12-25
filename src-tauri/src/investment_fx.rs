@@ -8,6 +8,7 @@
 use crate::investment_performance::{
     self, InvestmentPerformanceRequest, InvestmentPeriodCurrencyDto,
 };
+use crate::iso_date::is_iso_date;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -182,7 +183,7 @@ pub fn query_rates(
             .quote_currency
             .as_deref()
             .is_some_and(|v| !valid_currency(v))
-        || request.through.as_deref().is_some_and(|v| !valid_date(v))
+        || request.through.as_deref().is_some_and(|v| !is_iso_date(v))
     {
         return Err(InvestmentFxError::Invalid);
     }
@@ -209,9 +210,12 @@ pub fn query_reporting(
 ) -> Result<InvestmentReportingDto, InvestmentFxError> {
     if request.household_id.trim().is_empty()
         || !valid_currency(&request.reporting_currency)
-        || !valid_date(&request.fx_as_of)
-        || request.date_from.as_deref().is_some_and(|v| !valid_date(v))
-        || request.date_to.as_deref().is_some_and(|v| !valid_date(v))
+        || !is_iso_date(&request.fx_as_of)
+        || request
+            .date_from
+            .as_deref()
+            .is_some_and(|v| !is_iso_date(v))
+        || request.date_to.as_deref().is_some_and(|v| !is_iso_date(v))
     {
         return Err(InvestmentFxError::Invalid);
     }
@@ -363,7 +367,7 @@ fn validate_import(input: &ImportInvestmentFxRatesInput) -> Result<(), Investmen
     for item in &input.rates {
         if !ids.insert(item.id.as_str())
             || item.id.trim().is_empty()
-            || !valid_date(&item.rate_date)
+            || !is_iso_date(&item.rate_date)
             || !valid_currency(&item.base_currency)
             || !valid_currency(&item.quote_currency)
             || item.base_currency == item.quote_currency
@@ -383,27 +387,6 @@ fn validate_import(input: &ImportInvestmentFxRatesInput) -> Result<(), Investmen
 
 fn valid_currency(value: &str) -> bool {
     value.len() == 3 && value.bytes().all(|b| b.is_ascii_uppercase())
-}
-fn valid_date(value: &str) -> bool {
-    if value.len() != 10 || value.as_bytes()[4] != b'-' || value.as_bytes()[7] != b'-' {
-        return false;
-    }
-    let (Ok(year), Ok(month), Ok(day)) = (
-        value[0..4].parse::<u32>(),
-        value[5..7].parse::<u32>(),
-        value[8..10].parse::<u32>(),
-    ) else {
-        return false;
-    };
-    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    let max = match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 if leap => 29,
-        2 => 28,
-        _ => return false,
-    };
-    day > 0 && day <= max
 }
 fn db_error(_: rusqlite::Error) -> InvestmentFxError {
     InvestmentFxError::Database

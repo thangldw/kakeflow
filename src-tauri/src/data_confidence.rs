@@ -10,6 +10,7 @@
 //! This reports provenance, not correctness: a linked document is not proof the amount is right, and it never
 //! claims a transaction was matched against a bank statement. Read-only.
 
+use crate::iso_date::is_iso_month;
 use rusqlite::{params, Connection};
 use serde::Serialize;
 use thiserror::Error;
@@ -51,17 +52,6 @@ pub struct DataConfidenceDto {
     pub evidenced_share_bps: u32,
 }
 
-fn valid_month(month: &str) -> bool {
-    let bytes = month.as_bytes();
-    bytes.len() == 7
-        && bytes[4] == b'-'
-        && bytes[..4].iter().all(u8::is_ascii_digit)
-        && matches!(
-            &month[5..],
-            "01" | "02" | "03" | "04" | "05" | "06" | "07" | "08" | "09" | "10" | "11" | "12"
-        )
-}
-
 const SQL: &str = "
 WITH spending AS (
   SELECT t.id,
@@ -94,7 +84,7 @@ pub fn confidence_for_month(
     household_id: &str,
     month: &str,
 ) -> Result<DataConfidenceDto, DataConfidenceError> {
-    if household_id.trim().is_empty() || household_id.len() > 128 || !valid_month(month) {
+    if household_id.trim().is_empty() || household_id.len() > 128 || !is_iso_month(month) {
         return Err(DataConfidenceError::InvalidRequest);
     }
     let mut counts = [(0_u64, 0_i64); 4];
@@ -195,7 +185,7 @@ pub fn missing_receipts(
 ) -> Result<Vec<MissingReceiptDto>, DataConfidenceError> {
     if household_id.trim().is_empty()
         || household_id.len() > 128
-        || !valid_month(month)
+        || !is_iso_month(month)
         || !(0..=MAX_MIN_AMOUNT_JPY).contains(&min_amount_jpy)
         || !(1..=MAX_LISTED).contains(&limit)
     {

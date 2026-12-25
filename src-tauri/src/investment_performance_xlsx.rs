@@ -2,6 +2,7 @@ use crate::investment_performance::{
     self, CorporateActionAllocationDto, InvestmentPerformanceDto, InvestmentPerformanceError,
     InvestmentPerformanceRequest, RealizedAllocationDto, UncoveredSaleDto,
 };
+use crate::iso_date::is_iso_date;
 use rust_xlsxwriter::{Color, Format, FormatAlign, FormatBorder, Workbook, Worksheet, XlsxError};
 use serde::Serialize;
 use std::collections::BTreeSet;
@@ -782,33 +783,6 @@ fn write_optional_i64(
         Some(value) => write_i64(sheet, row, column, value, format),
         None => write_text(sheet, row, column, "—", &Format::new()),
     }
-}
-
-fn is_iso_date(value: &str) -> bool {
-    if value.len() != 10
-        || value.as_bytes().get(4) != Some(&b'-')
-        || value.as_bytes().get(7) != Some(&b'-')
-    {
-        return false;
-    }
-    let Ok(year) = value[0..4].parse::<u16>() else {
-        return false;
-    };
-    let Ok(month) = value[5..7].parse::<u8>() else {
-        return false;
-    };
-    let Ok(day) = value[8..10].parse::<u8>() else {
-        return false;
-    };
-    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    let days = match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 if leap => 29,
-        2 => 28,
-        _ => return false,
-    };
-    (1..=days).contains(&day)
 }
 
 fn workbook_error(error: XlsxError) -> InvestmentPerformanceXlsxError {
