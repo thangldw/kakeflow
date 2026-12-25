@@ -1,6 +1,6 @@
 // Reads the synthetic receipts the way the app does: as photos, and as a scanned PDF that the desktop code renders first.
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, rmSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
@@ -17,7 +17,9 @@ const rendered = spawnSync('cargo', ['test', '--lib', 'scanned_pdf_release_check
 })
 if (rendered.status !== 0) throw new Error('The scanned PDF could not be rendered or read by the bundled fallback engine.')
 
-const server = await createServer({ root, server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' })
+// The desktop app's own policy: OCR that only works without it does not work in the app.
+const { csp } = JSON.parse(readFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), 'utf8')).app.security
+const server = await createServer({ root, server: { host: '127.0.0.1', port: 0, hmr: false, headers: { 'Content-Security-Policy': csp } }, logLevel: 'silent' })
 let browser
 try {
   await server.listen()

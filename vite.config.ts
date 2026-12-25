@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { VitePWA } from 'vite-plugin-pwa'
+import { opencvWithoutEval } from './scripts/opencv-without-eval'
 
 const isPwaBuild = process.env.VITE_KAKEFLOW_RUNTIME === 'pwa'
 
@@ -38,6 +39,7 @@ export default defineConfig({
   base: isPwaBuild ? '/kakeflow/app/' : '/',
   plugins: [
     react(),
+    opencvWithoutEval(),
     ...(isPwaBuild ? [pwaCatalogSubset()] : []),
     ...(isPwaBuild ? [VitePWA({
       registerType: 'prompt',
@@ -133,7 +135,9 @@ export default defineConfig({
       },
     },
   },
-  worker: { format: 'es' },
+  // The development server bundles dependencies separately; it must run the same OpenCV code as the app.
+  optimizeDeps: { rolldownOptions: { plugins: [opencvWithoutEval()] } },
+  worker: { format: 'es', plugins: () => [opencvWithoutEval()] },
   server: { port: 1420, strictPort: true },
   clearScreen: false,
 })
