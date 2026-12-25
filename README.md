@@ -31,7 +31,7 @@ You need a Mac with Apple Silicon and macOS 12 or later.
 
 > **Upgrading from v1.3.0 or earlier:** install the current version manually once, because v1.4.0 and later
 > are signed with a new updater key. Export a backup first and replace only the app, not its data. Later
-> updates arrive inside the app. See the [upgrade steps](docs/releases/v1.4.0.md#install).
+> updates arrive inside the app. See the [upgrade steps](docs/releases/v1.5.1.md#install).
 
 ## First steps
 
