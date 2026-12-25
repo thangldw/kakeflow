@@ -7,7 +7,9 @@ import { verifyNativeBuildIdentity } from './native-build-identity.mjs'
 import { resolveMacBuildContext } from './native-macos-build.mjs'
 
 const root = path.resolve(process.env.INIT_CWD || process.cwd())
-const defaultTimeoutMs = 90_000
+const defaultTimeoutMs = 240_000
+/** Steps on the import page that the app reports one by one; see packaged_smoke_ui.js. */
+const importStages = ['import-statement-posted', 'import-review-recovered', 'import-receipt-posted', 'import-trades-saved']
 const personalBuildRootMarkers = ['/Users/', 'C:\\Users\\']
 
 export function personalBuildPathFindings(bytes) {
@@ -200,6 +202,9 @@ export async function runPackagedSmoke({
   try {
     await launch(executable, dataRoot, timeoutMs)
     const result = validateSmokeResult(JSON.parse(await readFile(resultPath, 'utf8')))
+    const stages = (await readFile(path.join(dataRoot, 'packaged-smoke-progress.log'), 'utf8')).split('\n')
+    const missingStages = importStages.filter((stage) => !stages.includes(stage))
+    if (missingStages.length > 0) throw new Error(`Packaged import checks did not run: ${missingStages.join(', ')}`)
     const databaseStat = await stat(path.join(dataRoot, 'database', 'kakeflow.db'))
     if (!databaseStat.isFile() || databaseStat.size === 0) {
       throw new Error('Packaged smoke database was not created')
@@ -213,7 +218,7 @@ export async function runPackagedSmoke({
       artifactPaths.push(resultArtifact)
     }
     console.log(
-      `Packaged app smoke passed (${result.visualEvidence.visitedPages.length} visible page, ${result.visualEvidence.interactionCount} interaction, IPC, schema v${result.schemaVersion}, bundle privacy)`,
+      `Packaged app smoke passed (${result.visualEvidence.visitedPages.length} visible page, ${result.visualEvidence.interactionCount} interaction, ${importStages.length} import checks, IPC, schema v${result.schemaVersion}, bundle privacy)`,
     )
     return { ...result, dataRoot, artifactPaths }
   } finally {

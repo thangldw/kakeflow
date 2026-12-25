@@ -27,7 +27,7 @@ Treat temporary ports, comparison copies and release worktrees as disposable loc
 
 The GitHub Pages website and hosted PWA are retired; Pages shows only a 404 placeholder, and the repository has no GitHub Actions workflows. Build the PWA locally with `npm run build:pwa` for testing; do not commit the generated build.
 
-The v1.5.0 macOS community binary is ad-hoc signed and not notarized. Do not describe it as a frictionless production installer. A paid Apple Developer Program membership is not maintained, so preserve the explicit ad-hoc/not-notarized disclosure and direct users who want no Gatekeeper installation path to the account-free PWA. Publish future desktop versions only after substantive dependency, test, or release changes pass every gate.
+The v1.5.1 macOS community binary is ad-hoc signed and not notarized. Do not describe it as a frictionless production installer. A paid Apple Developer Program membership is not maintained, so preserve the explicit ad-hoc/not-notarized disclosure and direct users who want no Gatekeeper installation path to the account-free PWA. Publish future desktop versions only after substantive dependency, test, or release changes pass every gate.
 
 Delete only merged or strict-ancestor feature branches. Keep release tags, changelog entries, migration files and compatibility readers that are required to install, restore or open previously supported data.
 
@@ -56,7 +56,7 @@ Các bản port tạm, thư mục so sánh và release worktree chỉ là dữ l
 
 Website GitHub Pages và PWA hosted đã ngừng; Pages chỉ còn trang 404 và repo không còn workflow GitHub Actions nào. Build PWA cục bộ bằng `npm run build:pwa` để kiểm thử; không commit build đã generate.
 
-Binary cộng đồng macOS v1.5.0 được ký ad-hoc và chưa notarize; không mô tả đây là installer production frictionless. Dự án không duy trì gói Apple Developer Program trả phí, vì vậy phải giữ disclosure rõ ràng và hướng người dùng muốn tránh Gatekeeper sang PWA không cần account. Chỉ phát hành desktop version tiếp theo sau khi thay đổi dependency, test hoặc release thực chất vượt qua mọi gate.
+Binary cộng đồng macOS v1.5.1 được ký ad-hoc và chưa notarize; không mô tả đây là installer production frictionless. Dự án không duy trì gói Apple Developer Program trả phí, vì vậy phải giữ disclosure rõ ràng và hướng người dùng muốn tránh Gatekeeper sang PWA không cần account. Chỉ phát hành desktop version tiếp theo sau khi thay đổi dependency, test hoặc release thực chất vượt qua mọi gate.
 
 Chỉ xoá feature branch đã merge hoặc là ancestor của `main`. Giữ release tag, changelog, migration và compatibility reader cần thiết để cài đặt, restore hoặc mở dữ liệu từng được hỗ trợ.
 
@@ -85,6 +85,6 @@ OCR の release QA では OCR リソースを準備した環境（`npm run ocr:s
 
 GitHub Pages のサイトとホスト版 PWA は終了しました。Pages には 404 ページのみが残り、リポジトリに GitHub Actions のワークフローはありません。PWA は `npm run build:pwa` でローカルにビルドして検証し、生成物は commit しません。
 
-macOS v1.5.0 community binary は ad-hoc 署名済み・未公証で、frictionless production installer と表現しません。有料 Apple Developer Program は維持していないため、この disclosure を明示し、Gatekeeper の install path を避けたい利用者には account 不要の PWA を案内します。今後の desktop version は、実質的な dependency／test／release 変更が全 gate を通過した場合だけ公開します。
+macOS v1.5.1 community binary は ad-hoc 署名済み・未公証で、frictionless production installer と表現しません。有料 Apple Developer Program は維持していないため、この disclosure を明示し、Gatekeeper の install path を避けたい利用者には account 不要の PWA を案内します。今後の desktop version は、実質的な dependency／test／release 変更が全 gate を通過した場合だけ公開します。
 
 削除する feature branch は merge 済み、または `main` の strict ancestor に限ります。過去に対応したデータの install／restore／open に必要な release tag、changelog、migration、compatibility reader は保持します。

@@ -4,9 +4,9 @@ Household finance for Japan that stays on your Mac. Drop in the files your bank,
 gives you, or a photo of a receipt, and KakeFlow turns them into one encrypted double-entry ledger with
 budgets, savings goals, loans, investments and reports.
 
-Version 1.5.0 is the current stable desktop milestone.
+Version 1.5.1 is the current stable desktop milestone.
 
-<a href="https://github.com/thangldw/kakeflow/releases/tag/v1.5.0">v1.5.0 release notes</a> · <a href="https://github.com/thangldw/kakeflow/releases/download/v1.5.0/KakeFlow_1.5.0_aarch64.dmg">Download for macOS (Apple Silicon)</a> · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
+<a href="https://github.com/thangldw/kakeflow/releases/tag/v1.5.1">v1.5.1 release notes</a> · <a href="https://github.com/thangldw/kakeflow/releases/download/v1.5.1/KakeFlow_1.5.1_aarch64.dmg">Download for macOS (Apple Silicon)</a> · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
 
 ![The transactions page with invented demo data: category drawings, search and exports](docs/assets/transactions-en.jpg)
 
