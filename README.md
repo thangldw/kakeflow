@@ -4,13 +4,13 @@ Local-first household finance for Japan: review-first imports into an encrypted 
 budgets, reports and investments. Desktop app built with Tauri 2 (Rust) and React; UI in Japanese,
 English and Vietnamese.
 
-Version 1.3.0 is the current stable desktop milestone.
+Version 1.4.0 is the current stable desktop milestone.
 
-<a href="https://github.com/thangldw/kakeflow/releases/tag/v1.3.0">v1.3.0 release notes</a> · <a href="https://github.com/thangldw/kakeflow/releases/download/v1.3.0/KakeFlow_1.3.0_aarch64.dmg">Download for macOS (Apple Silicon)</a> · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
+<a href="https://github.com/thangldw/kakeflow/releases/tag/v1.4.0">v1.4.0 release notes</a> · <a href="https://github.com/thangldw/kakeflow/releases/download/v1.4.0/KakeFlow_1.4.0_aarch64.dmg">Download for macOS (Apple Silicon)</a> · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
 
-> **Upgrading from v1.2.1 or earlier:** install v1.3.0 manually once (the old updater key was lost).
-> Later updates arrive through the in-app updater. See the
-> [upgrade steps and data precautions](docs/releases/v1.3.0.md#install).
+> **Upgrading from any earlier version, including v1.3.0:** install v1.4.0 manually once, because it is
+> signed with a new updater key. Later updates arrive through the in-app updater. See the
+> [upgrade steps and data precautions](docs/releases/v1.4.0.md#install).
 
 ```mermaid
 flowchart LR
