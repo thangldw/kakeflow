@@ -255,32 +255,17 @@ html:where([data-theme='dark']) .capture-state.state-REJECTED_INVALID { color: v
 html:where([data-theme='dark']) .capture-state.state-DUPLICATE { color: var(--text2); background: var(--info-bg); }
 html:where([data-theme='dark']) .capture-explanation.warning { color: var(--warn); background: var(--warn-bg); }
 html:where([data-theme='dark']) .capture-explanation.error { color: var(--err); background: var(--err-bg); }
-/* forecastActionViews.css */
-html:where([data-theme='dark']) .forecast-panel header p { color: var(--text2); }
+/* actionCenter.css */
+html:where([data-theme='dark']) .action-panel header p { color: var(--text2); }
 html:where([data-theme='dark']) .action-badges strong { color: var(--err); }
 html:where([data-theme='dark']) .action-copy > p { color: var(--text2); }
 html:where([data-theme='dark']) .action-meta b { color: var(--err); }
-html:where([data-theme='dark']) .forecast-empty { color: var(--text2); }
+html:where([data-theme='dark']) .action-empty { color: var(--text2); }
 html:where([data-theme='dark']) .home-action-stale { background: var(--warn-bg); color: var(--warn); }
 html:where([data-theme='dark']) .home-action-context { color: var(--text2); }
 html:where([data-theme='dark']) .home-action-status p { color: var(--text2); }
 html:where([data-theme='dark']) .home-action-status > span,
 html:where([data-theme='dark']) .home-action-status div > span { color: var(--text2); }
-html:where([data-theme='dark']) .cash-forecast > header > span { color: var(--text2); }
-html:where([data-theme='dark']) .forecast-opening span,
-html:where([data-theme='dark']) .forecast-opening small { color: var(--text2); }
-html:where([data-theme='dark']) .forecast-months > article { background: var(--info-bg); }
-html:where([data-theme='dark']) .forecast-months header strong { color: var(--ok); }
-html:where([data-theme='dark']) .forecast-months header .is-negative { color: var(--err); }
-html:where([data-theme='dark']) .cash-bar { background: var(--surface2); }
-html:where([data-theme='dark']) .forecast-months dt { color: var(--text2); }
-html:where([data-theme='dark']) .forecast-months .forecast-closing { border-top-color: var(--hairline); }
-html:where([data-theme='dark']) .forecast-assumptions { border-top-color: var(--hairline); }
-html:where([data-theme='dark']) .assumption-grid span { color: var(--text2); }
-html:where([data-theme='dark']) .scenario-simulator .scenario-note { color: var(--text2); }
-html:where([data-theme='dark']) .scenario-table .is-negative,
-html:where([data-theme='dark']) .scenario-error,
-html:where([data-theme='dark']) .scenario-warning { color: var(--err); }
 /* GoogleDriveSettingsPanel.css */
 html:where([data-theme='dark']) .drive-state-CONNECTED { color: var(--ok); background: var(--ok-bg); }
 html:where([data-theme='dark']) .drive-state-AUTH_REQUIRED { color: var(--warn); background: var(--warn-bg); }

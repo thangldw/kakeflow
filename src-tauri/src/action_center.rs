@@ -3,19 +3,15 @@ use crate::card_settlement_mapping::{
 };
 use crate::persistence::AppState;
 use crate::record_scope::{validate_attribution_scope, AttributionScope};
-use crate::recurring_analytics::{
-    query_financial_intelligence, FinancialIntelligenceRequest, RecurringItemDto,
-};
+use crate::recurring_analytics::{query_financial_intelligence, FinancialIntelligenceRequest};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-const HISTORY_MONTHS: i64 = 3;
-const FORECAST_MONTHS: i64 = 3;
 const MAX_ACTION_ITEMS: usize = 100;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ForecastActionRequest {
+pub struct ActionCenterRequest {
     pub household_id: String,
     pub as_of: String,
     #[serde(default)]
@@ -26,44 +22,11 @@ pub struct ForecastActionRequest {
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-pub struct ForecastActionDto {
+pub struct ActionCenterDto {
     pub as_of: String,
-    pub forecast_from: String,
-    pub forecast_through: String,
-    pub opening_cash_jpy: i64,
-    pub assumptions: ForecastAssumptionsDto,
-    pub months: Vec<ForecastMonthDto>,
+    /// Bank, cash and wallet balances in the ledger on the as-of date.
+    pub cash_jpy: i64,
     pub actions: Vec<ActionItemDto>,
-}
-
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct ForecastAssumptionsDto {
-    pub history_from: String,
-    pub history_through: String,
-    pub history_months: u8,
-    pub average_monthly_income_jpy: i64,
-    pub average_monthly_expense_jpy: i64,
-    pub average_monthly_non_recurring_expense_jpy: i64,
-    pub average_monthly_cash_change_before_card_payments_jpy: i64,
-    pub recurring_monthly_expense_jpy: i64,
-    pub recurring_item_count: u32,
-    pub reasons: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct ForecastMonthDto {
-    pub month: String,
-    pub opening_cash_jpy: i64,
-    pub projected_income_jpy: i64,
-    pub projected_non_recurring_expense_jpy: i64,
-    pub projected_recurring_expense_jpy: i64,
-    pub projected_savings_jpy: i64,
-    pub projected_cash_change_before_card_payments_jpy: i64,
-    pub known_card_payments_jpy: i64,
-    pub projected_cash_change_jpy: i64,
-    pub closing_cash_jpy: i64,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -104,27 +67,14 @@ pub struct ActionItemDto {
     pub reasons: Vec<String>,
 }
 
-#[derive(Default)]
-struct HistoricalTotals {
-    income: i64,
-    expense: i64,
-    cash_change_before_card_payments: i64,
-}
-
-pub fn query_forecast_action(
+pub fn query_action_center(
     connection: &Connection,
-    request: &ForecastActionRequest,
-) -> Result<ForecastActionDto, String> {
+    request: &ActionCenterRequest,
+) -> Result<ActionCenterDto, String> {
     validate_request(request)?;
     let as_of_day = parse_iso_day(&request.as_of).ok_or_else(|| "Invalid as-of date".to_owned())?;
     let (year, month, _) = civil_from_days(as_of_day);
     let current_month = format!("{year:04}-{month:02}");
-    let forecast_from = shift_month(&current_month, 1)?;
-    let forecast_through = shift_month(&forecast_from, FORECAST_MONTHS - 1)?;
-    let history_through = shift_month(&current_month, -1)?;
-    let history_from = shift_month(&history_through, -(HISTORY_MONTHS - 1))?;
-    let history_start = format!("{history_from}-01");
-    let history_end = end_of_month(&history_through)?;
 
     ensure_household(connection, &request.household_id)?;
     crate::account_groups_export::validate_account_group_scope(
@@ -148,62 +98,12 @@ pub fn query_forecast_action(
             attribution_scope: request.attribution_scope.clone(),
         },
     )?;
-    let recurring_monthly_expense = intelligence
-        .recurring_items
-        .iter()
-        .map(monthly_recurring_amount)
-        .sum::<i64>();
-    let historical = historical_totals(
-        connection,
-        &request.household_id,
-        &history_start,
-        &history_end,
-        request.account_group_id.as_deref(),
-        &request.attribution_scope,
-    )?;
-    let average_income = historical.income / HISTORY_MONTHS;
-    let average_expense = historical.expense / HISTORY_MONTHS;
-    let average_non_recurring = average_expense
-        .saturating_sub(recurring_monthly_expense)
-        .max(0);
-    let average_cash_change = historical.cash_change_before_card_payments / HISTORY_MONTHS;
-    let opening_cash = cash_balance(
+    let cash_jpy = cash_balance(
         connection,
         &request.household_id,
         &request.as_of,
         request.account_group_id.as_deref(),
     )?;
-
-    let mut months = Vec::with_capacity(FORECAST_MONTHS as usize);
-    let mut cash = opening_cash;
-    for offset in 0..FORECAST_MONTHS {
-        let forecast_month = shift_month(&forecast_from, offset)?;
-        let known_card_payments = known_card_payments(
-            connection,
-            &request.household_id,
-            &forecast_month,
-            request.account_group_id.as_deref(),
-            &request.attribution_scope,
-        )?;
-        let projected_savings = average_income
-            .saturating_sub(average_non_recurring)
-            .saturating_sub(recurring_monthly_expense);
-        let projected_cash_change = average_cash_change.saturating_sub(known_card_payments);
-        let closing_cash = cash.saturating_add(projected_cash_change);
-        months.push(ForecastMonthDto {
-            month: forecast_month,
-            opening_cash_jpy: cash,
-            projected_income_jpy: average_income,
-            projected_non_recurring_expense_jpy: average_non_recurring,
-            projected_recurring_expense_jpy: recurring_monthly_expense,
-            projected_savings_jpy: projected_savings,
-            projected_cash_change_before_card_payments_jpy: average_cash_change,
-            known_card_payments_jpy: known_card_payments,
-            projected_cash_change_jpy: projected_cash_change,
-            closing_cash_jpy: closing_cash,
-        });
-        cash = closing_cash;
-    }
 
     let actions = action_items(
         connection,
@@ -212,41 +112,14 @@ pub fn query_forecast_action(
         &current_month,
         &intelligence,
     )?;
-    Ok(ForecastActionDto {
+    Ok(ActionCenterDto {
         as_of: request.as_of.clone(),
-        forecast_from,
-        forecast_through,
-        opening_cash_jpy: opening_cash,
-        assumptions: ForecastAssumptionsDto {
-            history_from,
-            history_through,
-            history_months: HISTORY_MONTHS as u8,
-            average_monthly_income_jpy: average_income,
-            average_monthly_expense_jpy: average_expense,
-            average_monthly_non_recurring_expense_jpy: average_non_recurring,
-            average_monthly_cash_change_before_card_payments_jpy: average_cash_change,
-            recurring_monthly_expense_jpy: recurring_monthly_expense,
-            recurring_item_count: intelligence.recurring_items.len() as u32,
-            reasons: {
-                let mut reasons = vec![
-                "Income, expense, and cash baselines are simple averages of the three completed calendar months before the as-of month".to_owned(),
-                "Savings uses posted accrual income and expense; card settlement is not counted as expense again".to_owned(),
-                "Cash change excludes historical card payments, then subtracts known unreconciled statement amounts in their due month".to_owned(),
-                "Recurring estimates come only from explainable patterns in this household's posted ledger".to_owned(),
-                ];
-                if request.attribution_scope.sql_kind() != "ALL" {
-                    reasons.push("Forecast history is filtered by transaction attribution. Card statements with exact linked transactions are selected by that attribution, while each selected or unlinked statement remains a household-wide payment because settlement amounts cannot be allocated reliably by member".to_owned());
-                    reasons.push("Opening cash is an account balance fact and remains household-wide or account-group-wide; transaction attribution does not partition account balances".to_owned());
-                }
-                reasons
-            },
-        },
-        months,
+        cash_jpy,
         actions,
     })
 }
 
-fn validate_request(request: &ForecastActionRequest) -> Result<(), String> {
+fn validate_request(request: &ActionCenterRequest) -> Result<(), String> {
     if request.household_id.trim().is_empty() || request.household_id.len() > 64 {
         return Err("Household is required".to_owned());
     }
@@ -271,63 +144,6 @@ fn ensure_household(connection: &Connection, household_id: &str) -> Result<(), S
     } else {
         Err("The requested household was not found".to_owned())
     }
-}
-
-fn historical_totals(
-    connection: &Connection,
-    household_id: &str,
-    from: &str,
-    through: &str,
-    account_group_id: Option<&str>,
-    attribution_scope: &AttributionScope,
-) -> Result<HistoricalTotals, String> {
-    connection
-        .query_row(
-            "SELECT
-               COALESCE(SUM(CASE WHEN a.account_kind = 'INCOME' AND e.entry_side = 'CREDIT'
-                                 THEN e.amount_jpy ELSE 0 END), 0),
-               COALESCE(SUM(CASE WHEN a.account_kind = 'EXPENSE' AND e.entry_side = 'DEBIT'
-                                  AND t.transaction_type IN ('EXPENSE','CARD_PURCHASE','FEE','INTEREST')
-                                 THEN e.amount_jpy ELSE 0 END), 0),
-               COALESCE(SUM(CASE WHEN a.account_kind = 'ASSET'
-                                  AND a.account_subtype IN ('BANK','CASH','WALLET')
-                                  AND t.transaction_type <> 'CARD_PAYMENT'
-                                 THEN CASE e.entry_side WHEN 'DEBIT' THEN e.amount_jpy ELSE -e.amount_jpy END
-                                 ELSE 0 END), 0)
-             FROM transactions t
-             JOIN journal_entries e ON e.transaction_id = t.id
-             JOIN accounts a ON a.id = e.account_id AND a.household_id = t.household_id
-             WHERE t.household_id = ?1 AND t.status = 'POSTED'
-               AND t.calculation_target = 1
-               AND t.occurred_on BETWEEN ?2 AND ?3
-               AND (?4 IS NULL OR EXISTS (
-                    SELECT 1 FROM journal_entries scope_je
-                    JOIN account_group_members scope_gm
-                      ON scope_gm.account_id = scope_je.account_id
-                     AND scope_gm.household_id = t.household_id
-                    WHERE scope_je.transaction_id = t.id
-                      AND scope_gm.account_group_id = ?4))
-               AND (?5 = 'ALL'
-                    OR (?5 = 'HOUSEHOLD_COMMON' AND t.attribution_kind = 'HOUSEHOLD')
-                    OR (?5 = 'MEMBER' AND t.attribution_kind = 'MEMBER'
-                        AND t.attributed_member_id = ?6))",
-            params![
-                household_id,
-                from,
-                through,
-                account_group_id,
-                attribution_scope.sql_kind(),
-                attribution_scope.member_id()
-            ],
-            |row| {
-                Ok(HistoricalTotals {
-                    income: row.get(0)?,
-                    expense: row.get(1)?,
-                    cash_change_before_card_payments: row.get(2)?,
-                })
-            },
-        )
-        .map_err(unavailable)
 }
 
 fn cash_balance(
@@ -357,66 +173,9 @@ fn cash_balance(
         .map_err(unavailable)
 }
 
-fn known_card_payments(
-    connection: &Connection,
-    household_id: &str,
-    month: &str,
-    account_group_id: Option<&str>,
-    attribution_scope: &AttributionScope,
-) -> Result<i64, String> {
-    connection
-        .query_row(
-            "SELECT COALESCE(SUM(MAX(cs.statement_amount_jpy - COALESCE(p.paid_jpy, 0), 0)), 0)
-             FROM card_statements cs
-             LEFT JOIN (
-               SELECT statement_id, SUM(payment_amount_jpy) paid_jpy
-               FROM card_payments WHERE statement_id IS NOT NULL GROUP BY statement_id
-             ) p ON p.statement_id = cs.id
-             WHERE cs.household_id = ?1 AND substr(cs.payment_due_on, 1, 7) = ?2
-               AND cs.reconciliation_status <> 'FULLY_RECONCILED'
-               AND (?3 IS NULL OR EXISTS (
-                    SELECT 1 FROM account_group_members scope_gm
-                    WHERE scope_gm.household_id = cs.household_id
-                      AND scope_gm.account_group_id = ?3
-                      AND scope_gm.account_id = cs.card_account_id))
-               AND (?4 = 'ALL'
-                    OR NOT EXISTS (
-                        SELECT 1 FROM card_statement_transactions any_cst
-                        WHERE any_cst.statement_id = cs.id)
-                    OR EXISTS (
-                        SELECT 1 FROM card_statement_transactions scoped_cst
-                        JOIN transactions scoped_t ON scoped_t.id = scoped_cst.transaction_id
-                        WHERE scoped_cst.statement_id = cs.id
-                          AND scoped_t.household_id = cs.household_id
-                          AND ((?4 = 'HOUSEHOLD_COMMON' AND scoped_t.attribution_kind = 'HOUSEHOLD')
-                               OR (?4 = 'MEMBER' AND scoped_t.attribution_kind = 'MEMBER'
-                                   AND scoped_t.attributed_member_id = ?5))))",
-            params![
-                household_id,
-                month,
-                account_group_id,
-                attribution_scope.sql_kind(),
-                attribution_scope.member_id()
-            ],
-            |row| row.get(0),
-        )
-        .map_err(unavailable)
-}
-
-fn monthly_recurring_amount(item: &RecurringItemDto) -> i64 {
-    match item.cadence.as_str() {
-        "WEEKLY" => item.typical_amount_jpy.saturating_mul(52) / 12,
-        "BIWEEKLY" => item.typical_amount_jpy.saturating_mul(26) / 12,
-        "MONTHLY" => item.typical_amount_jpy,
-        "QUARTERLY" => item.typical_amount_jpy / 3,
-        "ANNUAL" => item.typical_amount_jpy / 12,
-        _ => 0,
-    }
-}
-
 fn action_items(
     connection: &Connection,
-    request: &ForecastActionRequest,
+    request: &ActionCenterRequest,
     as_of_day: i64,
     current_month: &str,
     intelligence: &crate::recurring_analytics::FinancialIntelligenceDto,
@@ -864,7 +623,7 @@ fn priority_rank(priority: &ActionPriority) -> u8 {
     }
 }
 fn unavailable(_: rusqlite::Error) -> String {
-    "Forecast and action data is temporarily unavailable".to_owned()
+    "Action center data is temporarily unavailable".to_owned()
 }
 
 fn shift_month(value: &str, offset: i64) -> Result<String, String> {
@@ -944,13 +703,13 @@ fn format_iso_day(day: i64) -> String {
 }
 
 #[tauri::command]
-pub fn forecast_action_query(
+pub fn action_center_query(
     state: tauri::State<'_, AppState>,
-    request: ForecastActionRequest,
-) -> Result<ForecastActionDto, String> {
+    request: ActionCenterRequest,
+) -> Result<ActionCenterDto, String> {
     state
-        .with_connection(|connection| Ok(query_forecast_action(connection, &request)))
-        .map_err(|_| "Forecast and action data is temporarily unavailable".to_owned())?
+        .with_connection(|connection| Ok(query_action_center(connection, &request)))
+        .map_err(|_| "Action center data is temporarily unavailable".to_owned())?
 }
 
 #[cfg(test)]
@@ -1002,41 +761,7 @@ mod tests {
     }
 
     #[test]
-    fn forecasts_three_months_from_confirmed_history_and_known_card_due() {
-        let connection = connection();
-        for month in 4..=6 {
-            add_month(&connection, month, 300_000, 100_000);
-        }
-        connection.execute_batch(
-            "INSERT INTO card_statements VALUES ('statement','family','card','2026-08-27',60000,'UNMATCHED');
-             INSERT INTO transactions (id,household_id,occurred_on,transaction_type,payee,description,status) VALUES ('other','other','2026-06-01','INCOME','Other',NULL,'POSTED');
-             INSERT INTO journal_entries VALUES ('other','other-expense','DEBIT',999999);"
-        ).unwrap();
-        let result = query_forecast_action(
-            &connection,
-            &ForecastActionRequest {
-                household_id: "family".into(),
-                as_of: "2026-07-13".into(),
-                account_group_id: None,
-                attribution_scope: AttributionScope::default(),
-            },
-        )
-        .unwrap();
-        assert_eq!(result.forecast_from, "2026-08");
-        assert_eq!(result.forecast_through, "2026-10");
-        assert_eq!(result.months.len(), 3);
-        assert_eq!(result.assumptions.average_monthly_income_jpy, 300_000);
-        assert_eq!(result.assumptions.average_monthly_expense_jpy, 100_000);
-        assert_eq!(result.months[0].known_card_payments_jpy, 60_000);
-        assert_eq!(result.months[0].projected_cash_change_jpy, 140_000);
-        assert_eq!(
-            result.months[1].opening_cash_jpy,
-            result.months[0].closing_cash_jpy
-        );
-    }
-
-    #[test]
-    fn ignored_recurring_series_is_excluded_from_forecast_and_price_actions() {
+    fn ignored_recurring_series_is_excluded_from_price_actions() {
         let connection = connection();
         for month in 3..=6 {
             add_month(&connection, month, 300_000, 100_000);
@@ -1047,15 +772,13 @@ mod tests {
                  WHERE transaction_id='expense-6';",
             )
             .unwrap();
-        let request = ForecastActionRequest {
+        let request = ActionCenterRequest {
             household_id: "family".into(),
             as_of: "2026-07-13".into(),
             account_group_id: None,
             attribution_scope: AttributionScope::All,
         };
-        let detected = query_forecast_action(&connection, &request).unwrap();
-        assert_eq!(detected.assumptions.recurring_item_count, 1);
-        assert!(detected.assumptions.recurring_monthly_expense_jpy > 0);
+        let detected = query_action_center(&connection, &request).unwrap();
         assert!(detected
             .actions
             .iter()
@@ -1068,9 +791,7 @@ mod tests {
             )
             .unwrap();
 
-        let ignored = query_forecast_action(&connection, &request).unwrap();
-        assert_eq!(ignored.assumptions.recurring_item_count, 0);
-        assert_eq!(ignored.assumptions.recurring_monthly_expense_jpy, 0);
+        let ignored = query_action_center(&connection, &request).unwrap();
         assert!(!ignored
             .actions
             .iter()
@@ -1078,8 +799,7 @@ mod tests {
     }
 
     #[test]
-    fn calculation_target_excludes_forecast_history_and_budget_actual_but_keeps_cash_and_card_due()
-    {
+    fn calculation_target_excludes_budget_actual_but_keeps_cash() {
         let connection = connection();
         for month in 4..=6 {
             add_month(&connection, month, 300_000, 100_000);
@@ -1099,9 +819,9 @@ mod tests {
                    ('excluded-july','bank','CREDIT',5000);",
             )
             .unwrap();
-        let result = query_forecast_action(
+        let result = query_action_center(
             &connection,
-            &ForecastActionRequest {
+            &ActionCenterRequest {
                 household_id: "family".into(),
                 as_of: "2026-07-13".into(),
                 account_group_id: None,
@@ -1109,10 +829,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(result.assumptions.average_monthly_income_jpy, 0);
-        assert_eq!(result.assumptions.average_monthly_expense_jpy, 0);
-        assert_eq!(result.months[0].opening_cash_jpy, 595_000);
-        assert_eq!(result.months[0].known_card_payments_jpy, 60_000);
+        assert_eq!(result.cash_jpy, 595_000);
         assert!(!result
             .actions
             .iter()
@@ -1132,9 +849,9 @@ mod tests {
                    ('missing-due','family','card',NULL,30000,'UNMATCHED');",
             )
             .unwrap();
-        let result = query_forecast_action(
+        let result = query_action_center(
             &connection,
-            &ForecastActionRequest {
+            &ActionCenterRequest {
                 household_id: "family".into(),
                 as_of: "2026-07-13".into(),
                 account_group_id: Some("daily".into()),
@@ -1171,9 +888,9 @@ mod tests {
              INSERT INTO journal_entries VALUES ('july-expense','expense','DEBIT',5000),('july-expense','bank','CREDIT',5000);
              INSERT INTO savings_goals VALUES ('goal','family','Trip',100000,20000,'2026-08-01','ACTIVE');"
         ).unwrap();
-        let result = query_forecast_action(
+        let result = query_action_center(
             &connection,
-            &ForecastActionRequest {
+            &ActionCenterRequest {
                 household_id: "family".into(),
                 as_of: "2026-07-13".into(),
                 account_group_id: None,
@@ -1194,7 +911,7 @@ mod tests {
     }
 
     #[test]
-    fn account_group_scopes_forecast_and_account_actions_without_join_duplication() {
+    fn account_group_scopes_cash_and_account_actions_without_join_duplication() {
         let connection = connection();
         for month in 4..=6 {
             add_month(&connection, month, 300_000, 100_000);
@@ -1212,9 +929,9 @@ mod tests {
              INSERT INTO journal_entries VALUES ('included-july','expense','DEBIT',5000),('included-july','bank','CREDIT',5000),('excluded-july','excluded-expense','DEBIT',9000),('excluded-july','excluded-bank','CREDIT',9000);",
         ).unwrap();
 
-        let scoped = query_forecast_action(
+        let scoped = query_action_center(
             &connection,
-            &ForecastActionRequest {
+            &ActionCenterRequest {
                 household_id: "family".into(),
                 as_of: "2026-07-13".into(),
                 account_group_id: Some("daily".into()),
@@ -1223,9 +940,6 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(scoped.assumptions.average_monthly_income_jpy, 300_000);
-        assert_eq!(scoped.assumptions.average_monthly_expense_jpy, 100_000);
-        assert_eq!(scoped.months[0].known_card_payments_jpy, 60_000);
         assert!(scoped.actions.iter().any(|item| {
             item.kind == ActionKind::BudgetOverrun && item.entity_id.as_deref() == Some("expense")
         }));
@@ -1234,9 +948,9 @@ mod tests {
                 && item.entity_id.as_deref() != Some("excluded-statement")
         }));
 
-        let legacy = query_forecast_action(
+        let legacy = query_action_center(
             &connection,
-            &ForecastActionRequest {
+            &ActionCenterRequest {
                 household_id: "family".into(),
                 as_of: "2026-07-13".into(),
                 account_group_id: None,
@@ -1244,12 +958,15 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(legacy.assumptions.average_monthly_income_jpy, 1_200_000);
-        assert_eq!(legacy.months[0].known_card_payments_jpy, 960_000);
+        assert!(legacy
+            .actions
+            .iter()
+            .any(|item| { item.entity_id.as_deref() == Some("excluded-expense") }));
+        assert!(scoped.cash_jpy < legacy.cash_jpy);
     }
 
     #[test]
-    fn attribution_scope_filters_history_and_linked_card_relevance_but_not_opening_balance() {
+    fn attribution_scope_filters_linked_card_relevance_but_not_cash() {
         let connection = connection();
         for month in 4..=6 {
             add_month(&connection, month, 300_000, 100_000);
@@ -1279,9 +996,9 @@ mod tests {
                 ('common-statement','common-card-purchase',70000);",
         ).unwrap();
 
-        let member = query_forecast_action(
+        let member = query_action_center(
             &connection,
-            &ForecastActionRequest {
+            &ActionCenterRequest {
                 household_id: "family".into(),
                 as_of: "2026-07-13".into(),
                 account_group_id: None,
@@ -1291,10 +1008,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(member.assumptions.average_monthly_income_jpy, 50_000);
-        assert_eq!(member.assumptions.average_monthly_expense_jpy, 20_000);
-        assert_eq!(member.opening_cash_jpy, 690_000);
-        assert_eq!(member.months[0].known_card_payments_jpy, 140_000);
+        assert_eq!(member.cash_jpy, 690_000);
         assert!(member.actions.iter().any(|item| {
             item.entity_id.as_deref() == Some("alice-statement")
                 && item
@@ -1310,15 +1024,10 @@ mod tests {
             .actions
             .iter()
             .all(|item| item.entity_id.as_deref() != Some("common-statement")));
-        assert!(member
-            .assumptions
-            .reasons
-            .iter()
-            .any(|reason| reason.contains("Opening cash")));
 
-        let common = query_forecast_action(
+        let common = query_action_center(
             &connection,
-            &ForecastActionRequest {
+            &ActionCenterRequest {
                 household_id: "family".into(),
                 as_of: "2026-07-13".into(),
                 account_group_id: None,
@@ -1326,19 +1035,16 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(common.assumptions.average_monthly_income_jpy, 300_000);
-        assert_eq!(common.assumptions.average_monthly_expense_jpy, 100_000);
-        assert_eq!(common.opening_cash_jpy, member.opening_cash_jpy);
-        assert_eq!(common.months[0].known_card_payments_jpy, 150_000);
+        assert_eq!(common.cash_jpy, member.cash_jpy);
     }
 
     #[test]
     fn rejects_invalid_or_cross_household_requests() {
         let connection = connection();
         assert_eq!(
-            query_forecast_action(
+            query_action_center(
                 &connection,
-                &ForecastActionRequest {
+                &ActionCenterRequest {
                     household_id: "missing".into(),
                     as_of: "2026-07-13".into(),
                     account_group_id: None,
@@ -1349,9 +1055,9 @@ mod tests {
             "The requested household was not found"
         );
         assert_eq!(
-            query_forecast_action(
+            query_action_center(
                 &connection,
-                &ForecastActionRequest {
+                &ActionCenterRequest {
                     household_id: "family".into(),
                     as_of: "2026-02-29".into(),
                     account_group_id: None,
@@ -1362,9 +1068,9 @@ mod tests {
             "Invalid as-of date"
         );
         assert_eq!(
-            query_forecast_action(
+            query_action_center(
                 &connection,
-                &ForecastActionRequest {
+                &ActionCenterRequest {
                     household_id: "family".into(),
                     as_of: "2026-07-13".into(),
                     account_group_id: Some("foreign".into()),
@@ -1375,9 +1081,9 @@ mod tests {
             "The requested account group was not found"
         );
         assert_eq!(
-            query_forecast_action(
+            query_action_center(
                 &connection,
-                &ForecastActionRequest {
+                &ActionCenterRequest {
                     household_id: "family".into(),
                     as_of: "2026-07-13".into(),
                     account_group_id: None,

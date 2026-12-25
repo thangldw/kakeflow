@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ActionItemDto, ActionKind, ActionPriority } from './forecastActionPlatform'
+import type { ActionItemDto, ActionKind, ActionPriority } from './actionCenterPlatform'
 import { actionTitle, homeActionSlice, mergeRepeatedActions, orderActions, pageForAction } from './actionCenterModel'
 
 const action = (id: string, priority: ActionPriority, dueOn: string | null = null, kind: ActionKind = 'SPENDING_ANOMALY'): ActionItemDto => ({ id, kind, priority, title: id, detail: id, dueOn, amountJpy: null, entityId: null, reasons: [] })

@@ -1,5 +1,5 @@
 import type { PageId } from '../../types'
-import type { ActionItemDto, ActionKind, ActionPriority } from './forecastActionPlatform'
+import type { ActionItemDto, ActionKind, ActionPriority } from './actionCenterPlatform'
 
 const priorityRank: Record<ActionPriority, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 }
 

@@ -7129,11 +7129,11 @@ mod tests {
     }
 
     #[test]
-    fn card_statement_due_date_drives_coverage_forecast_and_missing_date_actions() {
+    fn card_statement_due_date_drives_coverage_and_missing_date_actions() {
+        use crate::action_center::{query_action_center, ActionCenterRequest, ActionKind};
         use crate::card_settlement_mapping::{
             balance_coverage, CardSettlementBalanceCoverageRequest, CardSettlementCoverageStatus,
         };
-        use crate::forecast_action::{query_forecast_action, ActionKind, ForecastActionRequest};
 
         let connection = database();
         create_household(
@@ -7168,7 +7168,7 @@ mod tests {
             as_of: "2026-07-13".into(),
             horizon_days: Some(45),
         };
-        let forecast_request = ForecastActionRequest {
+        let action_request = ActionCenterRequest {
             household_id: "family".into(),
             as_of: "2026-07-13".into(),
             account_group_id: None,
@@ -7183,9 +7183,8 @@ mod tests {
             "open-undated"
         );
         assert!(undated_coverage.missing_due_statements[0].mapping_configured);
-        let undated_forecast = query_forecast_action(&connection, &forecast_request).unwrap();
-        assert_eq!(undated_forecast.months[0].known_card_payments_jpy, 0);
-        assert!(undated_forecast.actions.iter().any(|action| {
+        let undated_actions = query_action_center(&connection, &action_request).unwrap();
+        assert!(undated_actions.actions.iter().any(|action| {
             action.kind == ActionKind::CardMappingRequired
                 && action.id == "card-due-date-required:open-undated"
                 && action.due_on.is_none()
@@ -7215,9 +7214,8 @@ mod tests {
             dated_coverage.banks[0].statements[0].statement_id,
             "open-undated"
         );
-        let dated_forecast = query_forecast_action(&connection, &forecast_request).unwrap();
-        assert_eq!(dated_forecast.months[0].known_card_payments_jpy, 3000);
-        assert!(!dated_forecast
+        let dated_actions = query_action_center(&connection, &action_request).unwrap();
+        assert!(!dated_actions
             .actions
             .iter()
             .any(|action| action.id == "card-due-date-required:open-undated"));
@@ -7239,9 +7237,8 @@ mod tests {
             cleared_coverage.missing_due_statements[0].statement_id,
             "open-undated"
         );
-        let cleared_forecast = query_forecast_action(&connection, &forecast_request).unwrap();
-        assert_eq!(cleared_forecast.months[0].known_card_payments_jpy, 0);
-        assert!(cleared_forecast
+        let cleared_actions = query_action_center(&connection, &action_request).unwrap();
+        assert!(cleared_actions
             .actions
             .iter()
             .any(|action| action.id == "card-due-date-required:open-undated"));

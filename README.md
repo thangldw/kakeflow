@@ -80,7 +80,7 @@ flowchart LR
 
 **Planning**
 - Category budgets with carry-over, suggested limits, and cover for an overspent category.
-- Savings goals with milestones, fixed costs, payment reminders and a three-month cash forecast.
+- Savings goals with milestones, fixed costs and payment reminders.
 
 **Assets**
 - Holdings, realised gains, dividends, fees and currency conversion.

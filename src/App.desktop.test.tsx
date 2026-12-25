@@ -539,7 +539,7 @@ describe('KakeFlow desktop read models', () => {
         const months = Array.from({ length: 12 }, (_, index) => ({ month: `2026-${String(index + 1).padStart(2, '0')}`, status: index < 6 ? 'COMPLETE' : index === 6 ? 'PARTIAL' : 'FUTURE', incomeJpy: index < 6 ? 100000 : 0, expenseJpy: index < 6 ? 50000 : 0, savingsJpy: index < 6 ? 50000 : 0, savingsRateBps: index < 6 ? 5000 : null, postedTransactionCount: index < 6 ? 2 : 0 }))
         return { period: '2026', asOf: '2026-07-13', throughMonth: '2026-06', completedMonthCount: 6, isCompleteYear: false, currentComparable: current, priorYearComparable: prior, vsPriorYearComparable: delta, current, priorYear: prior, vsPriorYear: delta, months, topCategoryDrivers: [{ id: 'food', name: '食費', currentJpy: 90000, previousJpy: 70000, deltaJpy: 20000 }], topMerchantDrivers: [{ merchant: '生協', currentJpy: 60000, previousJpy: 50000, deltaJpy: 10000 }], budget, goals, dataQuality: quality, reconciliation: { totalStatements: 6, fullyReconciled: 5, possibleMatches: 1, partiallyReconciled: 0, unmatched: 0, mismatchCount: 0, paymentTotalJpy: 204987 } }
       }
-      if (command === 'forecast_action_query') return { asOf: '2026-07-31', forecastFrom: '2026-08', forecastThrough: '2026-10', openingCashJpy: 620000, assumptions: { historyFrom: '2026-04', historyThrough: '2026-06', historyMonths: 3, averageMonthlyIncomeJpy: 500000, averageMonthlyExpenseJpy: 120000, averageMonthlyNonRecurringExpenseJpy: 100000, averageMonthlyCashChangeBeforeCardPaymentsJpy: 300000, recurringMonthlyExpenseJpy: 20000, recurringItemCount: 2, reasons: ['確定台帳の直近3か月平均'] }, months: ['2026-08', '2026-09', '2026-10'].map((month, index) => ({ month, openingCashJpy: 620000 + index * 250000, projectedIncomeJpy: 500000, projectedNonRecurringExpenseJpy: 100000, projectedRecurringExpenseJpy: 20000, projectedSavingsJpy: 380000, projectedCashChangeBeforeCardPaymentsJpy: 300000, knownCardPaymentsJpy: 50000, projectedCashChangeJpy: 250000, closingCashJpy: 870000 + index * 250000 })), actions: [{ id: 'budget-food', kind: 'BUDGET_OVERRUN', priority: 'HIGH', title: '食費予算を超過', detail: '予算を確認してください', dueOn: null, amountJpy: 12000, entityId: 'food', reasons: ['確定支出が予算を超えました'] }, { id: 'import-review', kind: 'IMPORT_REVIEW', priority: 'MEDIUM', title: '取込を確認', detail: '候補を確認してください', dueOn: null, amountJpy: null, entityId: null, reasons: ['未確定'] }, { id: 'card-due', kind: 'CARD_PAYMENT_DUE', priority: 'MEDIUM', title: 'カード引落を確認', detail: '引落予定があります', dueOn: '2026-07-27', amountJpy: 20000, entityId: 'card', reasons: ['支払期日'] }, { id: 'anomaly', kind: 'SPENDING_ANOMALY', priority: 'LOW', title: '支出を確認', detail: '通常より高額です', dueOn: null, amountJpy: 9000, entityId: 'purchase', reasons: ['履歴比較'] }] }
+      if (command === 'action_center_query') return { asOf: '2026-07-31', cashJpy: 620000, actions: [{ id: 'budget-food', kind: 'BUDGET_OVERRUN', priority: 'HIGH', title: '食費予算を超過', detail: '予算を確認してください', dueOn: null, amountJpy: 12000, entityId: 'food', reasons: ['確定支出が予算を超えました'] }, { id: 'import-review', kind: 'IMPORT_REVIEW', priority: 'MEDIUM', title: '取込を確認', detail: '候補を確認してください', dueOn: null, amountJpy: null, entityId: null, reasons: ['未確定'] }, { id: 'card-due', kind: 'CARD_PAYMENT_DUE', priority: 'MEDIUM', title: 'カード引落を確認', detail: '引落予定があります', dueOn: '2026-07-27', amountJpy: 20000, entityId: 'card', reasons: ['支払期日'] }, { id: 'anomaly', kind: 'SPENDING_ANOMALY', priority: 'LOW', title: '支出を確認', detail: '通常より高額です', dueOn: null, amountJpy: 9000, entityId: 'purchase', reasons: ['履歴比較'] }] }
       if (command === 'financial_intelligence_query') return { asOf: '2026-07-31', historyFrom: '2025-07-31', recurringItems: [], ignoredRecurringItems: [], anomalies: [] }
       if (command === 'recurring_series_preferences_list') return []
       if (command === 'recurring_series_preference_upsert') return { ...(args?.input as object), version: 1, createdAt: '2026-07-15T00:00:00Z', updatedAt: '2026-07-15T00:00:00Z' }
@@ -606,22 +606,22 @@ describe('KakeFlow desktop read models', () => {
     expect(desktop.queryDashboard).toHaveBeenCalledWith(expect.objectContaining({ householdId: 'family', accountingBasis: 'ACCRUAL' }))
   })
 
-  it('shows the bounded Home Action Center and opens its workspace or complete forecast view', async () => {
+  it('shows the bounded Home Action Center and opens its workspace or the complete list', async () => {
     render(<App />)
 
     expect(await screen.findByText('食費予算を超過')).toBeInTheDocument()
     expect(screen.getByText('カード引落を確認')).toBeInTheDocument()
     expect(screen.getByText('取込を確認')).toBeInTheDocument()
     expect(screen.queryByText('支出を確認')).not.toBeInTheDocument()
-    expect(nativeInvoke).toHaveBeenCalledWith('forecast_action_query', { request: { householdId: 'family', accountGroupId: null, attributionScope: { kind: 'ALL' }, asOf: '2026-07-31' } })
+    expect(nativeInvoke).toHaveBeenCalledWith('action_center_query', { request: { householdId: 'family', accountGroupId: null, attributionScope: { kind: 'ALL' }, asOf: '2026-07-31' } })
 
     fireEvent.click(screen.getByRole('button', { name: '食費予算を超過を確認' }))
     expect(await screen.findByRole('heading', { name: '予算・貯蓄目標' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'ホーム' }))
     fireEvent.click(await screen.findByRole('button', { name: '4件すべて見る' }))
-    expect(await screen.findByText('現金・貯蓄予測')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: '予測とアクション' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('tab', { name: '対応が必要な項目' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByText('支出を確認')).toBeInTheDocument()
   })
 
   it('implements the report selector as a keyboard-operable ARIA tab set', async () => {
@@ -632,7 +632,7 @@ describe('KakeFlow desktop read models', () => {
 
     const calendar = screen.getByRole('tab', { name: 'カレンダー' })
     const monthly = screen.getByRole('tab', { name: '月次・年次レビュー' })
-    const analysis = screen.getByRole('tab', { name: '分析・予測' })
+    const analysis = screen.getByRole('tab', { name: '分析' })
     const panel = screen.getByRole('tabpanel')
     expect(calendar).toHaveAttribute('id', 'report-tab-calendar')
     expect(calendar).toHaveAttribute('aria-controls', 'report-tabpanel')
@@ -867,7 +867,7 @@ describe('KakeFlow desktop read models', () => {
     await screen.findByText('家計カレンダー')
     await waitFor(() => expect(nativeInvoke).toHaveBeenCalledWith('financial_calendar_query', { request: expect.objectContaining({ attributionScope: memberScope }) }))
     expect(nativeInvoke).toHaveBeenCalledWith('financial_report_monthly_query', { request: expect.objectContaining({ attributionScope: memberScope }) })
-    expect(nativeInvoke).toHaveBeenCalledWith('forecast_action_query', { request: expect.objectContaining({ attributionScope: memberScope }) })
+    expect(nativeInvoke).toHaveBeenCalledWith('action_center_query', { request: expect.objectContaining({ attributionScope: memberScope }) })
 
     fireEvent.click(screen.getByRole('tab', { name: /月次・年次レビュー/ }))
     await screen.findByText('月次家計レビュー')
@@ -896,7 +896,7 @@ describe('KakeFlow desktop read models', () => {
     expect(monthlyPdfRequest).not.toHaveProperty('comparison')
     expect(await screen.findByText(/kakeflow-monthly-review-2026-07\.pdf（4ページ）を保存しました/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('tab', { name: /分析・予測/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /^分析$/ }))
     fireEvent.click(screen.getByRole('tab', { name: /定期・異常/ }))
     await waitFor(() => expect(nativeInvoke).toHaveBeenCalledWith('financial_intelligence_query', { request: expect.objectContaining({ attributionScope: memberScope }) }))
     fireEvent.click(screen.getByRole('tab', { name: /固定費/ }))
@@ -998,11 +998,10 @@ describe('KakeFlow desktop read models', () => {
     expect(screen.getByText('食費')).toBeInTheDocument()
     expect(nativeInvoke).toHaveBeenCalledWith('financial_report_monthly_query', expect.any(Object))
 
-    fireEvent.click(screen.getByRole('tab', { name: /分析・予測/ }))
-    fireEvent.click(screen.getByRole('tab', { name: /予測とアクション/ }))
-    expect(await screen.findByText('現金・貯蓄予測')).toBeInTheDocument()
-    expect(screen.getByText('食費予算を超過')).toBeInTheDocument()
-    expect(nativeInvoke).toHaveBeenCalledWith('forecast_action_query', expect.any(Object))
+    fireEvent.click(screen.getByRole('tab', { name: /^分析$/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /対応が必要な項目/ }))
+    expect(await screen.findByText('食費予算を超過')).toBeInTheDocument()
+    expect(nativeInvoke).toHaveBeenCalledWith('action_center_query', expect.any(Object))
   })
 
   it('shows active and ignored recurring series and sends versioned review decisions', async () => {
@@ -1017,7 +1016,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     openFeature('カレンダー・レポート')
-    fireEvent.click(await screen.findByRole('tab', { name: /分析・予測/ }))
+    fireEvent.click(await screen.findByRole('tab', { name: /^分析$/ }))
     fireEvent.click(await screen.findByRole('tab', { name: /定期・異常/ }))
 
     expect(await screen.findByText('Netflix')).toBeInTheDocument()
@@ -1031,7 +1030,7 @@ describe('KakeFlow desktop read models', () => {
     fireEvent.click(within(confirmedRow).getByRole('button', { name: '対象外にする' }))
     await waitFor(() => expect(nativeInvoke).toHaveBeenCalledWith('recurring_series_preference_upsert', { input: { householdId: 'family', normalizedPayee: 'power', decision: 'IGNORED', expectedVersion: 4 } }))
 
-    const forecastCallsBefore = nativeInvoke.mock.calls.filter(([command]) => command === 'forecast_action_query').length
+    const actionCallsBefore = nativeInvoke.mock.calls.filter(([command]) => command === 'action_center_query').length
     const intelligenceCallsBefore = nativeInvoke.mock.calls.filter(([command]) => command === 'financial_intelligence_query').length
     const confirmButton = screen.getByRole('button', { name: '定期支出として確認' })
     await waitFor(() => expect(confirmButton).toBeEnabled())
@@ -1039,7 +1038,7 @@ describe('KakeFlow desktop read models', () => {
     await waitFor(() => expect(nativeInvoke).toHaveBeenCalledWith('recurring_series_preference_upsert', { input: { householdId: 'family', normalizedPayee: 'netflix', decision: 'CONFIRMED', expectedVersion: null } }))
     expect(await screen.findByText(/定期支出として確認しました/)).toBeInTheDocument()
     await waitFor(() => expect(nativeInvoke.mock.calls.filter(([command]) => command === 'financial_intelligence_query').length).toBeGreaterThan(intelligenceCallsBefore))
-    await waitFor(() => expect(nativeInvoke.mock.calls.filter(([command]) => command === 'forecast_action_query').length).toBeGreaterThan(forecastCallsBefore))
+    await waitFor(() => expect(nativeInvoke.mock.calls.filter(([command]) => command === 'action_center_query').length).toBeGreaterThan(actionCallsBefore))
 
     fireEvent.click(screen.getByRole('button', { name: '自動検出へ戻す' }))
     await waitFor(() => expect(nativeInvoke).toHaveBeenCalledWith('recurring_series_preference_delete', { input: { householdId: 'family', normalizedPayee: 'gym', expectedVersion: 5 } }))
@@ -1056,7 +1055,7 @@ describe('KakeFlow desktop read models', () => {
     render(<App />)
     await screen.findByText('生協')
     openFeature('カレンダー・レポート')
-    fireEvent.click(await screen.findByRole('tab', { name: /分析・予測/ }))
+    fireEvent.click(await screen.findByRole('tab', { name: /^分析$/ }))
     fireEvent.click(await screen.findByRole('tab', { name: /定期・異常/ }))
 
     expect(await screen.findByText('Netflix')).toBeInTheDocument()

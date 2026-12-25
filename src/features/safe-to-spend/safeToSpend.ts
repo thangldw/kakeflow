@@ -2,7 +2,7 @@ import type { FinancialCalendarDto } from '../calendar/financialCalendarPlatform
 import type { PaymentReminderDto } from '../../platform/types'
 
 export interface SafeToSpend {
-  /** Cash on hand today, from the forecast's opening balance. */
+  /** Cash on hand today, from the ledger. */
   readonly cashJpy: number
   /** Card payments due from today to month end, from the calendar. */
   readonly cardPaymentsJpy: number

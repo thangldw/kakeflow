@@ -71,7 +71,7 @@ describe('FamilySnapshotReviewPanel', () => {
     render(<FamilySnapshotReviewPanel householdId="family" />)
     expect((await screen.findAllByText('確認済み 2件・対象外 1件')).length).toBe(2)
     expect(screen.getByText(/正規化した支払先名/)).toBeInTheDocument()
-    expect(screen.getByText(/予測と固定費表示/)).toBeInTheDocument()
+    expect(screen.getByText(/固定費表示/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: '受信した内容を使う' }))
     fireEvent.click(screen.getByRole('button', { name: '選択内容を確定' }))
     await waitFor(() => expect(api.resolve).toHaveBeenCalledWith('family-package-1', [

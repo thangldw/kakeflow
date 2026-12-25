@@ -1,0 +1,37 @@
+import type { ActionItemDto, ActionKind, ActionPriority } from './actionCenterPlatform'
+import { actionTitle, orderActions } from './actionCenterModel'
+import './actionCenter.css'
+import { localize, useI18n } from '../../i18n'
+import { formatDateLabel } from '../../monthLabel'
+
+const priorityLabels: Record<ActionPriority, string> = {
+  CRITICAL: '緊急', HIGH: '高', MEDIUM: '中', LOW: '低',
+}
+
+const kindLabels: Record<ActionKind, string> = {
+  IMPORT_REVIEW: '取込確認', IMPORT_FAILED: '取込失敗', CARD_MISMATCH: 'カード不一致',
+  CARD_PAYMENT_DUE: 'カード引落', BUDGET_OVERRUN: '予算超過', GOAL_DUE: '目標期限',
+  CARD_BALANCE_SHORTFALL: 'カード残高不足',
+  CARD_MAPPING_REQUIRED: 'カード引落設定',
+  SPENDING_ANOMALY: '異常支出', RECURRING_PRICE_CHANGE: '定期支払変更',
+}
+
+const yen = (value: number) => `${value < 0 ? '−' : ''}¥${Math.abs(value).toLocaleString('ja-JP')}`
+
+export function ActionCenter({ actions, totalCount = actions.length, onAction }: { readonly actions: readonly ActionItemDto[]; readonly totalCount?: number; readonly onAction?: (action: ActionItemDto) => void }) {
+  const { locale, localeCode } = useI18n()
+  const ordered = orderActions(actions)
+  return <section className="action-panel action-center" aria-labelledby="action-center-title">
+    <header><div><h2 id="action-center-title">{localize("対応が必要な項目")}</h2></div><span className="action-count" aria-label={localize(`${totalCount}件`)}>{totalCount}</span></header>
+    {ordered.length === 0 ? <p className="action-empty" role="status">{localize("現在、対応が必要な項目はありません。")}</p> : <ol className="action-list">
+      {ordered.map((action) => <li key={action.id} className={`action-item action-item--${action.priority.toLowerCase()}`}>
+        <div className="action-badges"><span>{localize(kindLabels[action.kind])}</span><strong>{localize(priorityLabels[action.priority])}</strong></div>
+        <div className="action-copy"><h3>{actionTitle(action.title, localize)}</h3><p>{localize(action.detail)}</p>
+          <div className="action-meta">{action.dueOn && <time dateTime={action.dueOn}>{localize("期限")} {formatDateLabel(action.dueOn, localeCode)}</time>}{action.amountJpy != null && <b>{yen(action.amountJpy)}</b>}</div>
+          {action.reasons.length > 0 && <details><summary>{localize("判定理由")}</summary><ul>{action.reasons.map((reason) => <li key={reason}>{localize(reason)}</li>)}</ul></details>}
+        </div>
+        {onAction && <button type="button" onClick={() => onAction(action)} aria-label={locale === 'ja' ? `${actionTitle(action.title, localize)}を確認` : `${actionTitle(action.title, localize)} — ${localize("確認する")}`}>{localize("確認する")}</button>}
+      </li>)}
+    </ol>}
+  </section>
+}

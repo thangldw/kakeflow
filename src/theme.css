@@ -276,7 +276,7 @@ main { padding: 26px 32px 36px; }
 .panel,
 .kpi-card,
 .status-card,
-.forecast-panel,
+.action-panel,
 .home-action-status,
 html:not([data-theme='dark']) .panel,
 html:not([data-theme='dark']) .kpi-card,

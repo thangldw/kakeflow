@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { AttributionScopeDto } from '../../platform/types'
-import { ActionCenter } from './ForecastActionViews'
-import { createForecastActionPlatform } from './forecastActionPlatform'
-import type { ActionItemDto, ForecastActionRequestDto, ForecastActionDto } from './forecastActionPlatform'
+import { ActionCenter } from './ActionCenter'
+import { createActionCenterPlatform } from './actionCenterPlatform'
+import type { ActionItemDto, ActionCenterRequestDto, ActionCenterDto } from './actionCenterPlatform'
 import { homeActionSlice, mergeRepeatedActions } from './actionCenterModel'
 import { localize } from '../../i18n'
 
-const platform = createForecastActionPlatform()
+const platform = createActionCenterPlatform()
 const previewActions: readonly ActionItemDto[] = [
   { id: 'preview-card', kind: 'CARD_PAYMENT_DUE', priority: 'HIGH', title: 'PayPayカード 支払期日 07-27', detail: '三井住友銀行の口座引落 ¥20,170 と全額照合済みです。', dueOn: '2026-07-27', amountJpy: 20_170, entityId: 'preview-card', reasons: ['カード請求と銀行引落を照合済み'] },
   { id: 'preview-import', kind: 'IMPORT_REVIEW', priority: 'MEDIUM', title: '重複6件・振替候補3件', detail: '転記前のレビューが必要です。', dueOn: null, amountJpy: null, entityId: 'preview-import', reasons: ['候補は確定台帳に含まれません'] },
@@ -23,7 +23,7 @@ export function HomeActionCenter({ householdId, accountGroupId, attributionScope
   readonly desktop: boolean
   readonly onAction: (action: ActionItemDto) => void
   readonly onViewAll: () => void
-  readonly query?: (request: ForecastActionRequestDto) => Promise<ForecastActionDto>
+  readonly query?: (request: ActionCenterRequestDto) => Promise<ActionCenterDto>
 }) {
   const scopeKey = attributionScope.kind === 'MEMBER' ? `MEMBER:${attributionScope.memberId}` : attributionScope.kind
   const requestScope = `${householdId ?? ''}|${accountGroupId ?? ''}|${scopeKey}|${asOf}`
