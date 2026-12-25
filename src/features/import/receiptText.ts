@@ -130,19 +130,19 @@ export function parseReceiptText(text: string): ReceiptTextFields {
     const total = amounts.reduce((sum, amount) => sum + amount, 0)
     return Number.isSafeInteger(total) ? total : null
   }
-  const couponEvidence = adjustmentEvidence(/(?:クーポン|値引|割引|COUPON)/i)
+  const couponEvidence = adjustmentEvidence(/(?:クー?ポン|値引|割引|COUPON)/i)
   const pointsUsedEvidence = adjustmentEvidence(/(?:ポイント利用|ポイント使用|POINTS?\s*(?:USED|REDEEMED))/i)
   const couponAmountJpy = adjustmentTotal(couponEvidence)
   const pointsUsedJpy = adjustmentTotal(pointsUsedEvidence)
   const singleAdjustmentAmount = (pattern: RegExp) => adjustmentEvidence(pattern)[0]?.amountJpy ?? null
   const subtotalJpy = singleAdjustmentAmount(/(?:小計|税抜合計|SUBTOTAL)/i)
   const changeJpy = singleAdjustmentAmount(/(?:お釣り?|おつり|釣銭|CHANGE)/i)
-  const paymentLine = lines.find(({ text: value }) => /(?:支払|お支払|現金|现金|クレジット|デビット|電子マネー|AEON\s*Pay|PayPay|楽天ペイ|Suica|PASMO|WAON|nanaco|交通系|iD|QUICPay)/i.test(value))?.text ?? ''
-  const paymentMethodPattern = /(AEON\s*Pay|PayPay|楽天ペイ|Suica|PASMO|WAON|nanaco|QUICPay|iD|交通系(?:IC)?|電子マネー|クレジット|デビット|現金|现金)/i
+  const paymentLine = lines.find(({ text: value }) => /(?:支払|お支払|現金|现金|クレジット|デビット|電子マネー?|AEON\s*Pay|PayPay|楽天ペイ|Suica|PASMO|WAON|nanaco|交通系|iD|QUICPay)/i.test(value))?.text ?? ''
+  const paymentMethodPattern = /(AEON\s*Pay|PayPay|楽天ペイ|Suica|PASMO|WAON|nanaco|QUICPay|iD|交通系(?:IC)?|電子マネー?|クレジット|デビット|現金|现金)/i
   const paymentMethodMatch = paymentLine.match(paymentMethodPattern)?.[1]
     ?? lines.map(({ text: value }) => value.match(paymentMethodPattern)?.[1] ?? null).find((value) => value !== null)
     ?? null
-  const paymentMethod = paymentMethodMatch === '现金' ? '現金' : paymentMethodMatch
+  const paymentMethod = paymentMethodMatch === '现金' ? '現金' : paymentMethodMatch === '電子マネ' ? '電子マネー' : paymentMethodMatch
   const hasIncludedTax = lines.some(({ text: value }) => /(?:内税|税込)/.test(value))
   const hasExcludedTax = lines.some(({ text: value }) => /(?:外税|税抜)/.test(value))
   const taxMode = hasIncludedTax && hasExcludedTax ? 'MIXED' : hasIncludedTax ? 'INCLUDED' : hasExcludedTax ? 'EXCLUDED' : null
@@ -151,7 +151,9 @@ export function parseReceiptText(text: string): ReceiptTextFields {
     const marker = line.match(/([*※◇◆])\s*(?:は|:|=)?\s*(?:(?:軽減税率|8\s*%)|10\s*%)/)
     if (marker) markerRates.set(marker[1], /10\s*%/.test(marker[0]) ? 10 : 8)
   }
-  const nonItem = /(?:合計|TOTAL|小計|SUBTOTAL|税|税込|税抜|対象|課税|クーポン|値引|割引|ポイント|お預り|お釣り?|おつり|釣銭|CHANGE|支払|現金|现金|クレジット|デビット|電子マネー|AEON\s*Pay|PayPay|楽天ペイ|Suica|PASMO|WAON|nanaco|QUICPay|交通系|領収|レシ[ー\s-]*ト|登録番号|TEL|電話)/i
+  // OCR often drops the long vowel mark, so 電子マネー and クーポン also match without it. `iD` counts only when it
+  // is the whole label, because the letters also start ordinary item names.
+  const nonItem = /(?:^iD(?:\s*¥?\s*[0-9,]+円?)?$|合計|TOTAL|小計|SUBTOTAL|税|税込|税抜|対象|課税|クー?ポン|値引|割引|ポイント|お預り|お釣り?|おつり|釣銭|CHANGE|支払|現金|现金|クレジット|デビット|電子マネー?|AEON\s*Pay|PayPay|楽天ペイ|Suica|PASMO|WAON|nanaco|QUICPay|交通系|領収|レシ[ー\s-]*ト|登録番号|TEL|電話)/i
   const items: ReceiptItemEvidence[] = lines.flatMap(({ text: line, lineNumber }, lineIndex) => {
     if (nonItem.test(line) || /(20\d{2})[/.年-]/.test(line) || /^[-−]?\s*(?:¥|￥|[*※])?\s*[0-9]{1,3}(?:[,.][0-9]{3})*(?:円)?$/.test(compactYenDigits(line))) return []
     const explicitRate = line.match(/(?:^|\s|\()(8|10)\s*%(?:\)|\s|$)/)

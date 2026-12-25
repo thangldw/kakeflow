@@ -311,4 +311,26 @@ describe('receipt text normalization', () => {
     ])
     expect(receipt.reconciliation).toEqual({ status: 'NO_ITEMS', itemTotalJpy: null, totalAmountJpy: 839, deltaJpy: null })
   })
+
+  it.each([
+    ['電子マネ', '電子マネー'],
+    ['電子マネー', '電子マネー'],
+    ['iD', 'iD'],
+  ])('does not count the payment line %s as an item', (line, paymentMethod) => {
+    const receipt = parseReceiptText(`匿名スーパー\n2024/06/24\n商品A\n¥98\n商品B\n¥118\n合計\n¥216\n${line}\n¥216`)
+    expect(receipt.items.map((item) => item.amountJpy)).toEqual([98, 118])
+    expect(receipt.reconciliation.status).toBe('EXACT')
+    expect(receipt.paymentMethod).toBe(paymentMethod)
+  })
+
+  it('reads a coupon line whose long vowel mark OCR dropped as a coupon, not an item', () => {
+    const receipt = parseReceiptText('匿名スーパー\n2024/06/24\n商品A\n¥98\nクポン\n¥10\n合計\n¥88')
+    expect(receipt.items.map((item) => item.amountJpy)).toEqual([98])
+    expect(receipt.couponAmountJpy).toBe(10)
+  })
+
+  it('keeps an item whose name only starts with the letters of iD', () => {
+    const receipt = parseReceiptText('匿名スーパー\n2024/06/24\nIDケース ¥300\n合計 ¥300')
+    expect(receipt.items).toMatchObject([{ description: 'IDケース', amountJpy: 300 }])
+  })
 })
