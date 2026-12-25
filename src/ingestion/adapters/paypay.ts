@@ -10,7 +10,8 @@ const ALIASES = {
 // PayPay's real export writes "-" for empty cells. The funding breakdown lives in "Method"; "Payment Option" is only e.g. "One-time Payment".
 const find = (object: Record<string, string>, aliases: readonly string[]) => aliases.map(normalizeHeader).map((key) => object[key]).find((value) => value !== undefined && value.trim() !== '' && value.trim() !== '-') ?? ''
 
-function parseFunding(value: string): WalletFundingLegCandidate[] {
+/** The parts of a payment, when the method names several with their amounts. */
+export function parseFunding(value: string): WalletFundingLegCandidate[] {
   const normalized = value.normalize('NFKC')
   const result: WalletFundingLegCandidate[] = []
   const pattern = /([^,、;]+?)\s*[（(]\s*([\d,]+)\s*(?:円|yen)\s*[）)]/gi
@@ -46,7 +47,7 @@ export const payPayAdapter: ImportAdapter<WalletEventCandidate> = {
       const name = find(value, ALIASES.counterparty)
       if (!isPointsRow(type) && name && name !== '-' && !current.named) { current.counterparty = name; current.named = true }
       current.types.push(type)
-      current.legs.push({ lineage: row, transactionType: type, outgoingAmount: parseJapaneseAmount(find(value, ALIASES.outgoing)), incomingAmount: parseJapaneseAmount(find(value, ALIASES.incoming)), paymentOption: option, funding: parseFunding(option) })
+      current.legs.push({ lineage: row, occurredAt: parseJapaneseDateTime(find(value, ALIASES.date)), transactionType: type, outgoingAmount: parseJapaneseAmount(find(value, ALIASES.outgoing)), incomingAmount: parseJapaneseAmount(find(value, ALIASES.incoming)), paymentOption: option, funding: parseFunding(option) })
       groups.set(id, current)
     }
     const records = [...groups].map(([transactionId, group]) => ({

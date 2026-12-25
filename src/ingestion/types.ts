@@ -113,6 +113,8 @@ export interface WalletFundingLegCandidate {
 
 export interface WalletEventLegCandidate {
   lineage: SourceLineage
+  /** When this part happened: a refund shares the number of its purchase, not its day. */
+  occurredAt?: string | null
   transactionType: string
   outgoingAmount: number | null
   incomingAmount: number | null

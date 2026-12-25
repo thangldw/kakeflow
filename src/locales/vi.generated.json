@@ -3800,5 +3800,12 @@
   "今の借入残高": "Số còn nợ hôm nay",
   "残高を合わせる": "Khớp số nợ",
   "楽天銀行とのやり取りはローンですか？": "Tiền qua lại với Rakuten Bank là khoản vay?",
-  "支払った利息": "Tiền lãi"
+  "支払った利息": "Tiền lãi",
+  "PayPayカードに移した支払い": "Đã chuyển sang thẻ PayPay",
+  "カードの未払い": "Thẻ còn phải trả",
+  "ウォレットの残高": "Trong ví",
+  "途中で止まりました。もう一度押すと続きから始めます。": "Bị dừng giữa chừng. Bấm lại để làm tiếp.",
+  "PayPayカードの支払いがウォレットに入っています": "Khoản quẹt thẻ PayPay đang tính vào ví",
+  "銀行で払ったカード代金": "Ngân hàng đã trả tiền thẻ",
+  "カードを分ける": "Tách thẻ ra"
 }

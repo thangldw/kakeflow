@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a PayPay purchase that was refunded later was booked on the day of the refund. Purchases already booked move back to their own day when the PayPay Card is separated or a file is dropped again.
+- PayPay Card: payments PayPay's history lists as paid by card can be moved from the wallet to the card (offered on Assets). The wallet no longer sinks below zero, the card shows what is still to be billed, and later files are sorted by themselves.
 - Loans: money to and from Rakuten Bank can be marked as a loan, when a bank file asks about it or on Assets for lines already booked. It is a debt in net assets, not income or spending. Enter what you owe on Assets; from the second time on, the difference is booked as interest.
 - Fixed: when any wallet, cash or bank account was below zero in the ledger, account balances could not be read, so a bank file did not set the opening balance and the balance check in Reports stayed empty.
 - Fixed: new accounts could not be created in households made on this device (their id was longer than the ledger allows), which also made every file that needs a new account fail.

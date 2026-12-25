@@ -7,8 +7,9 @@ import { addFile, type AddDataClient, type AddFileContext, type DocumentReader, 
 import { EMPTY_ADD_DATA, outcomeOf, type AddDataState, type FileRow } from './addDataState'
 import { securitiesPlatform } from './securities'
 import { readablePhoto } from './photo'
+import { keepPayPayCardSeparate, type PayPayCardClient } from '../paypay/payPayCard'
 
-export type UseAddDataClient = AddDataClient & Pick<PlatformClient, 'queryTransactions' | 'undoImport' | 'listRecentImports' | 'listWatchedFolders' | 'scanWatchedFolder' | 'readWatchedFile' | 'listWatchedFileInbox' | 'ignoreWatchedFileInboxItem' | 'selectIcloudFolder' | 'selectWatchedFolder'>
+export type UseAddDataClient = AddDataClient & PayPayCardClient & Pick<PlatformClient, 'queryTransactions' | 'undoImport' | 'listRecentImports' | 'listWatchedFolders' | 'scanWatchedFolder' | 'readWatchedFile' | 'listWatchedFileInbox' | 'ignoreWatchedFileInboxItem' | 'selectIcloudFolder' | 'selectWatchedFolder'>
 
 /** Marks the folder whose pictures are receipts. A stored value, never translated. */
 export const RECEIPT_FOLDER_LABEL = 'レシート Inbox'
@@ -73,6 +74,10 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
         outcomes.push(outcome)
         changed ||= ['ADDED', 'RECEIPT', 'INVESTMENT'].includes(outcome.kind) || (outcome.kind === 'KNOWN' && outcome.balance !== undefined)
       }
+      // A file dropped again is also a way to have this put right.
+      // New payments from PayPay's history, or older bills from the bank, belong with the card once it is separate.
+      const aboutPayPay = jobs.some((job, index) => ['ADDED', 'KNOWN'].includes(outcomes[index]?.kind ?? '') && /^paypay-history|bank/.test(job.source.detectedAdapterId ?? ''))
+      if (aboutPayPay && await keepPayPayCardSeparate(client, householdId).catch(() => false)) changed = true
       if (changed) onChanged()
       await refreshRecent()
     }).catch(() => undefined)
