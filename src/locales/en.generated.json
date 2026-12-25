@@ -3806,5 +3806,10 @@
   "途中で止まりました。もう一度押すと続きから始めます。": "It stopped part way. Press again to go on from there.",
   "PayPayカードの支払いがウォレットに入っています": "PayPay Card payments are booked in the wallet",
   "銀行で払ったカード代金": "Card bills paid at the bank",
-  "カードを分ける": "Separate the card"
+  "カードを分ける": "Separate the card",
+  "支払済みにした請求": "Bills marked as paid",
+  "支払済みの請求": "Paid bills",
+  "銀行の引落と金額がぴったり合う請求": "Bills the bank paid to the yen",
+  "確認後は、そのファイルの取り込みを取り消せません": "Afterwards those files can no longer be undone",
+  "すべて支払済みにする": "Mark all as paid"
 }

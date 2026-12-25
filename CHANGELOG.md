@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a card owed far too much when its statements go back further than the bank file, or when points lowered a bill. After each bank or card file the debt is set to what was bought since the last bill that was paid. The difference is an adjustment outside income and spending.
+- Cards: one button marks every bill as paid that matches a payment at the bank to the yen.
 - Fixed: a PayPay purchase that was refunded later was booked on the day of the refund. Purchases already booked move back to their own day when the PayPay Card is separated or a file is dropped again.
 - PayPay Card: payments PayPay's history lists as paid by card can be moved from the wallet to the card (offered on Assets). The wallet no longer sinks below zero, the card shows what is still to be billed, and later files are sorted by themselves.
 - Loans: money to and from Rakuten Bank can be marked as a loan, when a bank file asks about it or on Assets for lines already booked. It is a debt in net assets, not income or spending. Enter what you owe on Assets; from the second time on, the difference is booked as interest.
