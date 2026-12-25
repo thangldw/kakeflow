@@ -172,6 +172,8 @@ describe('SimpleAccounts', () => {
     fireEvent.click(screen.getByRole('button', { name: '追加する' }))
     await waitFor(() => expect(client.createAccount).toHaveBeenCalledWith(expect.objectContaining({ name: '楽天', accountKind: 'LIABILITY', accountSubtype: 'CREDIT_CARD', ownershipKind: 'HOUSEHOLD', visibility: 'SHARED' })))
     await waitFor(() => expect(screen.getByRole('textbox', { name: '名前' })).toHaveValue(''))
+    // The ledger refuses ids over 64 characters; a household id alone takes 36.
+    expect(client.createAccount.mock.calls[0][0].id).toHaveLength(36)
     fireEvent.click(screen.getByRole('button', { name: '食費' }))
     fireEvent.change(screen.getByRole('textbox', { name: '新しい名前' }), { target: { value: 'ごはん' } })
     fireEvent.click(screen.getByRole('button', { name: '保存' }))

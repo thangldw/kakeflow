@@ -33,7 +33,7 @@ export function SimpleAccounts({ householdId, accounts, client, onChanged }: { r
     event.preventDefault()
     const chosen = NEW_KINDS.find((item) => item.id === newKind)
     if (!chosen || !name.trim()) return
-    void run(() => client.createAccount({ id: `${householdId}-${crypto.randomUUID()}`, householdId, name: name.trim(), accountKind: chosen.kind, accountSubtype: chosen.subtype, currency: 'JPY', ownershipKind: 'HOUSEHOLD', ownerMemberId: null, visibility: 'SHARED' }), () => setName(''))
+    void run(() => client.createAccount({ id: globalThis.crypto.randomUUID(), householdId, name: name.trim(), accountKind: chosen.kind, accountSubtype: chosen.subtype, currency: 'JPY', ownershipKind: 'HOUSEHOLD', ownerMemberId: null, visibility: 'SHARED' }), () => setName(''))
   }
   const list = (title: string, items: readonly AccountDto[]) => items.length > 0 && <section>
     <h3>{title}</h3>

@@ -3305,7 +3305,7 @@ function SettingsPage({ features, householdName, householdId, accounts, members,
   const createAccount = async () => {
     if (!householdId || !accountName.trim()) { setAccountNotice(localize("口座名を入力してください。")); return }
     setAccountBusy(true); setAccountNotice('')
-    try { await platformClient.createAccount({ id: `${householdId}-${crypto.randomUUID()}`, householdId, name: accountName.trim(), accountKind, accountSubtype, currency: 'JPY', ownershipKind: accountOwner === 'HOUSEHOLD' ? 'HOUSEHOLD' : 'MEMBER', ownerMemberId: accountOwner === 'HOUSEHOLD' ? null : accountOwner, visibility: accountVisibility }); await onAccountsChanged(); setAccountName(''); setAccountNotice(localize("口座を追加しました。")) }
+    try { await platformClient.createAccount({ id: globalThis.crypto.randomUUID(), householdId, name: accountName.trim(), accountKind, accountSubtype, currency: 'JPY', ownershipKind: accountOwner === 'HOUSEHOLD' ? 'HOUSEHOLD' : 'MEMBER', ownerMemberId: accountOwner === 'HOUSEHOLD' ? null : accountOwner, visibility: accountVisibility }); await onAccountsChanged(); setAccountName(''); setAccountNotice(localize("口座を追加しました。")) }
     catch { setAccountNotice(localize("口座を追加できませんでした。名前と種類を確認してください。")) }
     finally { setAccountBusy(false) }
   }

@@ -130,6 +130,11 @@ describe('files of a bank and of a securities company', () => {
     remembered['own:楽天銀行'] = 'archived'
     expect(await run()).toMatchObject({ kind: 'ASK_OWN_MONEY' })
   })
+  it('gives a new account an id the ledger accepts, also when the household id is a UUID', async () => {
+    const ctx = context(base)
+    await addFile(await file(TRADES, 'tradehistory(JP).csv'), { ...ctx, householdId: '00000000-0000-4000-8000-000000000001' })
+    expect(vi.mocked(ctx.client.createAccount).mock.calls[0][0].id).toMatch(/^[A-Za-z0-9_-]{1,64}$/)
+  })
   it('keeps trades with the investments and opens the account by itself', async () => {
     const ctx = context(base)
     expect(await addFile(await file(TRADES, 'tradehistory(JP).csv'), ctx)).toMatchObject({ kind: 'INVESTMENT', trades: 1, skipped: 1 })

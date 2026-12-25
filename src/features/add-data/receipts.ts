@@ -44,7 +44,7 @@ export async function addReceipt(source: ImportPreview, context: AddFileContext)
     let accounts = await client.listAccounts(householdId)
     let account = paidFrom(read.paymentMethod, accounts)
     if (!account) {
-      const id = `${householdId}-${globalThis.crypto.randomUUID()}`
+      const id = globalThis.crypto.randomUUID()
       await client.createAccount({ id, householdId, name: localize("現金"), accountKind: 'ASSET', accountSubtype: 'CASH', currency: 'JPY', ownershipKind: 'HOUSEHOLD', ownerMemberId: null, visibility: 'SHARED' })
       accounts = await client.listAccounts(householdId)
       account = accounts.find((item) => item.id === id)
