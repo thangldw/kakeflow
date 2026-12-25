@@ -1,0 +1,3 @@
+.loan-card { padding: 14px 24px; margin-bottom: 16px; }
+.loan-card .add-data-files { list-style: none; margin: 0; padding: 0; }
+.loan-card .add-data-line:first-child { border-top: 0; }

@@ -10,6 +10,7 @@ import { tokyoDate } from '../simple/homeMath'
 import { loadAllRows } from '../tidy/tidyMerchants'
 import { ensureLoan, linesOutsideLoan, loanFigures, moveToLoan, settleOwed, type LoanClient } from './loans'
 import '../add-data/addData.css'
+import './loans.css'
 
 const yen = (value: number) => `${value < 0 ? '−' : ''}¥${Math.abs(value).toLocaleString('ja-JP')}`
 
@@ -64,7 +65,7 @@ export function LoanCard({ householdId, client, revision, onChanged }: { readonl
   const inJpy = lines.reduce((sum, row) => sum + (books.accounts.find((account) => account.id === row.debitAccountId)?.accountSubtype === 'BANK' ? row.amountJpy : 0), 0)
   const outJpy = lines.reduce((sum, row) => sum + row.amountJpy, 0) - inJpy
 
-  return <section className="panel" aria-label={localize("ローン")}><ul className="add-data-files">
+  return <section className="panel loan-card" aria-label={localize("ローン")}><ul className="add-data-files">
     {loan && figures && <li className="add-data-line">
       <IconTile icon={Landmark} tone="rose" />
       <div><strong>{localizeName(loan.name)} · {localize("残り")} {yen(figures.owedJpy)}</strong>
