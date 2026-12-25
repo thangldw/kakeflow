@@ -1,19 +1,17 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { ForecastActionDto } from './forecastActionPlatform'
+import type { ActionCenterDto } from './actionCenterPlatform'
 import { HomeActionCenter } from './HomeActionCenter'
 
-const actions: ForecastActionDto['actions'] = [
+const actions: ActionCenterDto['actions'] = [
   { id: 'low', kind: 'SPENDING_ANOMALY', priority: 'LOW', title: '低優先', detail: 'detail', dueOn: null, amountJpy: null, entityId: null, reasons: [] },
   { id: 'high', kind: 'BUDGET_OVERRUN', priority: 'HIGH', title: '予算を確認', detail: 'detail', dueOn: null, amountJpy: 1000, entityId: 'food', reasons: ['予算超過'] },
   { id: 'medium-b', kind: 'IMPORT_REVIEW', priority: 'MEDIUM', title: '取込B', detail: 'detail', dueOn: '2026-07-20', amountJpy: null, entityId: null, reasons: [] },
   { id: 'medium-a', kind: 'CARD_PAYMENT_DUE', priority: 'MEDIUM', title: 'カードA', detail: 'detail', dueOn: '2026-07-19', amountJpy: 2000, entityId: 'card', reasons: [] },
 ]
 
-const result = (nextActions = actions): ForecastActionDto => ({
-  asOf: '2026-07-31', forecastFrom: '2026-08', forecastThrough: '2026-10', openingCashJpy: 0,
-  assumptions: { historyFrom: '2026-02', historyThrough: '2026-07', historyMonths: 6, averageMonthlyIncomeJpy: 0, averageMonthlyExpenseJpy: 0, averageMonthlyNonRecurringExpenseJpy: 0, averageMonthlyCashChangeBeforeCardPaymentsJpy: 0, recurringMonthlyExpenseJpy: 0, recurringItemCount: 0, reasons: [] },
-  months: ['2026-08', '2026-09', '2026-10'].map((month) => ({ month, openingCashJpy: 0, projectedIncomeJpy: 0, projectedNonRecurringExpenseJpy: 0, projectedRecurringExpenseJpy: 0, projectedSavingsJpy: 0, projectedCashChangeBeforeCardPaymentsJpy: 0, knownCardPaymentsJpy: 0, projectedCashChangeJpy: 0, closingCashJpy: 0 })),
+const result = (nextActions = actions): ActionCenterDto => ({
+  asOf: '2026-07-31', cashJpy: 0,
   actions: nextActions,
 })
 

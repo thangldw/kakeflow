@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Removed the three-month cash forecast and its what-if calculator. Months without card statements counted card bills as zero, so later balances looked better than they were. The list of things to do and the balance used by “safe to spend” stay.
 - Receipts: a payment line (電子マネー read without its long vowel mark, or iD) is no longer listed as a purchased item, and a coupon line read as クポン is a coupon.
 
 ## 1.4.0 — 2026-12-25

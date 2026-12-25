@@ -115,7 +115,7 @@ describe('LocalChangePackagePanel', () => {
     render(<LocalChangePackagePanel householdId="family" />)
 
     expect(await screen.findByText('定期支出の確認状態・family')).toBeInTheDocument()
-    expect(screen.getByText(/「確認済み」「対象外」の判断/)).toHaveTextContent('反映後の予測と固定費分析に影響しますが、過去の取引は変更しません')
+    expect(screen.getByText(/「確認済み」「対象外」の判断/)).toHaveTextContent('反映後の固定費分析に影響しますが、過去の取引は変更しません')
     fireEvent.click(screen.getByRole('radio', { name: 'パッケージの内容を使う' }))
     fireEvent.click(screen.getByRole('button', { name: '選択内容を確定' }))
 

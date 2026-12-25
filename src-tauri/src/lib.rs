@@ -2,6 +2,7 @@
 
 pub mod account_balances;
 pub mod account_groups_export;
+pub mod action_center;
 pub mod aggregate_asset_history;
 pub mod annual_review_pdf;
 pub mod annual_review_xlsx;
@@ -40,7 +41,6 @@ pub mod family_snapshot;
 pub mod financial_calendar;
 pub mod fixed_cost_review;
 mod folder_discovery;
-pub mod forecast_action;
 pub mod gmail_api;
 pub mod gmail_command_service;
 pub mod gmail_commands;
@@ -5563,7 +5563,7 @@ pub fn run() {
             receipt_matching::receipt_match_suggestions,
             receipt_matching::receipt_match_confirm,
             fixed_cost_review::fixed_cost_review_query,
-            forecast_action::forecast_action_query,
+            action_center::action_center_query,
             dashboard_query,
             dashboard_preferences_get,
             dashboard_preferences_upsert,
