@@ -6,7 +6,7 @@ const output = document.querySelector<HTMLElement>('#results')!
 const summary = document.querySelector<HTMLElement>('#summary')!
 
 function sameNumbers(actual: readonly number[], expected: readonly number[]): boolean {
-  return expected.every((value) => actual.includes(value))
+  return actual.length === expected.length && expected.every((value, index) => actual[index] === value)
 }
 
 let passed = 0

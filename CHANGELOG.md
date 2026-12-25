@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Receipts: a payment line (電子マネー read without its long vowel mark, or iD) is no longer listed as a purchased item, and a coupon line read as クポン is a coupon.
+
 ## 1.4.0 — 2026-12-25
 
 ### English

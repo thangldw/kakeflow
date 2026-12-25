@@ -14,7 +14,7 @@ describe('synthetic PP-OCRv5 receipt regression corpus', () => {
 
       const parsed = parseReceiptText(testCase.observedText)
       expect(parsed).toMatchObject({ occurredOn: testCase.expected.occurredOn, amountJpy: testCase.expected.amountJpy, issues: [] })
-      expect(parsed.items.map((item) => item.amountJpy)).toEqual(expect.arrayContaining([...testCase.expected.itemAmountsJpy]))
+      expect(parsed.items.map((item) => item.amountJpy)).toEqual(testCase.expected.itemAmountsJpy)
       expect(parsed.taxes.some((tax) => tax.taxAmountJpy === testCase.expected.taxAmountJpy)).toBe(true)
     })
   }
