@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { DuplicateReviewGate } from '../../App'
+import { DuplicateReviewGate } from '../../pages/ImportPage'
 import type { ImportPreviewDto } from '../../platform'
 
 const preview: ImportPreviewDto = {
