@@ -1,6 +1,7 @@
 import type { OcrResult, PaddleOCR as PaddleOCREngine } from '@paddleocr/paddleocr-js'
 import type { ExtractedDocumentDto, ExtractedRegionDto } from '../../platform'
 import type { PdfRenderedPageDto } from '../source-viewer/protectedPdfPlatform'
+import { dataUrlBytes } from './dataUrl'
 
 const DETECTION_MODEL = 'PP-OCRv5_mobile_det'
 const RECOGNITION_MODEL = 'PP-OCRv5_mobile_rec'
@@ -155,9 +156,7 @@ export function combinePaddleOcrPdfDocuments(
 export async function paddleOcrRenderedPdfPages(renderedPages: readonly PdfRenderedPageDto[]): Promise<ExtractedDocumentDto> {
   const documents: ExtractedDocumentDto[] = []
   for (const page of renderedPages) {
-    const response = await fetch(page.dataUrl)
-    if (!response.ok) throw new Error(`Could not decode rendered PDF page ${page.pageNumber}.`)
-    documents.push(await recognizeBlob(await response.blob(), true))
+    documents.push(await recognizeBlob(new Blob([Uint8Array.from(dataUrlBytes(page.dataUrl)).buffer], { type: page.mediaType }), true))
   }
   return combinePaddleOcrPdfDocuments(renderedPages, documents)
 }

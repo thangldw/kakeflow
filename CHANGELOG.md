@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: scanned PDFs, which hold pictures instead of text, could not be read in the desktop app.
 - Add data: Rakuten Bank's loan history (取引履歴照会, saved as a PDF) can be dropped in. The debt then agrees with the lender, and the interest in each repayment is booked as spending in its month.
 - PayPay top-ups are booked from the bank PayPay's history names, when an account of that name exists; they used to come from the first bank account every time.
 - Fixed: a card owed far too much when its statements go back further than the bank file, or when points lowered a bill. After each bank or card file the debt is set to what was bought since the last bill that was paid. The difference is an adjustment outside income and spending.
