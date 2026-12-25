@@ -21,7 +21,6 @@ const buildInputExact = new Set([
   'Cargo.toml',
   'index.html',
   'ocr-fixture-renderer.html',
-  'ocr-harness.html',
   'ocr-regression.html',
   'package-lock.json',
   'package.json',
