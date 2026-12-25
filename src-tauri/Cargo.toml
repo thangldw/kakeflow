@@ -1,6 +1,6 @@
 [package]
 name = "kakeflow"
-version = "1.4.0"
+version = "1.5.0"
 description = "Local-first household finance desktop application"
 authors = ["KakeFlow contributors"]
 license = "Apache-2.0"
