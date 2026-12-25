@@ -1,6 +1,6 @@
 # KakeFlow operations / Vận hành / 運用
 
-> **v1.4.0 updater key / Khóa cập nhật / 更新鍵:** v1.4.0 is signed with a new updater key (ID `55EA9D5414ECF242`). Every older desktop installation, including v1.3.0, needs one manual installation of v1.4.0. Mọi bản desktop cũ, kể cả v1.3.0, cần cài v1.4.0 thủ công một lần. v1.3.0 を含む旧版は v1.4.0 の手動インストールが一度必要です。This supersedes the older upgrade notes below. [Migration instructions](releases/v1.5.1.md#install).
+> **v1.4.0 updater key / Khóa cập nhật / 更新鍵:** v1.4.0 is signed with a new updater key (ID `55EA9D5414ECF242`). Every older desktop installation, including v1.3.0, needs one manual installation of the current version. Mọi bản desktop cũ, kể cả v1.3.0, cần cài thủ công bản hiện tại một lần. v1.3.0 を含む旧版は、現在の版の手動インストールが一度必要です。This supersedes the older upgrade notes below. [Migration instructions](releases/v1.5.1.md#install).
 
 ## English
 
