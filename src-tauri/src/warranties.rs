@@ -1,6 +1,7 @@
 //! Warranty list: what was bought, how long it is covered, and when the cover ends. Device-local and independent
 //! of the ledger (see migration 0078).
 
+use crate::iso_date::days_in_month;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -41,16 +42,6 @@ pub struct WarrantyInput {
     pub warranty_months: i64,
     pub amount_jpy: Option<i64>,
     pub note: String,
-}
-
-fn days_in_month(year: i32, month: u32) -> u32 {
-    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-    match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 if leap => 29,
-        _ => 28,
-    }
 }
 
 fn parse_date(value: &str) -> Option<(i32, u32, u32)> {

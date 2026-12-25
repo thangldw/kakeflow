@@ -1,3 +1,4 @@
+use crate::iso_date::{civil_from_days, days_in_month, format_iso_day, parse_iso_day};
 use crate::record_scope::{validate_attribution_scope, AttributionScope};
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
@@ -745,19 +746,6 @@ fn median(values: &[i64]) -> i64 {
     }
 }
 
-fn parse_iso_day(value: &str) -> Option<i64> {
-    if value.len() != 10 || &value[4..5] != "-" || &value[7..8] != "-" {
-        return None;
-    }
-    let year = value[0..4].parse::<i32>().ok()?;
-    let month = value[5..7].parse::<u32>().ok()?;
-    let day = value[8..10].parse::<u32>().ok()?;
-    if !(1..=12).contains(&month) || day == 0 || day > days_in_month(year, month) {
-        return None;
-    }
-    Some(days_from_civil(year, month, day))
-}
-
 fn add_months(value: &str, months: u32) -> Option<String> {
     let day_number = parse_iso_day(value)?;
     let (year, month, day) = civil_from_days(day_number);
@@ -766,45 +754,6 @@ fn add_months(value: &str, months: u32) -> Option<String> {
     let next_month = month_index.rem_euclid(12) as u32 + 1;
     let next_day = day.min(days_in_month(next_year, next_month));
     Some(format!("{next_year:04}-{next_month:02}-{next_day:02}"))
-}
-
-fn days_in_month(year: i32, month: u32) -> u32 {
-    match month {
-        4 | 6 | 9 | 11 => 30,
-        2 if year % 400 == 0 || (year % 4 == 0 && year % 100 != 0) => 29,
-        2 => 28,
-        _ => 31,
-    }
-}
-
-// Howard Hinnant's civil-calendar conversion, shifted to Unix epoch days.
-fn days_from_civil(year: i32, month: u32, day: u32) -> i64 {
-    let year = year - i32::from(month <= 2);
-    let era = (year as i64).div_euclid(400);
-    let yoe = year as i64 - era * 400;
-    let adjusted_month = month as i64 + if month > 2 { -3 } else { 9 };
-    let doy = (153 * adjusted_month + 2) / 5 + day as i64 - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
-
-fn civil_from_days(day: i64) -> (i32, u32, u32) {
-    let shifted = day + 719_468;
-    let era = shifted.div_euclid(146_097);
-    let doe = shifted - era * 146_097;
-    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
-    let mut year = (yoe + era * 400) as i32;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let month = (mp + if mp < 10 { 3 } else { -9 }) as u32;
-    year += i32::from(month <= 2);
-    (year, month, day)
-}
-
-fn format_iso_day(day: i64) -> String {
-    let (year, month, day) = civil_from_days(day);
-    format!("{year:04}-{month:02}-{day:02}")
 }
 
 #[cfg(test)]

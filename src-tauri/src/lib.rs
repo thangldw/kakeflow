@@ -72,6 +72,7 @@ pub mod investment_performance;
 pub mod investment_performance_csv;
 pub mod investment_performance_pdf;
 pub mod investment_performance_xlsx;
+mod iso_date;
 mod key_store;
 pub mod ledger_audit;
 mod mobile_capture_background;

@@ -3,6 +3,7 @@
 //! look identical — and nothing is changed or merged. Small amounts are ignored because repeated small purchases
 //! (two coffees) are normal.
 
+use crate::iso_date::is_iso_month;
 use rusqlite::{params, Connection};
 use serde::Serialize;
 use thiserror::Error;
@@ -29,17 +30,6 @@ pub struct DuplicateChargeDto {
     pub payee: String,
     pub amount_jpy: i64,
     pub days_apart: i64,
-}
-
-fn valid_month(month: &str) -> bool {
-    let bytes = month.as_bytes();
-    bytes.len() == 7
-        && bytes[4] == b'-'
-        && bytes[..4].iter().all(u8::is_ascii_digit)
-        && matches!(
-            &month[5..],
-            "01" | "02" | "03" | "04" | "05" | "06" | "07" | "08" | "09" | "10" | "11" | "12"
-        )
 }
 
 const SQL: &str = "
@@ -75,7 +65,7 @@ pub fn possible_duplicate_charges(
 ) -> Result<Vec<DuplicateChargeDto>, DuplicateChargeError> {
     if household_id.trim().is_empty()
         || household_id.len() > 128
-        || !valid_month(month)
+        || !is_iso_month(month)
         || !(0..=MAX_MIN_AMOUNT_JPY).contains(&min_amount_jpy)
         || !(0..=MAX_WINDOW_DAYS).contains(&window_days)
         || !(1..=MAX_LISTED).contains(&limit)

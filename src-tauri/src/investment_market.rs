@@ -4,6 +4,7 @@
 //! date. Missing prices remain explicit and currencies are never combined.
 
 use crate::investment_performance::{self, InvestmentHoldingsRequest};
+use crate::iso_date::is_iso_date;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -196,7 +197,7 @@ pub fn query_valuation(
     connection: &Connection,
     request: &InvestmentValuationRequest,
 ) -> Result<InvestmentValuationDto, InvestmentMarketError> {
-    if request.household_id.trim().is_empty() || !valid_date(&request.as_of) {
+    if request.household_id.trim().is_empty() || !is_iso_date(&request.as_of) {
         return Err(InvestmentMarketError::Invalid);
     }
     let holdings = investment_performance::query_holdings(
@@ -336,7 +337,7 @@ fn validate_import(input: &ImportInvestmentMarketPricesInput) -> Result<(), Inve
     for price in &input.prices {
         if !ids.insert(price.id.as_str())
             || price.id.trim().is_empty()
-            || !valid_date(&price.price_date)
+            || !is_iso_date(&price.price_date)
             || price.instrument_code.trim().is_empty()
             || !valid_currency(&price.currency)
             || !price.unit_price.is_finite()
@@ -366,7 +367,7 @@ fn validate_query(request: &InvestmentMarketPricesRequest) -> Result<(), Investm
         || request
             .through
             .as_deref()
-            .is_some_and(|date| !valid_date(date))
+            .is_some_and(|date| !is_iso_date(date))
     {
         Err(InvestmentMarketError::Invalid)
     } else {
@@ -376,28 +377,6 @@ fn validate_query(request: &InvestmentMarketPricesRequest) -> Result<(), Investm
 
 fn valid_currency(value: &str) -> bool {
     value.len() == 3 && value.bytes().all(|byte| byte.is_ascii_uppercase())
-}
-
-fn valid_date(value: &str) -> bool {
-    if value.len() != 10 || value.as_bytes()[4] != b'-' || value.as_bytes()[7] != b'-' {
-        return false;
-    }
-    let (Ok(year), Ok(month), Ok(day)) = (
-        value[0..4].parse::<u32>(),
-        value[5..7].parse::<u32>(),
-        value[8..10].parse::<u32>(),
-    ) else {
-        return false;
-    };
-    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    let maximum = match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 if leap => 29,
-        2 => 28,
-        _ => return false,
-    };
-    day > 0 && day <= maximum
 }
 
 fn db_error(_: rusqlite::Error) -> InvestmentMarketError {
