@@ -106,7 +106,8 @@ export type FileOutcome =
   | { readonly kind: 'RECEIPT'; readonly runId: string; readonly merchant: string; readonly occurredOn: string; readonly amountJpy: number; readonly linked: boolean; readonly unsure: readonly UnsureShop[] }
   | { readonly kind: 'ASK_RECEIPT'; readonly merchant: string; readonly occurredOn: string; readonly amountJpy: number | null }
   | { readonly kind: 'UNREADABLE' }
-  | { readonly kind: 'FAILED' }
+  /** `partly`: it stopped halfway, and trying again goes on from there. Otherwise nothing changed. */
+  | { readonly kind: 'FAILED'; readonly partly?: boolean }
 
 export interface DocumentReader {
   /** Reads the text of a photo on this device. */
@@ -196,7 +197,8 @@ export function mergeUnsure(shops: readonly UnsureShop[]): readonly UnsureShop[]
 }
 
 async function addLoan(history: LoanHistory, { client, householdId, remember }: AddFileContext): Promise<FileOutcome> {
-  const result = await settleLoanHistory(client, householdId, history)
+  let result: Awaited<ReturnType<typeof settleLoanHistory>>
+  try { result = await settleLoanHistory(client, householdId, history) } catch { return { kind: 'FAILED', partly: true } }
   if (!result) return { kind: 'NEEDS_BANK' }
   // Later bank files need not ask what lines from the lender are.
   remember(ownMoneyKey(localize("楽天銀行")), result.loan)
@@ -208,6 +210,9 @@ async function readPdf(item: ImportPreview, context: AddFileContext): Promise<Im
   const attempt = await context.pdf.extract(item.fileBytes!, context.password)
   if (attempt.status === 'PASSWORD_UNSUPPORTED') return { kind: 'UNREADABLE' }
   if (attempt.status !== 'SUCCESS') return { kind: 'ASK_PASSWORD', wrong: attempt.status === 'PASSWORD_INVALID' }
+  // The text may be complete although a page looks empty to the reader; the history checks its own sums.
+  const embedded = parseLoanHistory(attempt.document)
+  if (embedded) return addLoan(embedded, context)
   const document = attempt.document.issues.includes('OCR_REQUIRED') ? await context.pdf.ocr(item.fileBytes!, context.password) : attempt.document
   const loan = document && parseLoanHistory(document)
   if (loan) return addLoan(loan, context)

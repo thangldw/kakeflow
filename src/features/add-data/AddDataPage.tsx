@@ -177,7 +177,7 @@ function FileLine({ row, accounts, onUndo, onAnswer, onOpenDetailed }: { readonl
       <UndoButton count={outcome.linked ? 0 : 1} name={row.source.filename} onUndo={() => onUndo(outcome.runId)} /></li>
     case 'ASK_RECEIPT': return line(Receipt, 'mustard', localize("読み取りに自信がありません。確認してください。"), <ReceiptForm facts={outcome} onSubmit={(receipt) => onAnswer({ receipt })} />)
     case 'UNREADABLE': return line(FileWarning, 'rose', row.source.issues.find((issue) => issue.severity === 'error')?.code === 'BATCH_TOO_LARGE' ? localize("一度に選択できるファイルは60件までです。") : localize("この形式は自動で読み取れません"), <button type="button" className="secondary-btn" onClick={onOpenDetailed}>{localize("手動で取り込む")}</button>)
-    case 'FAILED': return line(FileWarning, 'rose', localize("取り込めませんでした。何も追加していません。"), <button type="button" className="secondary-btn" onClick={() => onAnswer()}>{localize("もう一度")}</button>)
+    case 'FAILED': return line(FileWarning, 'rose', outcome.partly ? localize("途中で止まりました。もう一度押すと続きから始めます。") : localize("取り込めませんでした。何も追加していません。"), <button type="button" className="secondary-btn" onClick={() => onAnswer()}>{localize("もう一度")}</button>)
   }
 }
 

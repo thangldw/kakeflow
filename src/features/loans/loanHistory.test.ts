@@ -50,6 +50,10 @@ describe('parseLoanHistory', () => {
       ['2026-04-02', false, 0], ['2026-04-20', true, 0], ['2026-05-01', false, 1500], ['2026-05-06', true, 0], ['2026-05-20', false, 1000], ['2026-06-01', false, 1800],
     ])
   })
+  it('reads numbers that the PDF reader broke apart', () => {
+    const broken = page(ROWS.map((row) => row.replace('05/01', '05/0 1').replace('662,800円', '662,8 00 円').replace('入金', '⼊⾦')))
+    expect(parseLoanHistory(broken)).toEqual(parseLoanHistory(page(ROWS)))
+  })
   it('refuses other documents and balances that do not follow from each other', () => {
     expect(parseLoanHistory({ text: '楽天カード ご利用代金請求明細書' })).toBeNull()
     expect(parseLoanHistory(page([]))).toBeNull()

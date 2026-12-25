@@ -8,7 +8,8 @@ export interface LoanHistory {
   readonly from: string
 }
 
-const ROW = /(貸付|入金|預り金返却|利率変更)\s*(\d{4})\/(\d{1,2})\/(\d{1,2})\s*([-−]?[\d,]+)\s*円\s*([\d,]+)\s*円/g
+/** Matched without any spaces: PDF readers put some inside numbers too, as in 2026/1 1/02. */
+const ROW = /(貸付|入金|預り金返却|利率変更)(\d{4})\/(\d{2})\/(\d{2})([-−]?[\d,]+)円([\d,]+)円/g
 
 /**
  * Rakuten Bank's 取引履歴照会 page, saved as a PDF. Interest is not listed: it is what a repayment did not take off the
@@ -17,11 +18,10 @@ const ROW = /(貸付|入金|預り金返却|利率変更)\s*(\d{4})\/(\d{1,2})\/
 export function parseLoanHistory(document: Pick<ExtractedDocumentDto, 'text' | 'regions'>): LoanHistory | null {
   for (const source of [document.text, (document.regions ?? []).map((region) => region.text).join('\n')]) {
     // Compatibility characters and drawn icons sit between the cells.
-    const text = source.normalize('NFKC').replace(/[\uE000-\uF8FF\uFFFC\uFFFD]/g, ' ')
-    const flat = text.replace(/\s+/g, '')
+    const flat = source.normalize('NFKC').replace(/[\s\uE000-\uF8FF\uFFFC\uFFFD]/g, '')
     if (!/取引履歴照会/.test(flat) || !/楽天銀行|RakutenBank/i.test(flat) || !/借入利率/.test(flat)) continue
-    const rows = [...text.matchAll(ROW)].map((match) => ({
-      kind: match[1], on: `${match[2]}-${match[3].padStart(2, '0')}-${match[4].padStart(2, '0')}`,
+    const rows = [...flat.matchAll(ROW)].map((match) => ({
+      kind: match[1], on: `${match[2]}-${match[3]}-${match[4]}`,
       amount: Number(match[5].replace(/[^\d]/g, '')), balance: Number(match[6].replace(/,/g, '')),
     }))
     const history = follow(rows.reverse())

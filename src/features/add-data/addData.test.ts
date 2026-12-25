@@ -98,6 +98,22 @@ describe('addFile', () => {
   })
 })
 
+describe('the lender\'s loan history', () => {
+  const text = '取引履歴照会 楽天銀行 お借入利率 5.50 % 入金 2026/06/0 1 40,000 円 961,500 円 2026/07/01 貸付 2026/05/01 1,000,000 円 1,000,000 円 2026/06/01'
+  const drop = async (client: object) => {
+    const ctx = context({ pdf: { extract: vi.fn(async () => ({ status: 'SUCCESS' as const, document: { method: 'EMBEDDED_TEXT', text, confidenceBps: 9000, issues: ['OCR_REQUIRED'] } as never })), ocr: vi.fn(async () => { throw new Error('no') }), image: vi.fn() } }, client)
+    return addFile({ ...await paypayFile(), status: 'extractable', parsed: undefined, mediaType: 'application/pdf' }, ctx)
+  }
+  it('is read from the text in the file even when a page looks empty, and waits for the bank\'s own lines', async () => {
+    const createAccount = vi.fn()
+    expect(await drop({ createAccount, queryTransactions: vi.fn(async () => ({ items: [], totalPages: 1 })) })).toEqual({ kind: 'NEEDS_BANK' })
+    expect(createAccount).not.toHaveBeenCalled()
+  })
+  it('says when it may have stopped halfway', async () => {
+    expect(await drop({ queryTransactions: vi.fn(async () => { throw new Error('no') }) })).toEqual({ kind: 'FAILED', partly: true })
+  })
+})
+
 describe('receipt photos', () => {
   const photo = async (): Promise<ImportPreview> => ({ ...await paypayFile(), filename: 'r.jpg', status: 'extractable', parsed: undefined, mediaType: 'image/jpeg' })
   const match = (extra: object) => ({ candidateId: '1', transactionId: 'card-line', occurredOn: '2026-07-01', payee: 'YAOYA', description: null, transactionType: 'CARD_PURCHASE', amountJpy: 1200, dayDifference: 0, merchantSimilarityBps: 0, scoreBps: 8000, reasons: [], ...extra })
