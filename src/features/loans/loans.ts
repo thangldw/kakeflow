@@ -4,6 +4,8 @@ import { ensureEquityAccount, dayBefore } from '../add-data/openingBalance'
 import { sha256Text } from '../import/importService'
 import { mentionsRakutenBank, rakutenLoan } from '../import/bankMovements'
 import { tokyoDate } from '../simple/homeMath'
+import { loadAllRows } from '../tidy/tidyMerchants'
+import type { LoanHistory } from './loanHistory'
 import { updateInputFromDetail } from '../transactions/ledgerEdits'
 
 export type LoanClient = Pick<PlatformClient, 'listAccounts' | 'createAccount' | 'getTransactionDetail' | 'createManualTransaction' | 'updateTransaction'>
@@ -103,4 +105,80 @@ export async function settleOwed(client: LoanClient, householdId: string, loan: 
   // New entries always count at first; only an update can take them out of the month's figures.
   await client.updateTransaction({ ...booking, transactionId: id, calculationTarget: isCost })
   return start ? 'OPENING' : 'COST'
+}
+
+export interface LoanFileResult { readonly loan: string; readonly on: string; readonly owedJpy: number; readonly interestJpy: number }
+
+/**
+ * Makes the loan agree with the lender's own history: interest becomes spending in the month it was paid, and what is
+ * left of the gap was owed before the first line. The bank's file brings the money itself, so the ledger can only be
+ * compared up to the last day both know. Null when they share no day yet.
+ */
+export async function settleLoanHistory(client: LoanClient & Pick<PlatformClient, 'queryTransactions'>, householdId: string, history: LoanHistory): Promise<LoanFileResult | null> {
+  const load = () => loadAllRows(client.queryTransactions, householdId)
+  let [rows, accounts] = await Promise.all([load(), client.listAccounts(householdId)])
+  const banks = new Set(accounts.filter(isOwnBank).map((account) => account.id))
+  const keyOf = (on: string, borrowed: boolean, amount: number) => `${on}/${borrowed}/${amount}`
+  const known = rakutenLoan(accounts)
+  const outside = linesOutsideLoan(rows, accounts)
+  const count = (list: readonly string[]) => list.reduce((map, key) => map.set(key, (map.get(key) ?? 0) + 1), new Map<string, number>())
+  const booked = count([...outside, ...rows.filter((row) => known && row.transactionType === 'TRANSFER' && (row.debitAccountId === known.id || row.creditAccountId === known.id))]
+    .map((row) => keyOf(row.occurredOn, banks.has(row.debitAccountId ?? ''), row.amountJpy)))
+  const days = [...new Set(history.moves.map((move) => move.on))]
+  const agrees = (day: string) => [...count(history.moves.filter((move) => move.on === day).map((move) => keyOf(day, move.borrowed, move.amountJpy)))].every(([key, times]) => (booked.get(key) ?? 0) >= times)
+  const until = days.filter(agrees).at(-1)
+  if (!until) return null
+
+  // The history proves which lines were the loan, even when they were taken for something else.
+  const account = await ensureLoan(client, householdId)
+  const loan = account.id
+  const proven = new Set(history.moves.map((move) => keyOf(move.on, move.borrowed, move.amountJpy)))
+  const mine = outside.filter((row) => proven.has(keyOf(row.occurredOn, banks.has(row.debitAccountId ?? ''), row.amountJpy)))
+  if (mine.length > 0) {
+    const { skipped } = await moveToLoan(client, householdId, account, mine, accounts)
+    if (skipped > 0) throw new Error('LOAN_LINES_LOCKED')
+  }
+  accounts = await client.listAccounts(householdId)
+
+  const moves = history.moves.filter((move) => move.on <= until)
+  const months = new Map<string, { on: string; interestJpy: number }>()
+  for (const move of moves) if (move.interestJpy > 0) months.set(move.on.slice(0, 7), { on: move.on, interestJpy: (months.get(move.on.slice(0, 7))?.interestJpy ?? 0) + move.interestJpy })
+  const category = accounts.find((account) => account.id === `${householdId}-other-expense`) ?? accounts.find((account) => account.accountKind === 'EXPENSE')
+  if (!category) throw new Error('CATEGORY_MISSING')
+  const expenses = new Set(accounts.filter((account) => account.accountKind === 'EXPENSE').map((account) => account.id))
+  const book = async (id: string, there: boolean, occurredOn: string, payee: string, spending: boolean, debit: string, credit: string, amountJpy: number) => {
+    const booking = {
+      householdId, occurredOn, postedOn: null, transactionType: spending ? 'EXPENSE' as const : 'ADJUSTMENT' as const, payee, description: null,
+      attributionKind: 'HOUSEHOLD' as const, attributedMemberId: null, audienceVisibility: 'SHARED' as const, audienceMemberId: null,
+      entries: [{ id: globalThis.crypto.randomUUID(), accountId: debit, side: 'DEBIT' as const, amountJpy }, { id: globalThis.crypto.randomUUID(), accountId: credit, side: 'CREDIT' as const, amountJpy }],
+    }
+    if (!there) await client.createManualTransaction({ ...booking, id })
+    await client.updateTransaction({ ...booking, transactionId: id, calculationTarget: spending })
+  }
+  for (const [month, { on, interestJpy }] of months) {
+    const id = await loanId('cost', loan, month)
+    const old = rows.some((row) => row.id === id) ? await client.getTransactionDetail(householdId, id) : null
+    const before = old?.entries.reduce((sum, entry) => entry.accountId === loan && entry.side === 'CREDIT' ? sum + entry.amountJpy : sum, 0) ?? 0
+    // The list holds 50 lines, so its first month may be cut off: an earlier file knew more of it.
+    const partly = month === history.from.slice(0, 7) && before > interestJpy
+    if (partly || (before === interestJpy && old?.occurredOn === on)) continue
+    // The category may have been changed by hand.
+    const chosen = old?.entries.find((entry) => entry.side === 'DEBIT' && expenses.has(entry.accountId))?.accountId
+    await book(id, old !== null, on, localize("楽天銀行ローンの利息"), true, chosen ?? category.id, loan, interestJpy)
+  }
+
+  rows = await load()
+  const openId = await loanId('open', loan)
+  const opening = rows.find((row) => row.id === openId)
+  const held = opening && opening.debitAccountId !== opening.creditAccountId ? (opening.creditAccountId === loan ? opening.amountJpy : -opening.amountJpy) : 0
+  const others = rows.filter((row) => row.id !== openId)
+  const owedJpy = moves.at(-1)!.balanceJpy
+  const start = owedJpy - loanFigures(others, loan, until).owedJpy
+  const first = others.filter((row) => row.debitAccountId === loan || row.creditAccountId === loan).reduce((earliest, row) => row.occurredOn < earliest ? row.occurredOn : earliest, until)
+  if (opening ? held !== start || opening.occurredOn !== dayBefore(first) : start !== 0) {
+    const equity = await ensureEquityAccount(client, householdId, accounts)
+    // Nothing can be worth zero in the ledger: then an entry that moves nothing stays.
+    await book(openId, opening !== undefined, dayBefore(first), localize("ローン残高の調整"), false, start > 0 ? equity : start < 0 ? loan : equity, start > 0 ? loan : equity, Math.abs(start) || 1)
+  }
+  return { loan, on: until, owedJpy, interestJpy: [...months.values()].reduce((sum, item) => sum + item.interestJpy, 0) }
 }

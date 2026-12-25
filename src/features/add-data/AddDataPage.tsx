@@ -157,6 +157,8 @@ function FileLine({ row, accounts, onUndo, onAnswer, onOpenDetailed }: { readonl
       const parts = [account && localizeName(account.name), outcome.trades > 0 ? `+${outcome.trades.toLocaleString('ja-JP')} ${localize("件の売買")}` : `${outcome.holdings.toLocaleString('ja-JP')} ${localize("銘柄")}`, outcome.valueJpy !== null && yen(outcome.valueJpy), outcome.skipped > 0 && `${localize("読み取れなかった行")} ${outcome.skipped.toLocaleString('ja-JP')}`]
       return line(TrendingUp, 'green', parts.filter(Boolean).join(' · '))
     }
+    case 'LOAN': return line(CheckCircle2, 'green', [`${localize("借入残高を合わせました。")} ${yen(outcome.owedJpy)} (${outcome.on})`, outcome.interestJpy > 0 && `${localize("支払った利息")} ${yen(outcome.interestJpy)}`].filter(Boolean).join(' · '))
+    case 'NEEDS_BANK': return line(CircleHelp, 'mustard', localize("先に銀行の明細を入れてから、このファイルをもう一度入れてください。"))
     case 'KNOWN': return line(CheckCircle2, 'slate', [localize("このファイルはもう取り込んであります"), balanceText(outcome)].filter(Boolean).join(' · '))
     case 'ASK_ACCOUNT': return line(CircleHelp, 'mustard', localize("どの口座のファイルですか？"), <span className="add-data-choices">{outcome.options.map((account) => <button key={account.id} type="button" className="secondary-btn" onClick={() => onAnswer({ accountId: account.id })}>{localizeName(account.name)}</button>)}</span>)
     case 'ASK_OWN_MONEY': return line(CircleHelp, 'mustard', `${outcome.name} · ${localize("これは自分の別の口座ですか？")}`, <span className="add-data-choices">

@@ -51,7 +51,10 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
 
   const patch = useCallback((id: string, next: FileRow['state']) => setState((current) => ({ ...current, rows: current.rows.map((row) => row.id === id ? { ...row, state: next } : row) })), [])
 
-  const book = useCallback(async (jobs: readonly Job[]): Promise<readonly FileOutcome[]> => {
+  const book = useCallback(async (given: readonly Job[]): Promise<readonly FileOutcome[]> => {
+    // A loan's history is compared with the bank's lines, so a bank file dropped together with it goes first.
+    const isPdf = (job: Job) => job.source.mediaType === 'application/pdf'
+    const jobs = [...given.filter((job) => !isPdf(job)), ...given.filter(isPdf)]
     if (!householdId) return []
     const outcomes: FileOutcome[] = []
     jobs.forEach((job) => patch(job.id, 'WAITING'))
@@ -73,7 +76,7 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
         })
         patch(id, outcome)
         outcomes.push(outcome)
-        changed ||= ['ADDED', 'RECEIPT', 'INVESTMENT'].includes(outcome.kind) || (outcome.kind === 'KNOWN' && outcome.balance !== undefined)
+        changed ||= ['ADDED', 'RECEIPT', 'INVESTMENT', 'LOAN'].includes(outcome.kind) || (outcome.kind === 'KNOWN' && outcome.balance !== undefined)
       }
       // A file dropped again is also a way to have this put right.
       // New payments from PayPay's history, or older bills from the bank, belong with the card once it is separate.
@@ -142,7 +145,7 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
         if (!job) continue
         const [outcome] = await book([job])
         // Done with it for good, unless it still needs an answer: then it comes back after a restart.
-        if (outcome && ['ADDED', 'RECEIPT', 'KNOWN', 'INVESTMENT'].includes(outcome.kind)) await client.ignoreWatchedFileInboxItem(householdId, item.id).catch(() => undefined)
+        if (outcome && ['ADDED', 'RECEIPT', 'KNOWN', 'INVESTMENT', 'LOAN'].includes(outcome.kind)) await client.ignoreWatchedFileInboxItem(householdId, item.id).catch(() => undefined)
       }
     } catch { /* folder missing or offline: the next round tries again */ }
     finally { collecting.current = false }
