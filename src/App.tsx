@@ -115,6 +115,7 @@ import { MonthOverview } from './features/overview/MonthOverview'
 import { notify, openSite } from './features/overview/nativeReminders'
 import { REFUND_DONE, REFUND_WAITING } from './features/overview/refunds'
 import { LoanCard } from './features/loans/LoanCard'
+import { PayPayCardOffer } from './features/paypay/PayPayCardOffer'
 import { withSecurities } from './features/overview/securitiesValue'
 import { securitiesPlatform } from './features/add-data/securities'
 import { useStatementNotice } from './features/overview/useStatementNotice'
@@ -2682,6 +2683,7 @@ function InvestmentsPage({ householdId, revision, openImport, onLedgerChanged }:
     catch { setNotice(localize("総資産履歴の期間を読み込めませんでした。開始日と終了日を確認してください。")) }
   }
   return <><PageHeader eyebrow={localize("資産形成")} title={localize("資産・投資")} description={localize("証券会社の資産残高ファイルを、家計取引とは分離した時点スナップショットとして管理します。")}><button className="primary-btn" onClick={openImport}><Import size={17} /> {localize("残高ファイルを取り込む")}</button></PageHeader>
+    {!browserPreview && householdId && <PayPayCardOffer key={`paypay-${householdId}`} householdId={householdId} client={platformClient} revision={revision} onChanged={onLedgerChanged} />}
     {!browserPreview && householdId && <LoanCard key={householdId} householdId={householdId} client={platformClient} revision={revision} onChanged={onLedgerChanged} />}
     <div className="workspace-tabs investment-tabs" role="tablist" aria-label={localize("投資表示")}><button role="tab" aria-selected={investmentView === 'SNAPSHOT'} className={investmentView === 'SNAPSHOT' ? 'active' : ''} onClick={() => setInvestmentView('SNAPSHOT')}>{localize("スナップショット")}</button><button role="tab" aria-selected={investmentView === 'PERFORMANCE'} className={investmentView === 'PERFORMANCE' ? 'active' : ''} onClick={() => setInvestmentView('PERFORMANCE')}>{localize("実現損益（FIFO）")}</button><button role="tab" aria-selected={investmentView === 'VALUATION'} className={investmentView === 'VALUATION' ? 'active' : ''} onClick={() => setInvestmentView('VALUATION')}>{localize("推移・評価")}</button><span>{localize("家計の収支とは分離されたワークスペースです")}</span></div>
     {notice && <div className="import-notice" role="status">{notice}</div>}

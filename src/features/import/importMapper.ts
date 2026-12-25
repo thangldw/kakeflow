@@ -245,7 +245,7 @@ async function mapPayPay(event: WalletEventCandidate, context: MappingContext): 
     const evidence: StartImportEvidence[] = [{ sourceRecordId: record.id, role: leg.funding.length > 1 ? 'FUNDING_LEG' : 'PRIMARY' }]
     evidence.push(...supporting.map(({ record: item }) => ({ sourceRecordId: item!.id, role: 'SUPPORTING' as const })))
     results.push(candidate(context, {
-      occurredOn: date, postedOn: null, amountJpy: outgoing ?? incoming!, direction: outgoing == null ? 'IN' : 'OUT',
+      occurredOn: isoDate(leg.occurredAt ?? null) ?? date, postedOn: null, amountJpy: outgoing ?? incoming!, direction: outgoing == null ? 'IN' : 'OUT',
       descriptionRaw: leg.transactionType || event.eventType || null, merchantRaw: event.counterparty || null,
       externalTransactionId: event.transactionId || null, evidence,
     }))

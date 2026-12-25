@@ -3799,5 +3799,12 @@
   "今の借入残高": "Owed today",
   "残高を合わせる": "Match the balance",
   "楽天銀行とのやり取りはローンですか？": "Is the money to and from Rakuten Bank a loan?",
-  "支払った利息": "Interest"
+  "支払った利息": "Interest",
+  "PayPayカードに移した支払い": "Moved to the PayPay Card",
+  "カードの未払い": "Still owed on the card",
+  "ウォレットの残高": "In the wallet",
+  "途中で止まりました。もう一度押すと続きから始めます。": "It stopped part way. Press again to go on from there.",
+  "PayPayカードの支払いがウォレットに入っています": "PayPay Card payments are booked in the wallet",
+  "銀行で払ったカード代金": "Card bills paid at the bank",
+  "カードを分ける": "Separate the card"
 }
