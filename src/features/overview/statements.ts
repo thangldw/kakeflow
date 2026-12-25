@@ -16,6 +16,10 @@ const SITES: readonly { readonly name: RegExp; readonly subtype?: AccountDto['ac
   { name: /smbc|三井住友/i, subtype: 'BANK', url: 'https://www.smbc.co.jp/' },
 ]
 
+/** The day of the following month by which a statement can be downloaded. */
+export const statementDay = (account: Pick<AccountDto, 'accountSubtype'>) => account.accountSubtype === 'CREDIT_CARD' ? CARD_DAY : OTHER_DAY
+export const statementSite = (account: Pick<AccountDto, 'accountSubtype' | 'name'>): string | null => SITES.find((item) => item.name.test(account.name) && (!item.subtype || item.subtype === account.accountSubtype))?.url ?? null
+
 /** What last month still lacks and can be downloaded by now. */
 export function dueStatements(rows: readonly TransactionRowDto[], accounts: readonly AccountDto[], today: string): readonly DueStatement[] {
   const month = shiftMonth(today.slice(0, 7), -1)
@@ -23,9 +27,8 @@ export function dueStatements(rows: readonly TransactionRowDto[], accounts: read
   return [...missingSources(rows, month)].flatMap(([accountId, name]) => {
     const account = accounts.find((item) => item.id === accountId)
     // Cash has no statement.
-    if (!account || account.accountSubtype === 'CASH' || day < (account.accountSubtype === 'CREDIT_CARD' ? CARD_DAY : OTHER_DAY)) return []
-    const site = SITES.find((item) => item.name.test(account.name) && (!item.subtype || item.subtype === account.accountSubtype))
-    return [{ accountId, name, month, url: site?.url ?? null }]
+    if (!account || account.accountSubtype === 'CASH' || day < statementDay(account)) return []
+    return [{ accountId, name, month, url: statementSite(account) }]
   })
 }
 

@@ -4238,7 +4238,7 @@ function App() {
         setMember={(id, attributedMemberId) => editTransactions([id], { attributedMemberId })}
         onChanged={ledgerChanged} onAdd={() => setQuickAddOpen(true)} onImport={() => openImportPage()} onTidy={openTidy} onOpenFamily={() => navigateToPage('family')} onOpenDetailed={() => setDetailedLedger(true)} />
       : <TransactionsPage key={`tidy-${tidyRequest}`} onSearch={runGlobalSearch} tidyRequest={tidyRequest} householdId={activeHouseholdId} accountGroupId={effectiveAccountGroupId} accountGroups={simple ? [] : accountGroups} onAccountGroupChange={selectAccountGroup} attributionScope={effectiveAttributionScope} revision={ledgerRevision} month={selectedMonth} basis={workspaceBasis === 'CASH' ? 'CASH' : 'ACCRUAL'} onBasisChange={setWorkspaceBasis} accounts={accounts} members={householdMembers} onChanged={() => setLedgerRevision((value) => value + 1)} />,
-    import: !detailedImport && platformClient.runtime === 'tauri' && activeHouseholdId ? <AddDataPage householdId={activeHouseholdId} client={platformClient} data={addData} accounts={accounts}
+    import: !detailedImport && platformClient.runtime === 'tauri' && activeHouseholdId ? <AddDataPage householdId={activeHouseholdId} client={platformClient} data={addData} accounts={accounts} revision={ledgerRevision} openSite={openSite}
       waitingFiles={importCounts?.reviewRequired ?? 0} onChanged={ledgerChanged}
       onOpenDetailed={(files) => { if (files.length > 0) setImportPreviews((current) => [...files, ...current.filter((item) => !files.some((file) => file.id === item.id))]); openDetailedImport() }}
       onOpenConnectors={() => openDetailedImport('CONNECTORS')} onOpenTransactions={() => navigateToPage('transactions')} onOpenTidy={openTidy} />

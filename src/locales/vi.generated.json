@@ -3787,5 +3787,16 @@
   "すべて支払済みにする": "Đánh dấu đã trả hết",
   "先に銀行の明細を入れてから、このファイルをもう一度入れてください。": "Hãy thêm tệp ngân hàng trước, rồi thả lại tệp này.",
   "「確認済み」「対象外」の判断をこのローカルファイルに含めます。反映後の固定費分析に影響しますが、過去の取引は変更しません。": "Các lựa chọn “đã xác nhận” và “không tính” được đưa vào tệp này. Khi áp dụng, chúng làm thay đổi phần phân tích chi phí cố định, không sửa giao dịch cũ.",
-  "分析": "Phân tích"
+  "分析": "Phân tích",
+  "どの月の明細がそろっているか": "Tháng nào đã đủ sao kê",
+  "すべての月の明細がそろっています。": "Tháng nào cũng đã có sao kê.",
+  "明細がない月": "Số tháng chưa có sao kê",
+  "そろっています": "Đã đủ",
+  "途中まで": "Mới có một phần",
+  "明細がありません": "Chưa có sao kê",
+  "まだ出ていません": "Chưa đến kỳ",
+  "最後の支払い": "Giao dịch cuối",
+  "この表を読み込めませんでした。": "Không tải được bảng này.",
+  "マスを押すと、足りない明細を追加できます。": "Bấm vào một ô để thêm phần còn thiếu.",
+  "ファイルを選ぶ": "Chọn tệp"
 }

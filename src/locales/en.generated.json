@@ -3786,5 +3786,16 @@
   "すべて支払済みにする": "Mark all as paid",
   "先に銀行の明細を入れてから、このファイルをもう一度入れてください。": "Add the bank's statement first, then this file again.",
   "「確認済み」「対象外」の判断をこのローカルファイルに含めます。反映後の固定費分析に影響しますが、過去の取引は変更しません。": "Your “confirmed” and “not included” choices go into this local file. Applying it changes the fixed cost analysis, never past transactions.",
-  "分析": "Analysis"
+  "分析": "Analysis",
+  "どの月の明細がそろっているか": "Which months are complete",
+  "すべての月の明細がそろっています。": "Every month has its statement.",
+  "明細がない月": "Months without a statement",
+  "そろっています": "Complete",
+  "途中まで": "Only part of the month",
+  "明細がありません": "No statement",
+  "まだ出ていません": "Not out yet",
+  "最後の支払い": "Last payment",
+  "この表を読み込めませんでした。": "This table could not be loaded.",
+  "マスを押すと、足りない明細を追加できます。": "Press a square to add what is missing.",
+  "ファイルを選ぶ": "Choose a file"
 }
