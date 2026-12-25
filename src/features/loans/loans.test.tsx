@@ -39,6 +39,7 @@ function ledger() {
   const balance = (id: string) => [...books.values()].flatMap((item) => item.entries).filter((entry) => entry.accountId === id).reduce((sum, entry) => sum + (entry.side === 'DEBIT' ? entry.amountJpy : -entry.amountJpy), 0)
   return { client: client as never as LoanClient & { queryTransactions: never }, accounts, books, rows, line, balance, at: (date: string) => { now = `${date}T03:00:00.000Z` } }
 }
+const securities = { listSnapshots: async () => [], queryHistory: async () => ({ events: [], totalsByCurrency: [] }) }
 let own = ledger()
 beforeEach(() => {
   own = ledger(); globalThis.localStorage.clear()
@@ -110,7 +111,7 @@ describe('money borrowed from Rakuten Bank', () => {
 describe('LoanCard', () => {
   it('turns the lines into a loan and matches what is owed', async () => {
     const onChanged = vi.fn()
-    render(<LoanCard householdId="h" client={own.client} revision={0} onChanged={onChanged} />)
+    render(<LoanCard householdId="h" client={own.client} securities={securities} revision={0} onChanged={onChanged} />)
     fireEvent.click(await screen.findByRole('button', { name: 'ローンの借入と返済' }))
     expect(await screen.findByText(/残り ¥660,000/)).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('ローンに移した取引: 3')
@@ -124,7 +125,7 @@ describe('LoanCard', () => {
   })
   it('stays away when no line names the bank', async () => {
     for (const id of ['in', 'out', 'monthly']) own.books.delete(id)
-    const { container } = render(<LoanCard householdId="h" client={own.client} revision={0} onChanged={vi.fn()} />)
+    const { container } = render(<LoanCard householdId="h" client={own.client} securities={securities} revision={0} onChanged={vi.fn()} />)
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(container).toBeEmptyDOMElement()
   })

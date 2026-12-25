@@ -1,3 +1,15 @@
 .loan-card { padding: 14px 24px; margin-bottom: 16px; }
 .loan-card .add-data-files { list-style: none; margin: 0; padding: 0; }
 .loan-card .add-data-line:first-child { border-top: 0; }
+.loan-card .add-data-line strong { white-space: normal; }
+/* The help text beside the balance box must not squeeze out the balance itself. */
+.loan-card form.add-data-choices { max-width: 340px; }
+.borrowed-return { align-items: start; }
+.borrowed-return > div { grid-column: 2 / -1; }
+.borrowed-return dl { display: grid; gap: 4px; max-width: 460px; margin: 8px 0 0; font-size: 14px; }
+.borrowed-return dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.borrowed-return dt { color: var(--text2); }
+.borrowed-return dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.borrowed-return details { margin-top: 8px; color: var(--text2); font-size: 13px; }
+.borrowed-return summary { cursor: pointer; }
+.borrowed-return details p { margin: 6px 0 0; }

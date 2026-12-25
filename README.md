@@ -80,6 +80,7 @@ flowchart LR
 
 **Planning**
 - Category budgets with carry-over, suggested limits, and cover for an overspent category.
+- Whether investing with borrowed money pays off, after loan interest.
 - Savings goals with milestones, fixed costs and payment reminders.
 
 **Assets**

@@ -8,6 +8,7 @@ import { rememberImportAccount } from '../import/rememberedImportAccounts'
 import { IconTile } from '../simple/categoryLook'
 import { tokyoDate } from '../simple/homeMath'
 import { loadAllRows } from '../tidy/tidyMerchants'
+import { BorrowedReturnLine, type HoldingsClient } from './BorrowedReturnLine'
 import { ensureLoan, linesOutsideLoan, loanFigures, moveToLoan, settleOwed, type LoanClient } from './loans'
 import '../add-data/addData.css'
 import './loans.css'
@@ -15,7 +16,7 @@ import './loans.css'
 const yen = (value: number) => `${value < 0 ? '−' : ''}¥${Math.abs(value).toLocaleString('ja-JP')}`
 
 /** The debt to Rakuten Bank: offered when bank lines name it, then kept right with one number from the lender's page. */
-export function LoanCard({ householdId, client, revision, onChanged }: { readonly householdId: string; readonly client: LoanClient & Pick<PlatformClient, 'queryTransactions'>; readonly revision: number; readonly onChanged: () => void }) {
+export function LoanCard({ householdId, client, securities, revision, onChanged }: { readonly householdId: string; readonly client: LoanClient & Pick<PlatformClient, 'queryTransactions'>; readonly securities: HoldingsClient; readonly revision: number; readonly onChanged: () => void }) {
   const [books, setBooks] = useState<{ readonly rows: readonly TransactionRowDto[]; readonly accounts: readonly AccountDto[] } | null>(null)
   const [owed, setOwed] = useState('')
   const [busy, setBusy] = useState(false)
@@ -76,6 +77,7 @@ export function LoanCard({ householdId, client, revision, onChanged }: { readonl
         <button type="submit" className="secondary-btn" disabled={!ready || busy}>{localize("残高を合わせる")}</button>
       </form>
     </li>}
+    {loan && <BorrowedReturnLine householdId={householdId} loan={loan.id} rows={books.rows} accounts={books.accounts} securities={securities} revision={revision} />}
     {lines.length > 0 && <li className="add-data-line">
       <IconTile icon={Landmark} tone="mustard" />
       <div><strong>{localize("楽天銀行とのやり取りはローンですか？")}</strong>
