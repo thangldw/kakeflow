@@ -43,6 +43,9 @@ export const mentionsRakutenBank = (payee: string) => /^(?:MHF\))?(?:楽天銀�
 /** Rakuten Securities takes deposits through Rakuten Bank, so its customers see the bank's name too. */
 export const rakutenBroker = (accounts: readonly AccountDto[]) => accounts.find((account) => isAsset(account, 'SECURITIES') && /楽天|rakuten/i.test(account.name)) ?? null
 
+/** Money borrowed from Rakuten Bank: a debt, so lines that name the bank raise it or pay it back. */
+export const rakutenLoan = (accounts: readonly AccountDto[]) => accounts.find((account) => account.accountKind === 'LIABILITY' && account.accountSubtype === 'OTHER' && /楽天銀行|rakuten bank/i.test(account.name)) ?? null
+
 /** Another bank account of the household: Rakuten Bank, or the one opened under the name its owner transfers to. */
 export function ownBankFor(payee: string, accounts: readonly AccountDto[]): AccountDto | null {
   const name = plain(payee).trim()
