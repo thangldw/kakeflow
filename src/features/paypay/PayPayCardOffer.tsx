@@ -35,7 +35,7 @@ export function PayPayCardOffer({ householdId, client, revision, onChanged }: { 
     {offer && <ul className="add-data-files"><li className="add-data-line">
       <IconTile icon={CreditCard} tone="violet" />
       <div><strong>{localize("PayPayカードの支払いがウォレットに入っています")}</strong>
-        <small>{localize("銀行で払ったカード代金")}: {offer.bills.toLocaleString('ja-JP')}{localize("件")} · {yen(offer.billedJpy)}</small></div>
+        <small>{localize("銀行で払ったカード代金")}: {offer.bills.toLocaleString('ja-JP')} · {yen(offer.billedJpy)}</small></div>
       <span className="add-data-choices"><button type="button" className="secondary-btn" disabled={progress !== null} onClick={() => void separate()}>{progress === null ? localize("カードを分ける") : `${progress}%`}</button></span>
     </li></ul>}
     {notice && <p className="add-data-note" role="status">{notice}</p>}

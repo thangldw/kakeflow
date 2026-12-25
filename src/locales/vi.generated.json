@@ -3807,5 +3807,10 @@
   "途中で止まりました。もう一度押すと続きから始めます。": "Bị dừng giữa chừng. Bấm lại để làm tiếp.",
   "PayPayカードの支払いがウォレットに入っています": "Khoản quẹt thẻ PayPay đang tính vào ví",
   "銀行で払ったカード代金": "Ngân hàng đã trả tiền thẻ",
-  "カードを分ける": "Tách thẻ ra"
+  "カードを分ける": "Tách thẻ ra",
+  "支払済みにした請求": "Hóa đơn đã đánh dấu trả",
+  "支払済みの請求": "Hóa đơn đã trả",
+  "銀行の引落と金額がぴったり合う請求": "Hóa đơn khớp đúng tiền ngân hàng đã trừ",
+  "確認後は、そのファイルの取り込みを取り消せません": "Sau đó không hoàn tác được các tệp này nữa",
+  "すべて支払済みにする": "Đánh dấu đã trả hết"
 }

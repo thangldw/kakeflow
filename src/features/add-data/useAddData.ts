@@ -8,8 +8,9 @@ import { EMPTY_ADD_DATA, outcomeOf, type AddDataState, type FileRow } from './ad
 import { securitiesPlatform } from './securities'
 import { readablePhoto } from './photo'
 import { keepPayPayCardSeparate, type PayPayCardClient } from '../paypay/payPayCard'
+import { settleCardDebt, type CardBillsClient } from '../card-bills/cardBills'
 
-export type UseAddDataClient = AddDataClient & PayPayCardClient & Pick<PlatformClient, 'queryTransactions' | 'undoImport' | 'listRecentImports' | 'listWatchedFolders' | 'scanWatchedFolder' | 'readWatchedFile' | 'listWatchedFileInbox' | 'ignoreWatchedFileInboxItem' | 'selectIcloudFolder' | 'selectWatchedFolder'>
+export type UseAddDataClient = AddDataClient & PayPayCardClient & CardBillsClient & Pick<PlatformClient, 'queryTransactions' | 'undoImport' | 'listRecentImports' | 'listWatchedFolders' | 'scanWatchedFolder' | 'readWatchedFile' | 'listWatchedFileInbox' | 'ignoreWatchedFileInboxItem' | 'selectIcloudFolder' | 'selectWatchedFolder'>
 
 /** Marks the folder whose pictures are receipts. A stored value, never translated. */
 export const RECEIPT_FOLDER_LABEL = 'レシート Inbox'
@@ -78,6 +79,9 @@ export function useAddData({ householdId, client, pdf, onChanged }: { readonly h
       // New payments from PayPay's history, or older bills from the bank, belong with the card once it is separate.
       const aboutPayPay = jobs.some((job, index) => ['ADDED', 'KNOWN'].includes(outcomes[index]?.kind ?? '') && /^paypay-history|bank/.test(job.source.detectedAdapterId ?? ''))
       if (aboutPayPay && await keepPayPayCardSeparate(client, householdId).catch(() => false)) changed = true
+      // What a card still owes follows from its statements and the bills at the bank.
+      const aboutCards = jobs.some((job, index) => ['ADDED', 'KNOWN'].includes(outcomes[index]?.kind ?? '') && !/^paypay-history/.test(job.source.detectedAdapterId ?? ''))
+      if (aboutCards && await settleCardDebt(client, householdId).catch(() => false)) changed = true
       if (changed) onChanged()
       await refreshRecent()
     }).catch(() => undefined)
