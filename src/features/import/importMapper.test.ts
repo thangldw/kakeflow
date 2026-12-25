@@ -146,6 +146,14 @@ describe('import mapper', () => {
     expect(result.request.cardStatements).toEqual([])
   })
 
+  it('names the bank of a top-up, but not the method of a payment', async () => {
+    const leg = (sourceRow: number, transactionType: string, paymentOption: string) => ({ lineage: { sourceRow, sourceRowEnd: sourceRow, rawFields: [transactionType] }, transactionType, outgoingAmount: transactionType === 'Payment' ? 500 : null, incomingAmount: transactionType === 'Payment' ? null : 500, paymentOption, funding: [] })
+    const event = (transactionId: string, item: ReturnType<typeof leg>) => ({ kind: 'wallet-event', transactionId, occurredAt: '2026-07-10T12:30:00+09:00', counterparty: 'PayPay', eventType: item.transactionType, totalOutgoing: 0, totalIncoming: 0, legs: [item] })
+    const parsed: ParsedImport<unknown> = { adapterId: 'paypay-history-v1', issues: [], metadata: {}, records: [event('a', leg(2, 'Top-Up', 'テスト銀行 *****02')), event('b', leg(3, 'Payment', 'テスト銀行 *****02')), event('c', leg(4, 'Top-Up', 'セブン ATM'))] }
+    const deps = dependencies(); const result = await mapParsedImportToStartImport(input(parsed), deps.ids, deps.hash)
+    expect(result.request.candidates.map((item) => item.merchantRaw)).toEqual(['テスト銀行', 'PayPay', 'PayPay'])
+  })
+
   it('maps every PayPay v2 non-supporting leg once and keeps point rows as supporting evidence without invented semantics', async () => {
     const parsed: ParsedImport<unknown> = { adapterId: 'paypay-history-v2', issues: [], metadata: {}, records: [{
       kind: 'wallet-event', transactionId: 'pay-v2-1', occurredAt: '2026-07-10T12:30:00+09:00', counterparty: '店舗',

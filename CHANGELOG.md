@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- PayPay top-ups are booked from the bank PayPay's history names, when an account of that name exists; they used to come from the first bank account every time.
 - Fixed: a card owed far too much when its statements go back further than the bank file, or when points lowered a bill. After each bank or card file the debt is set to what was bought since the last bill that was paid. The difference is an adjustment outside income and spending.
 - Cards: one button marks every bill as paid that matches a payment at the bank to the yen.
 - Fixed: a PayPay purchase that was refunded later was booked on the day of the refund. Purchases already booked move back to their own day when the PayPay Card is separated or a file is dropped again.

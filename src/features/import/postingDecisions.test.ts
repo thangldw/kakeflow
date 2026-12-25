@@ -15,6 +15,12 @@ describe('suggestedPosting for wallets', () => {
     expect(posting('Top-Up', 'IN')).toEqual(['TRANSFER', false, 'DEBIT h-wallet', 'CREDIT h-bank'])
     expect(posting('Bank Transfer', 'OUT')).toEqual(['TRANSFER', false, 'DEBIT h-bank', 'CREDIT h-wallet'])
   })
+  it('takes the bank the top-up names when the household has it', () => {
+    const own = [...accounts, { ...account('h-second', 'ASSET', 'BANK'), name: 'テスト銀行' }]
+    const from = (bank: string) => suggestedPosting(candidate('Top-Up', 'IN', 'h-wallet', bank), own, 'h').entries.find((entry) => entry.side === 'CREDIT')?.accountId
+    expect(from('テスト銀行')).toBe('h-second')
+    expect(from('別の銀行')).toBe('h-bank')
+  })
   it('leaves payments, refunds, and the same words on other accounts alone', () => {
     expect(posting('Payment', 'OUT')[0]).toBe('EXPENSE')
     expect(posting('Refund', 'IN')[0]).toBe('REFUND')
