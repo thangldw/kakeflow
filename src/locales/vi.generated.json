@@ -3779,5 +3779,8 @@
   "ダウンロードして「データを追加」に置くだけです。": "Tải về rồi thả vào “Thêm dữ liệu” là xong.",
   "これは自分の別の口座ですか？": "Đây có phải tài khoản khác của bạn không?",
   "はい、自分の口座": "Phải, của tôi",
-  "いいえ、ほかの人": "Không, của người khác"
+  "いいえ、ほかの人": "Không, của người khác",
+  "開始残高": "Số dư đầu kỳ",
+  "銀行の残高に合わせました": "Đã khớp số dư ngân hàng:",
+  "楽天証券への入出金": "Nạp/rút Rakuten Securities"
 }
