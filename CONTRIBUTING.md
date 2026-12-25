@@ -24,7 +24,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-For OCR changes, also run `npm run paddleocr:verify`, `npm run ocr:verify` on a staged desktop environment, and the local `/ocr-regression.html` model gate.
+For OCR changes, also run `npm run paddleocr:verify`, `npm run ocr:verify` on a staged desktop environment, and `npm run test:ocr`, which reads the synthetic receipts as photos and as a scanned PDF.
 
 The maintained style load order is `styles.css`, `theme.css`, feature CSS, then `ui-polish.css`. Do not add another temporary port or handoff stylesheet.
 

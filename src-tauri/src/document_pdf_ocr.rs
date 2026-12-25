@@ -603,4 +603,98 @@ mod tests {
         .unwrap_err();
         assert_eq!(error, PdfOcrError::LimitExceeded);
     }
+
+    /// A PDF whose pages are nothing but one JPEG each, as a scanner makes them.
+    fn scanned_pdf(images: &[&[u8]]) -> Vec<u8> {
+        let mut pdf = b"%PDF-1.4\n".to_vec();
+        let mut offsets = Vec::new();
+        let mut object = |pdf: &mut Vec<u8>, head: String, body: Option<&[u8]>| {
+            offsets.push(pdf.len());
+            pdf.extend_from_slice(format!("{} 0 obj\n{head}\n", offsets.len()).as_bytes());
+            if let Some(body) = body {
+                pdf.extend_from_slice(b"stream\n");
+                pdf.extend_from_slice(body);
+                pdf.extend_from_slice(b"\nendstream\n");
+            }
+            pdf.extend_from_slice(b"endobj\n");
+        };
+        let kids = (0..images.len())
+            .map(|index| format!("{} 0 R", 3 + index * 3))
+            .collect::<Vec<_>>()
+            .join(" ");
+        object(&mut pdf, "<< /Type /Catalog /Pages 2 0 R >>".into(), None);
+        object(
+            &mut pdf,
+            format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", images.len()),
+            None,
+        );
+        for (index, image) in images.iter().enumerate() {
+            let page = 3 + index * 3;
+            object(&mut pdf, format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 390 570] /Resources << /XObject << /I {} 0 R >> >> /Contents {} 0 R >>", page + 1, page + 2), None);
+            object(&mut pdf, format!("<< /Type /XObject /Subtype /Image /Width 520 /Height 760 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length {} >>", image.len()), Some(image));
+            let draw = b"q 390 0 0 570 0 0 cm /I Do Q";
+            object(
+                &mut pdf,
+                format!("<< /Length {} >>", draw.len()),
+                Some(draw),
+            );
+        }
+        let xref = pdf.len();
+        let count = offsets.len() + 1;
+        pdf.extend_from_slice(format!("xref\n0 {count}\n0000000000 65535 f \n").as_bytes());
+        for offset in offsets {
+            pdf.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes());
+        }
+        pdf.extend_from_slice(
+            format!("trailer\n<< /Size {count} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n")
+                .as_bytes(),
+        );
+        pdf
+    }
+
+    /// Run by `npm run test:ocr`, which hands the rendered pages to PP-OCRv5 afterwards. Both files hold invented
+    /// receipts. The bundled Tesseract is the app's fallback, so it has to find the totals too.
+    #[test]
+    #[ignore = "needs the staged OCR resources; run npm run test:ocr"]
+    fn scanned_pdf_release_check() {
+        let pdf = scanned_pdf(&[
+            include_bytes!(
+                "../../src/features/import/fixtures/ocr/receipt-spaced-yen.synthetic.jpg"
+            ),
+            include_bytes!(
+                "../../src/features/import/fixtures/ocr/receipt-tax-marker.synthetic.jpg"
+            ),
+        ]);
+        let rendered =
+            source_pdf_preview::attempt_uploaded_pdf_render(&pdf, "application/pdf", None);
+        let output =
+            std::env::var_os("KAKEFLOW_SCANNED_PDF_PAGES").expect("KAKEFLOW_SCANNED_PDF_PAGES");
+        std::fs::write(output, serde_json::to_vec(&rendered).unwrap()).unwrap();
+
+        let resources = Path::new(env!("CARGO_MANIFEST_DIR")).join("generated-resources/ocr");
+        let temp = tempfile::tempdir().unwrap();
+        let document = recognize_pdf(
+            &pdf,
+            "application/pdf",
+            None,
+            temp.path(),
+            OcrConfig {
+                executable: Some(resources.join("tesseract")),
+                tessdata_dir: Some(resources.join("tessdata")),
+                ..OcrConfig::default()
+            },
+        )
+        .unwrap();
+        println!("{}", document.text);
+        assert_eq!(document.page_count, 2);
+        for (page, total) in [(1, "233"), (2, "254")] {
+            assert!(
+                document
+                    .regions
+                    .iter()
+                    .any(|region| region.page_number == page && region.text.contains(total)),
+                "page {page} total"
+            );
+        }
+    }
 }

@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:functional": "vitest run --exclude scripts/pdf-report-visual-qa.integration.test.ts --maxWorkers=4",
     "test:pdf-visual": "vitest run scripts/pdf-report-visual-qa.integration.test.ts --testTimeout=90000",
+    "test:ocr": "node scripts/ocr-release-check.mjs",
     "test:pwa:e2e": "playwright test",
     "test:coverage": "vitest run --coverage --exclude scripts/pdf-report-visual-qa.integration.test.ts --maxWorkers=4",
     "test:watch": "vitest",

@@ -12,6 +12,7 @@ Verification:
 ```bash
 npm test -- --run src/features/import/ocrRegressionCases.test.ts
 npm run paddleocr:verify
+npm run test:ocr
 ```
 
 Never replace these fixtures with a real receipt, even after redaction. Add a new deterministic case to `ocr-fixture-renderer.html` and its expected values to the regression catalog instead.

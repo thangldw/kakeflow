@@ -333,4 +333,9 @@ describe('receipt text normalization', () => {
     const receipt = parseReceiptText('匿名スーパー\n2024/06/24\nIDケース ¥300\n合計 ¥300')
     expect(receipt.items).toMatchObject([{ description: 'IDケース', amountJpy: 300 }])
   })
+
+  it('reads the consumption tax when OCR writes 費 as its simplified form', () => {
+    const receipt = parseReceiptText('匿名コンビニ\n2022年09月06日\n商品\n*236\n消费税等(8%)\n¥18\n合計\n¥254')
+    expect(receipt.taxes).toMatchObject([{ ratePercent: 8, taxAmountJpy: 18 }])
+  })
 })
