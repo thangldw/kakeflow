@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { OcrResult } from '@paddleocr/paddleocr-js'
-import { combinePaddleOcrPdfDocuments, paddleOcrResultToDocument } from './paddleOcr'
+import { combinePaddleOcrPdfDocuments, paddleOcrRenderedPdfPages, paddleOcrResultToDocument } from './paddleOcr'
+
+const predict = vi.hoisted(() => vi.fn())
+vi.mock('@paddleocr/paddleocr-js', () => ({ PaddleOCR: { create: async () => ({ predict }) } }))
 
 function result(items: OcrResult['items']): OcrResult {
   return {
@@ -51,5 +54,15 @@ describe('PP-OCRv5 document adapter', () => {
       pages: [{ pageNumber: 1 }, { pageNumber: 2, issues: ['NO_TEXT'] }],
       regions: [{ pageNumber: 1, provenance: 'PADDLEOCR_V5_LINE' }],
     })
+  })
+
+  it('reads rendered PDF pages without fetch, which the security policy blocks for data URLs', async () => {
+    const fetching = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Load failed'))
+    predict.mockResolvedValue([result([{ text: '合計 ¥709', score: 0.95, poly: [[10, 10], [100, 10], [100, 30], [10, 30]] }])])
+    const page = { pageNumber: 1, pageCount: 1, pageWidthPoints: 612, pageHeightPoints: 792, widthPixels: 1224, heightPixels: 1584, mediaType: 'image/png' as const, dataUrl: 'data:image/png;base64,AQID' }
+    expect(await paddleOcrRenderedPdfPages([page])).toMatchObject({ method: 'OCR', text: '合計 ¥709' })
+    expect(predict.mock.calls[0][0]).toMatchObject({ size: 3, type: 'image/png' })
+    expect(fetching).not.toHaveBeenCalled()
+    fetching.mockRestore()
   })
 })
