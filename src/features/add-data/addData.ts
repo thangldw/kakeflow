@@ -13,10 +13,11 @@ import { withoutKnownTransfers } from './knownTransfers'
 import { settleOpeningBalance, statementBalance, type OpeningBalanceClient } from './openingBalance'
 import { markRakutenMoney, ownMoneyKey, ownMoneyQuestion, type OwnMoneyQuestion } from './ownMoney'
 import { mentionsSecurities, rakutenBroker } from '../import/bankMovements'
-import { ensureLoan } from '../loans/loans'
+import { ensureLoan, settleLoanHistory } from '../loans/loans'
+import { parseLoanHistory, type LoanHistory } from '../loans/loanHistory'
 import { isOtherExpenseId } from '../simple/quickAdd'
 
-export type AddDataClient = Pick<PlatformClient, 'listAccounts' | 'createAccount' | 'listClassificationRules' | 'startImport' | 'previewImport' | 'commitImport' | 'rollbackImport' | 'suggestReceiptMatches' | 'confirmReceiptMatch'> & OpeningBalanceClient
+export type AddDataClient = Pick<PlatformClient, 'queryTransactions' | 'listAccounts' | 'createAccount' | 'listClassificationRules' | 'startImport' | 'previewImport' | 'commitImport' | 'rollbackImport' | 'suggestReceiptMatches' | 'confirmReceiptMatch'> & OpeningBalanceClient
 
 /** Who issued the file: the words to look for in account names, and the name of a new account when there is none. */
 const ISSUERS: readonly { readonly adapter: RegExp; readonly name: RegExp; readonly newAccount: () => string }[] = [
@@ -94,6 +95,9 @@ export type FileOutcome =
   | { readonly kind: 'KNOWN'; readonly balance?: SettledBalance }
   /** A securities file: holdings on a day, or trades. `skipped` rows were read but cannot be kept. */
   | { readonly kind: 'INVESTMENT'; readonly accountId: string; readonly holdings: number; readonly valueJpy: number | null; readonly trades: number; readonly skipped: number }
+  /** The lender's own history of a loan. `NEEDS_BANK`: the money itself has to come from the bank's file first. */
+  | { readonly kind: 'LOAN'; readonly on: string; readonly owedJpy: number; readonly interestJpy: number }
+  | { readonly kind: 'NEEDS_BANK' }
   | { readonly kind: 'ASK_ACCOUNT'; readonly options: readonly AccountDto[] }
   /** Is this another account of the household? Nothing is booked before the answer. */
   | ({ readonly kind: 'ASK_OWN_MONEY' } & OwnMoneyQuestion)
@@ -102,7 +106,8 @@ export type FileOutcome =
   | { readonly kind: 'RECEIPT'; readonly runId: string; readonly merchant: string; readonly occurredOn: string; readonly amountJpy: number; readonly linked: boolean; readonly unsure: readonly UnsureShop[] }
   | { readonly kind: 'ASK_RECEIPT'; readonly merchant: string; readonly occurredOn: string; readonly amountJpy: number | null }
   | { readonly kind: 'UNREADABLE' }
-  | { readonly kind: 'FAILED' }
+  /** `partly`: it stopped halfway, and trying again goes on from there. Otherwise nothing changed. */
+  | { readonly kind: 'FAILED'; readonly partly?: boolean }
 
 export interface DocumentReader {
   /** Reads the text of a photo on this device. */
@@ -191,12 +196,26 @@ export function mergeUnsure(shops: readonly UnsureShop[]): readonly UnsureShop[]
   return [...merged.values()].sort((left, right) => right.totalJpy - left.totalJpy)
 }
 
+async function addLoan(history: LoanHistory, { client, householdId, remember }: AddFileContext): Promise<FileOutcome> {
+  let result: Awaited<ReturnType<typeof settleLoanHistory>>
+  try { result = await settleLoanHistory(client, householdId, history) } catch { return { kind: 'FAILED', partly: true } }
+  if (!result) return { kind: 'NEEDS_BANK' }
+  // Later bank files need not ask what lines from the lender are.
+  remember(ownMoneyKey(localize("楽天銀行")), result.loan)
+  return { kind: 'LOAN', on: result.on, owedJpy: result.owedJpy, interestJpy: result.interestJpy }
+}
+
 /** PDFs carry no table: only a card bill the app knows how to read becomes a statement. */
 async function readPdf(item: ImportPreview, context: AddFileContext): Promise<ImportPreview | FileOutcome> {
   const attempt = await context.pdf.extract(item.fileBytes!, context.password)
   if (attempt.status === 'PASSWORD_UNSUPPORTED') return { kind: 'UNREADABLE' }
   if (attempt.status !== 'SUCCESS') return { kind: 'ASK_PASSWORD', wrong: attempt.status === 'PASSWORD_INVALID' }
+  // The text may be complete although a page looks empty to the reader; the history checks its own sums.
+  const embedded = parseLoanHistory(attempt.document)
+  if (embedded) return addLoan(embedded, context)
   const document = attempt.document.issues.includes('OCR_REQUIRED') ? await context.pdf.ocr(item.fileBytes!, context.password) : attempt.document
+  const loan = document && parseLoanHistory(document)
+  if (loan) return addLoan(loan, context)
   const statement = document && parseRakutenStatementPdf(document)
   if (!statement || statement.parsed.issues.some((issue) => issue.severity === 'error')) return { kind: 'UNREADABLE' }
   return { ...item, status: 'ready', detectedAdapterId: statement.parsed.adapterId, parsed: statement.parsed }

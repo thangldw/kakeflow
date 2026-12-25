@@ -157,6 +157,8 @@ function FileLine({ row, accounts, onUndo, onAnswer, onOpenDetailed }: { readonl
       const parts = [account && localizeName(account.name), outcome.trades > 0 ? `+${outcome.trades.toLocaleString('ja-JP')} ${localize("件の売買")}` : `${outcome.holdings.toLocaleString('ja-JP')} ${localize("銘柄")}`, outcome.valueJpy !== null && yen(outcome.valueJpy), outcome.skipped > 0 && `${localize("読み取れなかった行")} ${outcome.skipped.toLocaleString('ja-JP')}`]
       return line(TrendingUp, 'green', parts.filter(Boolean).join(' · '))
     }
+    case 'LOAN': return line(CheckCircle2, 'green', [`${localize("借入残高を合わせました。")} ${yen(outcome.owedJpy)} (${outcome.on})`, outcome.interestJpy > 0 && `${localize("支払った利息")} ${yen(outcome.interestJpy)}`].filter(Boolean).join(' · '))
+    case 'NEEDS_BANK': return line(CircleHelp, 'mustard', localize("先に銀行の明細を入れてから、このファイルをもう一度入れてください。"))
     case 'KNOWN': return line(CheckCircle2, 'slate', [localize("このファイルはもう取り込んであります"), balanceText(outcome)].filter(Boolean).join(' · '))
     case 'ASK_ACCOUNT': return line(CircleHelp, 'mustard', localize("どの口座のファイルですか？"), <span className="add-data-choices">{outcome.options.map((account) => <button key={account.id} type="button" className="secondary-btn" onClick={() => onAnswer({ accountId: account.id })}>{localizeName(account.name)}</button>)}</span>)
     case 'ASK_OWN_MONEY': return line(CircleHelp, 'mustard', `${outcome.name} · ${localize("これは自分の別の口座ですか？")}`, <span className="add-data-choices">
@@ -175,7 +177,7 @@ function FileLine({ row, accounts, onUndo, onAnswer, onOpenDetailed }: { readonl
       <UndoButton count={outcome.linked ? 0 : 1} name={row.source.filename} onUndo={() => onUndo(outcome.runId)} /></li>
     case 'ASK_RECEIPT': return line(Receipt, 'mustard', localize("読み取りに自信がありません。確認してください。"), <ReceiptForm facts={outcome} onSubmit={(receipt) => onAnswer({ receipt })} />)
     case 'UNREADABLE': return line(FileWarning, 'rose', row.source.issues.find((issue) => issue.severity === 'error')?.code === 'BATCH_TOO_LARGE' ? localize("一度に選択できるファイルは60件までです。") : localize("この形式は自動で読み取れません"), <button type="button" className="secondary-btn" onClick={onOpenDetailed}>{localize("手動で取り込む")}</button>)
-    case 'FAILED': return line(FileWarning, 'rose', localize("取り込めませんでした。何も追加していません。"), <button type="button" className="secondary-btn" onClick={() => onAnswer()}>{localize("もう一度")}</button>)
+    case 'FAILED': return line(FileWarning, 'rose', outcome.partly ? localize("途中で止まりました。もう一度押すと続きから始めます。") : localize("取り込めませんでした。何も追加していません。"), <button type="button" className="secondary-btn" onClick={() => onAnswer()}>{localize("もう一度")}</button>)
   }
 }
 

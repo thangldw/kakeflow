@@ -3811,5 +3811,6 @@
   "支払済みの請求": "Paid bills",
   "銀行の引落と金額がぴったり合う請求": "Bills the bank paid to the yen",
   "確認後は、そのファイルの取り込みを取り消せません": "Afterwards those files can no longer be undone",
-  "すべて支払済みにする": "Mark all as paid"
+  "すべて支払済みにする": "Mark all as paid",
+  "先に銀行の明細を入れてから、このファイルをもう一度入れてください。": "Add the bank's statement first, then this file again."
 }
