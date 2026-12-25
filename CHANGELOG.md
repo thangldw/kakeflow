@@ -1,12 +1,28 @@
 # KakeFlow changelog / Lịch sử thay đổi / 変更履歴
 
-## Unreleased
+## 1.5.0 — 2026-12-26
+
+### English
 
 - Receipts: the consumption tax is read when OCR returns 消費税 with a simplified character, as it did on a scanned PDF. `npm run test:ocr` now checks photos and a scanned PDF before a release.
 - Investments: a line under the loan answers whether investing with borrowed money pays off: what the securities gained, less all loan interest up to the same day. It gives no figure while deposits from before the first trade are missing.
 - Add data: a table shows, for every bank, card and wallet, which of the last 12 months have a statement file, and opens the download page or file picker for the ones that do not.
 - Removed the three-month cash forecast and its what-if calculator. Months without card statements counted card bills as zero, so later balances looked better than they were. The list of things to do and the balance used by “safe to spend” stay.
 - Receipts: a payment line (電子マネー read without its long vowel mark, or iD) is no longer listed as a purchased item, and a coupon line read as クポン is a coupon.
+
+### Tiếng Việt
+
+- Thêm dữ liệu: bảng cho thấy mỗi ngân hàng, thẻ và ví đã có tệp sao kê của tháng nào trong 12 tháng gần nhất, và mở trang tải hoặc hộp chọn tệp cho tháng còn thiếu.
+- Đầu tư: một dòng dưới khoản vay cho biết vay tiền để đầu tư đang lãi hay lỗ, sau khi trừ toàn bộ lãi vay. Không hiện số khi còn thiếu dữ liệu.
+- Bỏ dự báo ba tháng và công cụ tính giả định, vì tháng thiếu sao kê thẻ bị tính tiền thẻ bằng 0. Danh sách việc cần làm và số dư vẫn còn.
+- Biên lai: dòng thanh toán không còn bị tính là món hàng, và đọc được thuế tiêu dùng trên PDF scan.
+
+### 日本語
+
+- データ追加: 銀行・カード・ウォレットごとに、直近12か月のどの月の明細ファイルがあるかを表で確認でき、足りない月はダウンロードページやファイル選択を開けます。
+- 投資: ローンの下に、借りて投資した結果を利息をすべて引いて表示します。データが足りない間は金額を出しません。
+- 3か月の資金予測と試算ツールをなくしました。カード明細のない月の請求額を0円と数えていたためです。対応が必要な項目と残高は残ります。
+- レシート: 支払い方法の行を商品として数えなくなり、スキャン PDF の消費税も読み取れます。
 
 ## 1.4.0 — 2026-12-25
 

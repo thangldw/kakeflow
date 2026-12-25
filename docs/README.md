@@ -7,6 +7,7 @@ This directory contains the current project documentation for the canonical repo
 | [Architecture](ARCHITECTURE.md) | Runtime boundaries, data flow, trust model and compatibility policy. |
 | [Operations](OPERATIONS.md) | Build, release, updater and repository maintenance procedures. |
 | [Security](SECURITY.md) | Supported versions, private reporting and prohibited data. |
+| [v1.5.0 release notes](releases/v1.5.0.md) | Current macOS arm64 desktop release. |
 | [v1.4.0 release notes](releases/v1.4.0.md) | macOS arm64 desktop installation, manual-upgrade steps and verification evidence. |
 | [v1.3.0 release notes](releases/v1.3.0.md) | Published 2026-11-21: macOS arm64 desktop installation, manual-upgrade steps and verification evidence. Installed-upgrade proof on a real profile remains to be recorded. |
 
