@@ -221,6 +221,13 @@ function isSupportingPayPayLeg(leg: WalletEventLegCandidate): boolean {
   ]).has(type)
 }
 
+/** The bank a top-up came from or a withdrawal went to, without the end of its account number. */
+function walletBank(leg: WalletEventCandidate['legs'][number]): string | null {
+  if (!/^(?:top-up|bank transfer|チャージ)$/i.test(leg.transactionType.normalize('NFKC').trim())) return null
+  const bank = leg.paymentOption.normalize('NFKC').replace(/[\s*＊\d]+$/, '').trim()
+  return /銀行$|\bbank$/i.test(bank) ? bank : null
+}
+
 async function mapPayPay(event: WalletEventCandidate, context: MappingContext): Promise<StartImportCandidate[]> {
   const date = isoDate(event.occurredAt)
   if (!date) issueInvalid(context, 'INVALID_DATE', `PayPay event ${event.transactionId} has no valid ISO date.`)
@@ -246,7 +253,7 @@ async function mapPayPay(event: WalletEventCandidate, context: MappingContext): 
     evidence.push(...supporting.map(({ record: item }) => ({ sourceRecordId: item!.id, role: 'SUPPORTING' as const })))
     results.push(candidate(context, {
       occurredOn: isoDate(leg.occurredAt ?? null) ?? date, postedOn: null, amountJpy: outgoing ?? incoming!, direction: outgoing == null ? 'IN' : 'OUT',
-      descriptionRaw: leg.transactionType || event.eventType || null, merchantRaw: event.counterparty || null,
+      descriptionRaw: leg.transactionType || event.eventType || null, merchantRaw: walletBank(leg) ?? (event.counterparty || null),
       externalTransactionId: event.transactionId || null, evidence,
     }))
   }
