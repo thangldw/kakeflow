@@ -42,7 +42,7 @@ notify = "9.0.0"
 hayro = "0.7.1"
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "rustls"] }
 rust_xlsxwriter = "0.105.0"
-printpdf = { version = "0.13.1", default-features = false, features = ["text_layout"] }
+printpdf = { version = "0.14.0", default-features = false, features = ["text_layout"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
